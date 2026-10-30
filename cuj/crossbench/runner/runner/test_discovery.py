@@ -102,7 +102,10 @@ def enumerate_tests(test_base_path: Path, defines_variant: Callable[[Path],
       if cb_args_file and cb_args_file.is_file():
         cb_args = cb_args_file.read_text()
 
-      cb_args = cb_args.replace("$[WEB_TESTS]", str(WEB_TESTS_ROOT))
+      # cb-args are split with POSIX shlex rules, which treat backslashes as
+      # escape characters, so always substitute a forward-slash path (also
+      # valid on Windows).
+      cb_args = cb_args.replace("$[WEB_TESTS]", WEB_TESTS_ROOT.as_posix())
 
       tests.append(
           test_class(

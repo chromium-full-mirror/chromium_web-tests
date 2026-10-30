@@ -67,7 +67,13 @@ class DirectLogCapture:
   """
 
   def write(self, text: str) -> None:
-    sys.stdout.write(text)
+    try:
+      sys.stdout.write(text)
+    except UnicodeEncodeError:
+      # Redirected stdout uses the locale encoding on Windows (e.g. cp1252),
+      # which cannot represent every character crossbench prints.
+      encoding = sys.stdout.encoding or "utf-8"
+      sys.stdout.write(text.encode(encoding, errors="replace").decode(encoding))
     sys.stdout.flush()
 
   def flush(self) -> None:

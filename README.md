@@ -71,6 +71,17 @@ cd cuj/crossbench/runner
 vpython3 run.py --platform local
 ```
 
+### Windows
+Windows is supported through the `local` platform. Run the same command from a
+Windows shell (PowerShell or cmd):
+```
+cd cuj\crossbench\runner
+vpython3 run.py --platform local
+```
+`chrome` resolves to the installed Chrome stable; use `--browser <path to chrome.exe>`
+for other channels. Crossbench result symlinks are disabled on Windows, and the
+`results/latest` symlink is only created if Windows Developer Mode is enabled.
+
 ### Specifying Tests and Variants
 The minimal invocation of the runner will attempt to run all benchmarks, CUJs, and corresponding variants in series.
 

@@ -35,6 +35,35 @@ from runner.paths import WEB_TESTS_ROOT
 _MAX_ERROR_LOG_CHARS = 4000
 
 
+class CrlfNormalizer:
+  """Converts "\\r\\n" to "\\n" in a stream of text chunks.
+
+  On Windows the child process writes "\\r\\n" line endings, which LogCapture
+  would treat as an overwritten transient status line. A trailing "\\r" is
+  held back until the next chunk shows whether it starts a "\\r\\n" pair.
+  """
+
+  def __init__(self, enabled: bool) -> None:
+    self._enabled = enabled
+    self._pending_cr = False
+
+  def feed(self, text: str) -> str:
+    if not self._enabled:
+      return text
+    if self._pending_cr:
+      text = "\r" + text
+    self._pending_cr = text.endswith("\r")
+    if self._pending_cr:
+      text = text[:-1]
+    return text.replace("\r\n", "\n")
+
+  def flush(self) -> str:
+    if self._pending_cr:
+      self._pending_cr = False
+      return "\r"
+    return ""
+
+
 def execute_crossbench(
     cb_benchmark_name: str,
     probe_config_file: Path | None,
@@ -58,10 +87,14 @@ def execute_crossbench(
     stories: str | None = None,
     wpr_path: str | None = None,
 ) -> None:
-  with tempfile.NamedTemporaryFile() as browser_config_file:
+  # Close the browser config file before handing it to crossbench and delete
+  # it explicitly afterwards: on Windows a delete-on-close NamedTemporaryFile
+  # cannot be opened by another process.
+  with tempfile.NamedTemporaryFile(
+      suffix=".json", delete=False) as browser_config_file:
     browser_config_file.write(browser_config.encode("utf-8"))
-    browser_config_file.seek(0)
 
+  try:
     crossbench_args: list[str] = []
 
     crossbench_args.append(cb_benchmark_name)
@@ -145,12 +178,32 @@ def execute_crossbench(
       crossbench_args.append("--env-validation")
       crossbench_args.append("skip")
 
+    if platform in (None, TargetPlatform.LOCAL, TargetPlatform.MAC):
+      # DownloadsProbe only supports Android and ChromeOS.
+      crossbench_args.append("--no-probe=downloads")
+
+    if os.name == "nt" and not no_symlinks:
+      log_buffer.write("WARNING: Symlinks are not supported on Windows, "
+                       "passing --no-symlinks to crossbench.\n")
+      no_symlinks = True
     if no_symlinks:
       crossbench_args.append("--no-symlinks")
 
     crossbench_args.append("--throw")
 
-    crossbench_args.extend(extra_cb_args)
+    skip_next = False
+    for arg in extra_cb_args:
+      if skip_next:
+        skip_next = False
+        continue
+      # Thermal cooldown thresholds are only supported on Android.
+      if platform != TargetPlatform.ANDROID:
+        if arg == "--cool-down-threshold":
+          skip_next = True
+          continue
+        if arg.startswith("--cool-down-threshold="):
+          continue
+      crossbench_args.append(arg)
 
     # The command-line value of wpr takes precedence over any --wpr from cb-args
     if wpr_path:
@@ -164,11 +217,15 @@ def execute_crossbench(
 
     env = dict(os.environ)
     env["PYTHONUNBUFFERED"] = "1"
+    # Windows pipes default to the ANSI code page (e.g. cp1252), which cannot
+    # encode crossbench's banner and fails the run.
+    env["PYTHONIOENCODING"] = "utf-8"
     if (isinstance(log_buffer, LogCapture) or
         sys.stdout.isatty()) and not env.get("NO_COLOR"):
       env.setdefault("FORCE_COLOR", "1")
 
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    newlines = CrlfNormalizer(enabled=os.name == "nt")
     log_file_tmp = results_path.with_name(results_path.name +
                                           "_raw_crossbench_logs.txt")
     with (
@@ -182,20 +239,25 @@ def execute_crossbench(
     ):
       if isinstance(process.stdout, io.BufferedReader):
         while data := process.stdout.read1(4096):
-          chunk = decoder.decode(data, final=False)
+          chunk = newlines.feed(decoder.decode(data, final=False))
           if chunk:
             log_buffer.write(chunk)
             raw_log_file.write(chunk)
-        if tail := decoder.decode(b"", final=True):
+        tail = newlines.feed(decoder.decode(b"", final=True)) + newlines.flush()
+        if tail:
           log_buffer.write(tail)
           raw_log_file.write(tail)
       returncode = process.wait()
 
+    # Close raw_log_file before moving it: on Windows, an open file handle
+    # prevents renaming/replacing the file (WinError 32).
     results_path.mkdir(parents=True, exist_ok=True)
-    log_file_tmp.rename(results_path / "raw_crossbench_logs.txt")
+    log_file_tmp.replace(results_path / "raw_crossbench_logs.txt")
 
     if returncode != 0:
       raise RuntimeError(f"Crossbench failed with exit code {returncode}")
+  finally:
+    Path(browser_config_file.name).unlink(missing_ok=True)
 
 
 def get_android_browser_config(
@@ -433,7 +495,9 @@ def run_test(
     )
 
     while True:
-      timestamp = dt.now().strftime("%Y-%m-%d_%H%M%S")
+      # Include microseconds so that quick retries within the same second
+      # do not reuse an existing output directory.
+      timestamp = dt.now().strftime("%Y-%m-%d_%H%M%S_%f")
       current_results_path: Path = test_results_root / timestamp
 
       full_name = inv_state.config.test.full_name
@@ -465,7 +529,7 @@ def run_test(
         )
         if current_results_path.is_dir():
           success_results_dest = success_path / timestamp
-          current_results_path.rename(success_results_dest)
+          current_results_path.replace(success_results_dest)
           current_results_path = success_results_dest
         inv_state.successes += 1
         consecutive_failures = 0
@@ -479,7 +543,7 @@ def run_test(
         consecutive_failures += 1
         try:
           fail_results_dest = fail_path / timestamp
-          current_results_path.rename(fail_results_dest)
+          current_results_path.replace(fail_results_dest)
           current_results_path = fail_results_dest
           last_fail_dir = fail_results_dest
         except Exception:

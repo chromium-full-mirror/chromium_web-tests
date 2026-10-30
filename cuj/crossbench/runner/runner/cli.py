@@ -125,6 +125,15 @@ def _print_usage_and_available_tests() -> NoReturn:
   sys.exit(1)
 
 
+def _update_latest_symlink(latest_results: Path, results_root: Path) -> None:
+  try:
+    latest_results.unlink(missing_ok=True)
+    latest_results.symlink_to(results_root, target_is_directory=True)
+  except OSError as e:
+    # Creating symlinks on Windows requires Developer Mode or admin rights.
+    logging.warning("Could not create the '%s' symlink: %s", latest_results, e)
+
+
 def generate_run_config(argv: list[str]) -> RunConfig:
 
   cli_config = CliConfig.from_cmdline(argv)
@@ -158,8 +167,7 @@ def generate_run_config(argv: list[str]) -> RunConfig:
 
       latest_results = out_dir / "latest"
       if not cli_config.no_symlinks:
-        latest_results.unlink(missing_ok=True)
-        latest_results.symlink_to(results_root, target_is_directory=True)
+        _update_latest_symlink(latest_results, results_root)
 
     groups: list[TestGroup] = []
     for test_str, variant_str in cli_config.tests:
