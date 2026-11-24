@@ -1,1 +1,1 @@
---wpr $[WEB_TESTS]/cuj/crossbench/wpr/page-click-scroll.wprgo
+--wpr gs://chrome-partner-telemetry/cros/cuj/crossbench/page-click-scroll-20250623.wprgo

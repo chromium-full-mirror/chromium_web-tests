@@ -1,1 +1,1 @@
---playback 2x --wpr $[WEB_TESTS]/cuj/crossbench/wpr/page-click-scroll.wprgo
+--playback 2x --wpr gs://chrome-partner-telemetry/cros/cuj/crossbench/page-click-scroll-20250623.wprgo

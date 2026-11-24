@@ -85,11 +85,6 @@ deps = {
 
 # Contains hooks necessary to run web-tests
 pre_deps_hooks = [
-    {
-    'name': 'wpr_archives',
-    'pattern': '.',
-    'action': ['cuj/crossbench/wpr/wpr-setup.sh']
-  },
   {
     'name': 'vpython3_common',
     'pattern': '.',
