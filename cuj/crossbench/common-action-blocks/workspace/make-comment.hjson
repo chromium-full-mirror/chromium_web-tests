@@ -8,6 +8,12 @@
       selector: "#docs-insert-menu[role='menuitem'][aria-disabled='false']"
       timeout: 30s
     }
+    // Allow late post-load banners (e.g. Gemini promo bar) to finish shifting
+    // layout before recording `comment-click` and reading menu bounds.
+    {
+      action: wait
+      duration: 3s
+    }
     {
       action: js
       path: ./scripts/make-comment-marks.js
@@ -21,6 +27,8 @@
       }
       source: $[CLICK_INPUT_SOURCE]
       verify: "[aria-label='Comment m']"
+      attempts: 3
+      timeout: 5s
     }
     {
       action: click
