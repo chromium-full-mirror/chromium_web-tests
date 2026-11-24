@@ -94,23 +94,45 @@ class TestInvocationConfig:
   clear_browser_cache: bool = True
 
 
+class TestStatus(enum.StrEnum):
+  NOT_RUN = "NOT_RUN"
+  RUNNING = "RUNNING"
+  PASS = "PASS"
+  FAIL = "FAIL"
+
+
 @dataclasses.dataclass
 class TestInvocationState:
   config: TestInvocationConfig
 
-  # Runtime state for UI tracking
+  # Runtime state for UI and result tracking
+  status: TestStatus = TestStatus.NOT_RUN
   successes: int = 0
   failures: int = 0
   total_failures: int = 0
+  start_time: str | None = None
+  duration_sec: float | None = None
+  error_message: str | None = None
+  error_trace: str | None = None
   spinner: Spinner = dataclasses.field(default_factory=lambda: Spinner("dots"))
   invocation_result: Future[bool] = dataclasses.field(default_factory=Future)
 
   def to_json(self) -> dict[str, Any]:
-    return {
+    result: dict[str, Any] = {
         "test": self.config.test.full_name,
+        "status": str(self.status),
         "passes": self.successes,
-        "failures": self.total_failures
+        "failures": self.total_failures,
     }
+    if self.start_time is not None:
+      result["start_time"] = self.start_time
+    if self.duration_sec is not None:
+      result["duration_sec"] = round(self.duration_sec, 3)
+    if self.error_message is not None:
+      result["error_message"] = self.error_message
+    if self.error_trace is not None:
+      result["error_trace"] = self.error_trace
+    return result
 
 
 @dataclasses.dataclass(frozen=True)

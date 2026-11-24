@@ -324,6 +324,7 @@ def _write_results_json(tests_state: list[TestInvocationState],
       "failures": sum(inv.total_failures for inv in tests_state),
   }
 
+  run_config.results_root.mkdir(parents=True, exist_ok=True)
   results_json_path = run_config.results_root / "web_tests_results.json"
   with results_json_path.open("w", encoding="utf-8") as f:
     json.dump(results_summary, f, indent=2)
@@ -453,6 +454,8 @@ def run_tests(tests_config: list[TestInvocationConfig],
       for inv in tests:
         if not inv.invocation_result.result():
           all_passed = False
+
+    _write_results_json(tests, run_config)
 
   if not all_passed and run_config.dry_run:
     logging.error("")

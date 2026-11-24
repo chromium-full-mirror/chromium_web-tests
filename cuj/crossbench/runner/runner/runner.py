@@ -12,18 +12,27 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import urllib
 from collections.abc import Mapping
 from datetime import datetime as dt
+from datetime import timezone
 from pathlib import Path
 from typing import Any
 
 from crossbench import hjson as cb_hjson
 from crossbench.helper.cwd import change_cwd
 
-from runner.config import RunConfig, TargetPlatform, TestInvocationState
+from runner.config import (
+    RunConfig,
+    TargetPlatform,
+    TestInvocationState,
+    TestStatus,
+)
 from runner.logging import DirectLogCapture, LogCapture, NullLogCapture
 from runner.paths import WEB_TESTS_ROOT
+
+_MAX_ERROR_LOG_CHARS = 4000
 
 
 def execute_crossbench(
@@ -377,16 +386,34 @@ def load_extensions(extension_config_file: Path | None) -> Any:
   return extensions
 
 
+def _read_failure_log_tail(fail_dir: Path | None) -> str | None:
+  if fail_dir is None:
+    return None
+  log_path = fail_dir / "raw_crossbench_logs.txt"
+  if not log_path.is_file():
+    return None
+  text = log_path.read_text(encoding="utf-8", errors="replace").strip()
+  return text[-_MAX_ERROR_LOG_CHARS:] if text else None
+
+
 def run_test(
     inv_state: TestInvocationState,
     run_config: RunConfig,
     log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
 ) -> bool:
+  started_mono = time.monotonic()
+  inv_state.status = TestStatus.RUNNING
+  inv_state.start_time = dt.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+  inv_state.duration_sec = None
+  inv_state.error_message = None
+  inv_state.error_trace = None
   inv_state.successes = 0
   inv_state.failures = 0
   inv_state.total_failures = 0
 
   consecutive_failures = 0
+  last_fail_dir: Path | None = None
+  last_exception: Exception | None = None
 
   test_results_root = run_config.results_root / inv_state.config.test.full_name
 
@@ -409,8 +436,8 @@ def run_test(
       timestamp = dt.now().strftime("%Y-%m-%d_%H%M%S")
       current_results_path: Path = test_results_root / timestamp
 
-      log_buffer.write(
-          f"Executing crossbench for Test: {inv_state.config.test.full_name}\n")
+      full_name = inv_state.config.test.full_name
+      log_buffer.write(f"Executing crossbench for Test: {full_name}\n")
 
       try:
         execute_crossbench(
@@ -444,10 +471,9 @@ def run_test(
         consecutive_failures = 0
       # pylint: disable=broad-exception-caught
       except Exception as e:
-        full_name = inv_state.config.test.full_name
-        log_buffer.write(
-            f"Crossbench invocation for Test: {full_name} "
-            f"failed\nFailure exception: {e}\n")
+        last_exception = e
+        log_buffer.write(f"Crossbench invocation for Test: {full_name} "
+                         f"failed\nFailure exception: {e}\n")
         inv_state.failures = consecutive_failures + 1
         inv_state.total_failures += 1
         consecutive_failures += 1
@@ -455,8 +481,10 @@ def run_test(
           fail_results_dest = fail_path / timestamp
           current_results_path.rename(fail_results_dest)
           current_results_path = fail_results_dest
+          last_fail_dir = fail_results_dest
         except Exception:
-          pass
+          if current_results_path.is_dir():
+            last_fail_dir = current_results_path
 
       log_buffer.write(f"Web tests results: {current_results_path}\n")
 
@@ -468,4 +496,13 @@ def run_test(
           inv_state.successes >= inv_state.config.min_successes):
         break
 
-  return inv_state.successes >= (inv_state.config.min_successes or 1)
+  passed = inv_state.successes >= (inv_state.config.min_successes or 1)
+  inv_state.duration_sec = time.monotonic() - started_mono
+  if passed:
+    inv_state.status = TestStatus.PASS
+  else:
+    inv_state.status = TestStatus.FAIL
+    inv_state.error_message = (
+        str(last_exception) if last_exception else "Crossbench test failed")
+    inv_state.error_trace = _read_failure_log_tail(last_fail_dir)
+  return passed
