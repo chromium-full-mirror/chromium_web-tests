@@ -19,5 +19,9 @@ BENCHMARKS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "benchmarks"
 CUJS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "cujs"
 WEB_TESTS_INDEX: Path = (
     WEB_TESTS_ROOT / "cuj" / "crossbench" / "web-tests-index.hjson")
+COMMON_METRICS_DIR: Path = (
+    WEB_TESTS_ROOT / "cuj" / "crossbench" / "common-metrics")
+SQL_PACKAGES: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "sql_packages"
+TRACE_CONFIG_DIR: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "trace-config"
 RESULTS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "runner" / "results"
 VARIATIONS_SEED: Path = WEB_TESTS_ROOT / "third_party" / "variations_seed"

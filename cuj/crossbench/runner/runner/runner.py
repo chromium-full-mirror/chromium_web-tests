@@ -31,6 +31,7 @@ from runner.config import (
 )
 from runner.logging import DirectLogCapture, LogCapture, NullLogCapture
 from runner.paths import WEB_TESTS_ROOT
+from runner.probe_config import write_probe_config
 
 _MAX_ERROR_LOG_CHARS = 4000
 
@@ -473,10 +474,17 @@ def run_test(
       full_name = inv_state.config.test.full_name
       log_buffer.write(f"Executing crossbench for Test: {full_name}\n")
 
+      probe_config_file = inv_state.config.test.probe_config
+      if inv_state.config.test.tracing_preset:
+        # Kept next to the results as a record of the probes used.
+        probe_config_file = write_probe_config(
+            inv_state.config.test, run_config.platform,
+            test_results_root / f"{timestamp}_probe-config.json")
+
       try:
         execute_crossbench(
             cb_benchmark_name=inv_state.config.test.crossbench_command,
-            probe_config_file=inv_state.config.test.probe_config,
+            probe_config_file=probe_config_file,
             browser_config=browser_config,
             additional_crossbench_args=inv_state.config.test.crossbench_args,
             debug=run_config.debug,

@@ -49,6 +49,18 @@ web-tests-config.hjson lists the variants of a test:
 
 A key set in a variant replaces the same key in `defaults`. The variant named
 `default` maps to the test name without a variant suffix.
+
+Instead of probe_config, a variant can set tracing_preset, and optionally
+metrics, extra_probes and chrome_triggers: the runner then builds the probe
+config (see runner/probe_config.py).
+- tracing_preset: a TracingPreset (runner/config.py), e.g. DETAILED.
+- metrics: metric definition files added to the common metrics.
+- extra_probes: probes added to the common probes, parsed like Crossbench's
+  --probe: an inline probe config, e.g. { name: "dump_heap" }, a probe name,
+  or the path of a probe config file, for large or commented configs such as
+  gpu-swap's shell probe.
+- chrome_triggers: Perfetto Chrome triggers (Crossbench ChromeTriggerConfig),
+  e.g. { name: "laggy_key_press", histogram_name: "...", min_value: 300000 }.
 """
 
 from __future__ import annotations
@@ -60,11 +72,13 @@ from pathlib import Path
 from typing import Self, Type
 
 from crossbench import exception
+from crossbench.cli.config.probe import ProbeConfig
 from crossbench.config import ConfigObject, ConfigParser, UnusedPropertiesMode
 from crossbench.parse import ObjectParser, PathParser
+from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
 from typing_extensions import override
 
-from runner.config import Benchmark, Cuj, Test
+from runner.config import Benchmark, Cuj, Test, TracingPreset
 from runner.paths import WEB_TESTS_ROOT
 
 WEB_TESTS_CONFIG_FILE = "web-tests-config.hjson"
@@ -99,6 +113,10 @@ class TestSettings(ConfigObject):
   extensions: Path | None = None
   probe_config: Path | None = None
   cb_args: tuple[str, ...] | None = None
+  tracing_preset: TracingPreset | None = None
+  metrics: tuple[Path, ...] | None = None
+  extra_probes: tuple[ProbeConfig, ...] | None = None
+  chrome_triggers: tuple[ChromeTriggerConfig, ...] | None = None
 
   @classmethod
   @override
@@ -109,6 +127,19 @@ class TestSettings(ConfigObject):
       parser.add_argument(
           key, type=PathParser.existing_file_path, required=False)
     parser.add_argument("cb_args", type=_parse_cb_args, required=False)
+    parser.add_argument("tracing_preset", type=TracingPreset, required=False)
+    parser.add_argument(
+        "metrics",
+        type=PathParser.existing_file_path,
+        is_list=True,
+        required=False)
+    parser.add_argument(
+        "extra_probes", type=ProbeConfig, is_list=True, required=False)
+    parser.add_argument(
+        "chrome_triggers",
+        type=ChromeTriggerConfig,
+        is_list=True,
+        required=False)
     return parser
 
   @classmethod
@@ -118,11 +149,30 @@ class TestSettings(ConfigObject):
 
   def merge(self, variant: TestSettings) -> TestSettings:
     """Returns these settings with the keys set in variant replaced."""
-    changes = dataclasses.asdict(variant)
+    # vars() and not dataclasses.asdict(), which would also turn the crossbench
+    # configs in the values into dicts.
     return dataclasses.replace(
         self, **{
-            key: value for key, value in changes.items() if value is not None
+            key: value
+            for key, value in vars(variant).items()
+            if value is not None
         })
+
+  def check_probe_settings(self) -> None:
+    """The runner builds the probe config from the tracing preset and the
+    settings that extend it; probe_config is used as is."""
+    used = [
+        key for key, value in (
+            ("tracing_preset", self.tracing_preset),
+            ("metrics", self.metrics),
+            ("extra_probes", self.extra_probes),
+            ("chrome_triggers", self.chrome_triggers),
+        ) if value is not None
+    ]
+    if used and self.probe_config is not None:
+      raise ValueError(f"probe_config can't be combined with {used}")
+    if used and self.tracing_preset is None:
+      raise ValueError(f"{used} need a tracing_preset")
 
 
 def _parse_variants(value: object) -> dict[str, TestSettings]:
@@ -158,9 +208,12 @@ class WebTestsConfig(ConfigObject):
 
   @override
   def validate(self) -> None:
-    for name, settings in self.variants.items():
-      if self.defaults.merge(settings).browser_flags is None:
+    for name, variant_settings in self.variants.items():
+      settings = self.defaults.merge(variant_settings)
+      if settings.browser_flags is None:
         raise ValueError(f"variant '{name}': browser_flags is required")
+      with exception.annotate_argparsing(f"variant '{name}'"):
+        settings.check_probe_settings()
 
   def tests(self, name: str, test_path: Path,
             test_class: Type[Test]) -> list[Test]:
@@ -170,6 +223,10 @@ class WebTestsConfig(ConfigObject):
       assert settings.browser_flags, "checked by validate()"
       tests.append(
           test_class(
+              tracing_preset=settings.tracing_preset,
+              metrics=settings.metrics or (),
+              extra_probes=settings.extra_probes or (),
+              chrome_triggers=settings.chrome_triggers or (),
               name=name,
               variant="" if variant == DEFAULT_VARIANT else variant,
               path=test_path,

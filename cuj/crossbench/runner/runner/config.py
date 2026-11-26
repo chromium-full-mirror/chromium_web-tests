@@ -12,12 +12,14 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Self
 
+from crossbench.cli.config.probe import ProbeConfig
 from crossbench.config import ConfigEnum, ConfigObject, ConfigParser
 from crossbench.parse import NumberParser, ObjectParser
+from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
 from rich.spinner import Spinner
 from typing_extensions import override
 
-from runner.paths import VARIATIONS_SEED
+from runner.paths import TRACE_CONFIG_DIR, VARIATIONS_SEED
 
 
 def parse_inline_page_config(value: object) -> dict[str, Any]:
@@ -42,6 +44,26 @@ class TargetPlatform(ConfigEnum):
   LOCAL = ("local", "local browser")
 
 
+@enum.unique
+class TracingPreset(ConfigEnum):
+  """The Perfetto trace config of a test, one of the files in trace-config/.
+
+  Written in web-tests-config.hjson as e.g. `tracing_preset: DETAILED`."""
+  DETAILED = ("detailed", "highly detailed traces, for most tests")
+  EXTRA_DETAILED = ("extra_detailed", "even more trace categories")
+  LONG_RUNNING = ("long_running",
+                  "for tests longer than a few minutes, smaller traces")
+  RING_BUFFER = ("ring_buffer", "ring buffer, without write_into_file")
+
+  @property
+  def trace_config(self) -> Path:
+    file_name = self.value.replace("_", "-") + TRACE_CONFIG_SUFFIX
+    return TRACE_CONFIG_DIR / file_name
+
+
+TRACE_CONFIG_SUFFIX = "-trace-config.pbtxt"
+
+
 @dataclasses.dataclass(frozen=True)
 class Test:
   name: str
@@ -52,6 +74,12 @@ class Test:
   extensions: Path | None
   crossbench_args: str
   page_config: Path | None = None
+  # With a tracing preset, the runner builds the probe config from these
+  # fields instead of using probe_config (see runner/probe_config.py).
+  tracing_preset: TracingPreset | None = None
+  metrics: tuple[Path, ...] = ()
+  extra_probes: tuple[ProbeConfig, ...] = ()
+  chrome_triggers: tuple[ChromeTriggerConfig, ...] = ()
 
   @property
   def full_name(self) -> str:
