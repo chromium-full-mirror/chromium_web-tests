@@ -5,10 +5,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable, Type, TypeVar
+from typing import Callable, Iterable, Type, TypeVar
 
 from runner.config import Benchmark, Cuj, Test
-from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
+from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_INDEX, WEB_TESTS_ROOT
+from runner.web_tests_config import (
+    has_web_tests_config,
+    load_index,
+    load_tests,
+)
 
 
 def is_probe_config(file: Path) -> bool:
@@ -74,12 +79,21 @@ def get_variant_config_file(test_path: Path, config_file_basename: str,
 TestClass = TypeVar("TestClass", bound=Test)
 
 
-def enumerate_tests(test_base_path: Path, defines_variant: Callable[[Path],
-                                                                    bool],
-                    test_class: Type[TestClass]) -> list[TestClass]:
-  tests: list[TestClass] = []
+def enumerate_tests(
+    test_base_path: Path,
+    defines_variant: Callable[[Path], bool],
+    test_class: Type[TestClass],
+    skip: Iterable[Path] = ()) -> list[Test]:
+  tests: list[Test] = []
+  skip = set(skip)
   for test_path in test_base_path.iterdir():
-    if not test_path.is_dir():
+    if not test_path.is_dir() or test_path in skip:
+      continue
+
+    # Directories migrated to web-tests-config.hjson list their variants
+    # explicitly; the others use the file-name-based discovery below.
+    if has_web_tests_config(test_path):
+      tests.extend(load_tests(test_path, test_class))
       continue
 
     variants: set[str] = get_test_variants(test_path, defines_variant)
@@ -122,8 +136,25 @@ def enumerate_tests(test_base_path: Path, defines_variant: Callable[[Path],
 
 
 def enumerate_all_tests() -> list[Test]:
-  tests: list[Test] = []
-  tests.extend(enumerate_tests(CUJS, is_page_config, Cuj))
+  """Returns the tests listed in the test index, plus the tests in the
+  directories that the index doesn't list yet.
+
+  Scanning the directories is only needed until every test is listed in the
+  index."""
+  tests: list[Test] = load_index(WEB_TESTS_INDEX)
+  indexed_paths = {test.path for test in tests}
+  tests.extend(enumerate_tests(CUJS, is_page_config, Cuj, skip=indexed_paths))
   tests.extend(
-      enumerate_tests(BENCHMARKS, is_probe_config_or_cb_args, Benchmark))
+      enumerate_tests(
+          BENCHMARKS, is_probe_config_or_cb_args, Benchmark,
+          skip=indexed_paths))
+  check_unique_names(tests)
   return tests
+
+
+def check_unique_names(tests: Iterable[Test]) -> None:
+  names: set[str] = set()
+  for test in tests:
+    if test.full_name in names:
+      raise ValueError(f"Duplicate test name: {test.full_name}")
+    names.add(test.full_name)

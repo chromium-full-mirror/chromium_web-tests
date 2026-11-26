@@ -17,5 +17,7 @@ if not (THIRD_PARTY_CROSSBENCH).is_dir():
 
 BENCHMARKS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "benchmarks"
 CUJS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "cujs"
+WEB_TESTS_INDEX: Path = (
+    WEB_TESTS_ROOT / "cuj" / "crossbench" / "web-tests-index.hjson")
 RESULTS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "runner" / "results"
 VARIATIONS_SEED: Path = WEB_TESTS_ROOT / "third_party" / "variations_seed"

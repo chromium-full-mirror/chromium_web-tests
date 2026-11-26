@@ -1,0 +1,242 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+"""Loads test configurations from the test index and web-tests-config.hjson.
+
+The test index, cuj/crossbench/web-tests-index.hjson, lists the tests by name,
+CUJs in `cujs` and benchmarks in `benchmarks`. CUJs run Crossbench's loading
+benchmark with their page configs; benchmarks run the Crossbench benchmark with
+the same name as the test. Each entry is either the path of the test's
+web-tests-config.hjson file or the same content embedded in the index:
+
+  {
+    cujs: {
+      docs: ./cujs/docs/web-tests-config.hjson
+    }
+    benchmarks: {
+      memory: {
+        defaults: {
+          browser_flags: ./benchmarks/memory/browser-flags.hjson
+        }
+        variants: {
+          default: {}
+        }
+      }
+    }
+  }
+
+The keys of `cujs` and `benchmarks` are the test names, unique across both.
+Paths in a config are relative to the file that contains it: the config file,
+or the index for embedded configs. An embedded test's directory is the index's
+directory.
+
+web-tests-config.hjson lists the variants of a test explicitly, instead of
+deriving them from file names:
+
+  {
+    defaults: {
+      browser_flags: ./browser-flags.hjson
+      probe_config: ./probe-config.hjson
+    }
+    variants: {
+      default: {
+        page_config: ./page-config.hjson
+      }
+      mobile: {
+        page_config: ./mobile.page-config.hjson
+      }
+    }
+  }
+
+A key set in a variant replaces the same key in `defaults`. The variant named
+`default` maps to the test name without a variant suffix, as with today's
+file-name-based discovery.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import re
+import shlex
+from pathlib import Path
+from typing import Self, Type
+
+from crossbench import exception
+from crossbench.config import ConfigObject, ConfigParser, UnusedPropertiesMode
+from crossbench.parse import ObjectParser, PathParser
+from typing_extensions import override
+
+from runner.config import Benchmark, Cuj, Test
+from runner.paths import WEB_TESTS_ROOT
+
+WEB_TESTS_CONFIG_FILE = "web-tests-config.hjson"
+DEFAULT_VARIANT = "default"
+NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
+def has_web_tests_config(test_path: Path) -> bool:
+  return (test_path / WEB_TESTS_CONFIG_FILE).is_file()
+
+
+def load_tests(test_path: Path, test_class: Type[Test]) -> list[Test]:
+  test_path = test_path.resolve()
+  config = WebTestsConfig.parse(test_path / WEB_TESTS_CONFIG_FILE)
+  return config.tests(test_path.name, test_path, test_class)
+
+
+def load_index(index_file: Path) -> list[Test]:
+  """Returns the tests of all the configs listed in the test index."""
+  return WebTestsIndex.parse(index_file.resolve()).tests()
+
+
+def _check_name(name: str, kind: str) -> None:
+  if not NAME_RE.match(name):
+    raise ValueError(f"invalid {kind} name '{name}'")
+
+
+def _parse_cb_args(value: object) -> tuple[str, ...]:
+  if not isinstance(value, list) or not all(
+      isinstance(arg, str) for arg in value):
+    raise ValueError("cb_args must be a list of strings")
+  # Forward slashes are valid on every platform and safe for shlex.
+  web_tests = WEB_TESTS_ROOT.as_posix()
+  return tuple(arg.replace("$[WEB_TESTS]", web_tests) for arg in value)
+
+
+@dataclasses.dataclass(frozen=True)
+class TestSettings(ConfigObject):
+  """The settings of a variant, or the defaults of a config."""
+  page_config: Path | None = None
+  browser_flags: Path | None = None
+  extensions: Path | None = None
+  probe_config: Path | None = None
+  cb_args: tuple[str, ...] | None = None
+
+  @classmethod
+  @override
+  def config_parser(cls) -> ConfigParser[Self]:
+    parser = ConfigParser(
+        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+    for key in ("page_config", "browser_flags", "extensions", "probe_config"):
+      parser.add_argument(
+          key, type=PathParser.existing_file_path, required=False)
+    parser.add_argument("cb_args", type=_parse_cb_args, required=False)
+    return parser
+
+  @classmethod
+  @override
+  def parse_str(cls, value: str) -> Self:
+    raise ValueError(f"expected a map of settings, got: {value}")
+
+  def merge(self, variant: TestSettings) -> TestSettings:
+    """Returns these settings with the keys set in variant replaced."""
+    changes = dataclasses.asdict(variant)
+    return dataclasses.replace(
+        self, **{
+            key: value for key, value in changes.items() if value is not None
+        })
+
+
+def _parse_variants(value: object) -> dict[str, TestSettings]:
+  variants: dict[str, TestSettings] = {}
+  for name, settings in ObjectParser.dict(value, "variants").items():
+    with exception.annotate_argparsing(f"variant '{name}'"):
+      _check_name(name, "variant")
+      variants[name] = TestSettings.parse(settings)
+  if not variants:
+    raise ValueError("variants must list at least one variant")
+  return variants
+
+
+@dataclasses.dataclass(frozen=True)
+class WebTestsConfig(ConfigObject):
+  """The content of a web-tests-config.hjson file."""
+  variants: dict[str, TestSettings]
+  defaults: TestSettings = TestSettings()
+
+  @classmethod
+  @override
+  def config_parser(cls) -> ConfigParser[Self]:
+    parser = ConfigParser(
+        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+    parser.add_argument("variants", type=_parse_variants, required=True)
+    parser.add_argument("defaults", type=TestSettings, default=TestSettings())
+    return parser
+
+  @classmethod
+  @override
+  def parse_str(cls, value: str) -> Self:
+    raise ValueError(f"config file not found: {value}")
+
+  @override
+  def validate(self) -> None:
+    for name, settings in self.variants.items():
+      if self.defaults.merge(settings).browser_flags is None:
+        raise ValueError(f"variant '{name}': browser_flags is required")
+
+  def tests(self, name: str, test_path: Path,
+            test_class: Type[Test]) -> list[Test]:
+    tests: list[Test] = []
+    for variant, variant_settings in self.variants.items():
+      settings = self.defaults.merge(variant_settings)
+      assert settings.browser_flags, "checked by validate()"
+      tests.append(
+          test_class(
+              name=name,
+              variant="" if variant == DEFAULT_VARIANT else variant,
+              path=test_path,
+              probe_config=settings.probe_config,
+              browser_flags=settings.browser_flags,
+              extensions=settings.extensions,
+              crossbench_args=shlex.join(settings.cb_args or ()),
+              page_config=settings.page_config))
+    return tests
+
+
+def _parse_index_entries(
+    value: object) -> dict[str, tuple[Path, WebTestsConfig]]:
+  """Returns the test directory and config of each entry.
+
+  Relative paths resolve against the index directory, which is the working
+  directory while the index is parsed."""
+  entries: dict[str, tuple[Path, WebTestsConfig]] = {}
+  for name, entry in ObjectParser.dict(value).items():
+    with exception.annotate_argparsing(f"test '{name}'"):
+      if isinstance(entry, str):
+        test_path = Path(entry).resolve().parent
+      elif isinstance(entry, dict):
+        test_path = Path.cwd()
+      else:
+        raise ValueError("expected a config file path or a map")
+      _check_name(name, "test")
+      entries[name] = (test_path, WebTestsConfig.parse(entry))
+  return entries
+
+
+@dataclasses.dataclass(frozen=True)
+class WebTestsIndex(ConfigObject):
+  """The content of the test index."""
+  cujs: dict[str, tuple[Path, WebTestsConfig]]
+  benchmarks: dict[str, tuple[Path, WebTestsConfig]]
+
+  @classmethod
+  @override
+  def config_parser(cls) -> ConfigParser[Self]:
+    parser = ConfigParser(
+        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+    parser.add_argument("cujs", type=_parse_index_entries, default={})
+    parser.add_argument("benchmarks", type=_parse_index_entries, default={})
+    return parser
+
+  @classmethod
+  @override
+  def parse_str(cls, value: str) -> Self:
+    raise ValueError(f"index file not found: {value}")
+
+  def tests(self) -> list[Test]:
+    tests: list[Test] = []
+    for name, (test_path, config) in self.cujs.items():
+      tests.extend(config.tests(name, test_path, Cuj))
+    for name, (test_path, config) in self.benchmarks.items():
+      tests.extend(config.tests(name, test_path, Benchmark))
+    return tests
