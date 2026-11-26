@@ -64,7 +64,8 @@ vpython3 run.py --platform cros --device <DEVICE>
 ```
 
 ### Local
-*Running against a local browser on linux is minimally supported, but may require manual changes to test configuration.*
+`local` runs against a browser on this machine: Linux, macOS or Windows.
+*Running against a local browser is minimally supported, but may require manual changes to test configuration.*
 
 ```bash
 cd cuj/crossbench/runner

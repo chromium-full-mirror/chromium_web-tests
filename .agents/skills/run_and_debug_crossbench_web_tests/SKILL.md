@@ -29,7 +29,7 @@ vpython3 run.py --platform adb --tests <test_pattern> --variants <variant_patter
 
 | Argument | Description |
 | :--- | :--- |
-| `--platform` | Target execution environment: `adb` (Android), `cros` (ChromeOS), `local` (Desktop). |
+| `--platform` | Target execution environment: `adb` (Android), `cros` (ChromeOS), `local` (Desktop on this machine: Linux, macOS or Windows). |
 | `--tests` | Python regex matching the test/cuj name (e.g., `heavy-meet-note`, `speedometer.*`). |
 | `--variants` | Python regex matching variant page-configs (e.g., `4p`, `9p-background-blur`). |
 | `--secrets` | Path to local secrets HJSON file containing testing account credentials (`~/secrets.hjson`). |

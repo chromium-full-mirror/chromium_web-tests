@@ -14,9 +14,10 @@ from typing import Any, Self
 
 from crossbench.config import ConfigEnum, ConfigObject, ConfigParser
 from crossbench.parse import NumberParser, ObjectParser
-from runner.paths import VARIATIONS_SEED
 from rich.spinner import Spinner
 from typing_extensions import override
+
+from runner.paths import VARIATIONS_SEED
 
 
 def parse_inline_page_config(value: object) -> dict[str, Any]:
@@ -37,8 +38,8 @@ class TestVariantAction(argparse.Action):
 class TargetPlatform(ConfigEnum):
   ANDROID = ("adb", "Android via adb")
   CHROME_OS = ("cros", "ChromeOS via ssh")
+  # A browser on this machine: Linux, macOS or Windows.
   LOCAL = ("local", "local browser")
-  MAC = ("mac", "macOS")
 
 
 @dataclasses.dataclass(frozen=True)

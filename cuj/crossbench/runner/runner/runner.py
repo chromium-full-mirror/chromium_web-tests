@@ -178,7 +178,7 @@ def execute_crossbench(
       crossbench_args.append("--env-validation")
       crossbench_args.append("skip")
 
-    if platform in (None, TargetPlatform.LOCAL, TargetPlatform.MAC):
+    if platform in (None, TargetPlatform.LOCAL):
       # DownloadsProbe only supports Android and ChromeOS.
       crossbench_args.append("--no-probe=downloads")
 
@@ -339,32 +339,7 @@ def get_local_browser_config(
     clear_browser_cache: bool = True,
 ) -> dict[str, Any]:
 
-  # Default to normal chrome for local
-  browser_string = "chrome"
-
-  if run_config.browser:
-    browser_string = run_config.browser
-
-  return {
-      "flags": str(browser_flags_file),
-      "browsers": {
-          browser_string: {
-              "browser": browser_string,
-              "flags": ["flags"],
-              "extensions": extensions,
-              "clear_cache": clear_browser_cache,
-          }
-      }
-  }
-
-
-def get_mac_browser_config(
-    run_config: RunConfig,
-    browser_flags_file: Path,
-    extensions: Any,
-    clear_browser_cache: bool = True,
-) -> dict[str, Any]:
-  # Default to normal chrome for Mac
+  # Default to normal chrome for local (Linux, macOS and Windows)
   browser_string = "chrome"
 
   if run_config.browser:
@@ -409,13 +384,6 @@ def get_browser_config(
     )
   elif run_config.platform == TargetPlatform.LOCAL:
     config_dict = get_local_browser_config(
-        run_config,
-        browser_flags_file,
-        extensions,
-        clear_browser_cache=clear_browser_cache,
-    )
-  elif run_config.platform == TargetPlatform.MAC:
-    config_dict = get_mac_browser_config(
         run_config,
         browser_flags_file,
         extensions,
