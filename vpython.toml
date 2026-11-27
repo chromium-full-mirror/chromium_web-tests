@@ -44,5 +44,7 @@ dependencies = [
   'mcp==1.9.4',
   'scipy==1.17.1',
   'pyrefly==1.1.0; sys_platform != "linux" or platform_machine == "x86_64"',
-  'google-genai==1.26.0'
+  'google-genai==1.26.0',
+  'pyasyncore==1.0.5',
+  'pillow==12.2.0'
 ]
