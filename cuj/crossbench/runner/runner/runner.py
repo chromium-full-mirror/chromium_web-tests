@@ -116,6 +116,8 @@ def execute_crossbench(
     if platform == TargetPlatform.ANDROID:
       crossbench_args.append("--probe")
       crossbench_args.append("logcat")
+      crossbench_args.append("--env")
+      crossbench_args.append("{audio_muted:true}")
 
     if record_video:
       video_opts = ("generate_timestrip:false,merge_runs:false,"
