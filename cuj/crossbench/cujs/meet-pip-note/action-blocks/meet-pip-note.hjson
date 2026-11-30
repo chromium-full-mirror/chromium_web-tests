@@ -1,0 +1,231 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  pages: {
+    Meet-Pip-Note: {
+      login: google
+      blocks: {
+        load-background-tabs: {
+          actions: [
+            $[...PRE_MEETING_ACTIONS]
+          ]
+        }
+        start-new-meeting: {
+          template: ../../../common-action-blocks/meet/create-and-join-meeting.hjson
+          args: {
+            TTL_SECS: 360
+            CLICK_INPUT_SOURCE: touch
+            POST_CREATION_ACTIONS: []
+            PERMISSION_ACTIONS: []
+          }
+          unbound_args: [
+            NUM_BOTS
+            BACKGROUND_BLUR
+            MEET_TARGET
+          ]
+        }
+        open-pip: {
+          actions: [
+            // Dismiss any post-join modal (e.g. "Others may see your video
+            // differently") that can appear once participants join and block controls.
+            {
+              action: click
+              position: {
+                selector: xpath///span[contains(text(), 'Got it')]
+                required: false
+                wait: true
+              }
+              timeout: 3s
+              source: touch
+            }
+            // Open Picture-in-Picture from Meet's More options menu so the meeting
+            // stays visible in PiP when Docs opens in a foreground tab.
+            {
+              action: click
+              position: {
+                selector: button[aria-label='More options']
+                required: true
+                scroll_into_view: true
+                wait: true
+              }
+              source: touch
+              verify: xpath///*[@role='menuitem' and contains(., 'Open picture-in-picture')]
+              attempts: 3
+              timeout: 5s
+            }
+            // Wait for menu animation to finish.
+            {
+              action: wait
+              duration: 1s
+            }
+            {
+              action: click
+              position: {
+                selector: xpath///*[@role='menuitem' and contains(., 'Open picture-in-picture')]
+                required: true
+                scroll_into_view: true
+                wait: true
+              }
+              source: touch
+              verify: xpath///*[contains(text(), 'Your Meet call is in another window')]
+              attempts: 3
+              timeout: 10s
+            }
+            {
+              action: wait
+              duration: 2s
+            }
+          ]
+        }
+        open-new-docs: {
+          actions: [
+            {
+              action: get
+              url: https://docs.new
+              ready_state: complete
+              target: _new_tab
+              timeout: 2m
+            }
+          ]
+        }
+        setup-notes: {
+          actions: [
+            {
+              action: wait
+              duration: 5s
+            }
+            // Click the first-line cursor caret to focus the Docs canvas editor
+            // while avoiding empty-doc suggestion/Gemini overlay bars in the
+            // middle of the page.
+            {
+              action: click
+              position: {
+                selector: "#kix-current-user-cursor-caret"
+                required: true
+                wait: true
+              }
+              source: touch
+              timeout: 15s
+            }
+          ]
+        }
+        take-notes: {
+          args: {
+            // 50 characters (10 standard 5-char words, and 10 actual words).
+            // Typing 2 repetitions (100 chars / 20 words) per 24s = 50 WPM,
+            // repeated 5 times for 2 minutes (120s) total.
+            NOTE_TEXT: "the quick brown fox jumps over the very lazy dog. "
+            NOTE_REPEAT: 2
+            NOTE_DURATION: 24s
+          }
+          template: {
+            actions: [
+              {
+                action: text_input
+                text: $[NOTE_TEXT]
+                repeat: $[NOTE_REPEAT]
+                duration: $[NOTE_DURATION]
+                source: keyboard
+              }
+              {
+                action: text_input
+                text: $[NOTE_TEXT]
+                repeat: $[NOTE_REPEAT]
+                duration: $[NOTE_DURATION]
+                source: keyboard
+              }
+              {
+                action: text_input
+                text: $[NOTE_TEXT]
+                repeat: $[NOTE_REPEAT]
+                duration: $[NOTE_DURATION]
+                source: keyboard
+              }
+              {
+                action: text_input
+                text: $[NOTE_TEXT]
+                repeat: $[NOTE_REPEAT]
+                duration: $[NOTE_DURATION]
+                source: keyboard
+              }
+              {
+                action: text_input
+                text: $[NOTE_TEXT]
+                repeat: $[NOTE_REPEAT]
+                duration: $[NOTE_DURATION]
+                source: keyboard
+              }
+            ]
+          }
+        }
+        cleanup: [
+          {
+            action: wait
+            duration: 5s
+          }
+          // If the menus are hidden in compact mode, expand them
+          {
+            action: click
+            pos: {
+              selector: "#viewModeButton[aria-label*='Show the menus']"
+              required: false
+              scroll_into_view: true
+              wait: true
+            }
+            source: touch
+            timeout: 5s
+          }
+          {
+            action: wait
+            duration: 1s
+          }
+          // Delete the doc we created
+          {
+            action: click
+            pos: {
+              selector: "#docs-file-menu[role='menuitem'][aria-disabled='false'], #docs-file-menu"
+              required: true
+              scroll_into_view: true
+              wait: true
+            }
+            source: touch
+            attempts: 3
+            timeout: 15s
+            verify: "[role='menuitem'][aria-disabled='false'] [aria-label='Move to trash t'], [aria-label='Move to trash t']"
+          }
+          {
+            action: click
+            pos: {
+              selector: "[role='menuitem'][aria-disabled='false'] [aria-label='Move to trash t'], [aria-label='Move to trash t']"
+              required: true
+              scroll_into_view: true
+              wait: true
+            }
+            source: touch
+            attempts: 3
+            timeout: 10s
+            verify: "[data-mdc-dialog-action='ok']"
+          }
+          // Click "Go to Docs home screen" on the "File moved to trash" popup
+          {
+            action: click
+            pos: {
+              selector: "[data-mdc-dialog-action='ok']"
+              required: true
+              wait: true
+            }
+            source: touch
+            attempts: 3
+            timeout: 10s
+          }
+          // Wait for the homepage to load
+          {
+            action: wait_for_ready_state
+            ready_state: complete
+          }
+        ]
+      }
+    }
+  }
+}
