@@ -13,7 +13,7 @@
 ## Workflow
 - **Prerequisites & Setup**:
   - Requires a valid Crossbench `loading` page configuration supplied at runtime via `--page-config` or `TestGroup.page_config` while no static config exists on disk (plus optional `--secrets` or `--wpr` if the supplied workload requires authentication or replay).
-  - Records traces into an in-memory rolling Perfetto ring buffer rather than streaming directly to disk, enabling mid-run snapshot cloning (`perfetto --clone-by-name`).
+  - Records traces into an in-memory rolling Perfetto ring buffer rather than streaming directly to disk, enabling both manual mid-run snapshot cloning (`perfetto --clone-by-name`) and automatic Chrome UMA anomaly triggers (`laggy_key_press`, `laggy_mouse_click`, `laggy_touch_tap`, `laggy_scroll_start`, `high_dropped_frames`, `scroll_jank`, `slow_tab_switch`) via Perfetto `CLONE_SNAPSHOT` mode.
   - Runs any one-time `login` or `setup` steps defined by the caller-provided page configuration.
 - **Main Actions**: Executes the stories and interactive actions defined in the active page configuration in a maximized viewport, repeating according to `--playback` if specified (once by default).
 - **Teardown**: Executes any `teardown` steps defined in the active page configuration (none by default).

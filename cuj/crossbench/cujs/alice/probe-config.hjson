@@ -2,10 +2,61 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
-  template: ../../probe-config.hjson
+  template: ../../base-probe-config.hjson
   args: {
     METRIC_DEFINITIONS: []
     TRACE_CONFIG: ../../trace-config/ring-buffer-trace-config.pbtxt
     ADDITIONAL_PROBES: []
+    CHROME_TRIGGERS: [
+      {
+        name: laggy_key_press
+        histogram_name: EventLatency.KeyPressed.TotalLatency
+        min_value: 300000
+        stop_delay: 2s
+        max_triggers: 5
+      }
+      {
+        name: laggy_mouse_click
+        histogram_name: EventLatency.MousePressed.TotalLatency
+        min_value: 500000
+        stop_delay: 2s
+        max_triggers: 5
+      }
+      {
+        name: laggy_touch_tap
+        histogram_name: EventLatency.GestureTap.TotalLatency
+        min_value: 500000
+        stop_delay: 2s
+        max_triggers: 5
+      }
+      {
+        name: laggy_scroll_start
+        histogram_name: EventLatency.FirstGestureScrollUpdate.TotalLatency2
+        min_value: 500000
+        stop_delay: 2s
+        max_triggers: 5
+      }
+      {
+        name: high_dropped_frames
+        histogram_name: Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        min_value: 50
+        stop_delay: 2s
+        max_triggers: 5
+      }
+      {
+        name: scroll_jank
+        histogram_name: Event.ScrollJank.DelayedFramesPercentage4.FixedWindow
+        min_value: 40
+        stop_delay: 2s
+        max_triggers: 5
+      }
+      {
+        name: slow_tab_switch
+        histogram_name: Browser.Tabs.TotalSwitchDuration3
+        min_value: 2000
+        stop_delay: 2s
+        max_triggers: 5
+      }
+    ]
   }
 }
