@@ -10,6 +10,9 @@
       name: dump_html
     }
     {
+      name: dump_ui_tree
+    }
+    {
       name: trace_processor
       module_paths: [
         ./sql_packages
