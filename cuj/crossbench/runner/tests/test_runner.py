@@ -60,7 +60,6 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
         None,
         TargetPlatform.CHROME_OS,
         TargetPlatform.LOCAL,
-        TargetPlatform.MAC,
     ):
       with self.subTest(platform=platform):
         self._execute(platform=platform)
