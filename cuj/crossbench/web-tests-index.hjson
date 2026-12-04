@@ -10,6 +10,18 @@
 // Test directories that aren't listed here yet are found by scanning
 // cujs/ and benchmarks/, until every test is migrated.
 {
-  cujs: {}
+  cujs: {
+    alice: ./cujs/alice/web-tests-config.hjson
+    browser-startup: ./cujs/browser-startup/web-tests-config.hjson
+    browsing: ./cujs/browsing/web-tests-config.hjson
+    browsing-multitab: ./cujs/browsing-multitab/web-tests-config.hjson
+    browsing-multiwindow: ./cujs/browsing-multiwindow/web-tests-config.hjson
+    classroom: ./cujs/classroom/web-tests-config.hjson
+    click-input-latency: ./cujs/click-input-latency/web-tests-config.hjson
+    cpu-stress: ./cujs/cpu-stress/web-tests-config.hjson
+    docs: ./cujs/docs/web-tests-config.hjson
+    docs-tab-switches: ./cujs/docs-tab-switches/web-tests-config.hjson
+    drive-cleanup: ./cujs/drive-cleanup/web-tests-config.hjson
+  }
   benchmarks: {}
 }

@@ -1,0 +1,21 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    default: {
+      page_config: ./page-config.hjson
+    }
+    with-background-cpu: {
+      page_config: ./with-background-cpu.page-config.hjson
+    }
+    with-background-video: {
+      page_config: ./with-background-video.page-config.hjson
+      browser_flags: ./with-background-video.browser-flags.hjson
+    }
+  }
+}
