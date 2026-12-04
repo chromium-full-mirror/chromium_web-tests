@@ -1,0 +1,104 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+    cb_args: [
+      --driver-logging
+    ]
+  }
+  variants: {
+    av1: {
+      page_config: ./av1.page-config.hjson
+    }
+    av1-verify: {
+      page_config: ./av1-verify.page-config.hjson
+    }
+    h264: {
+      page_config: ./h264.page-config.hjson
+    }
+    h264-verify: {
+      page_config: ./h264-verify.page-config.hjson
+    }
+    hevc: {
+      page_config: ./hevc.page-config.hjson
+    }
+    hevc-verify: {
+      page_config: ./hevc-verify.page-config.hjson
+    }
+    stress_av1: {
+      page_config: ./stress_av1.page-config.hjson
+    }
+    stress_av1-verify: {
+      page_config: ./stress_av1-verify.page-config.hjson
+    }
+    stress_h264: {
+      page_config: ./stress_h264.page-config.hjson
+    }
+    stress_h264-verify: {
+      page_config: ./stress_h264-verify.page-config.hjson
+    }
+    stress_hevc: {
+      page_config: ./stress_hevc.page-config.hjson
+    }
+    stress_hevc-verify: {
+      page_config: ./stress_hevc-verify.page-config.hjson
+    }
+    stress_vp8: {
+      page_config: ./stress_vp8.page-config.hjson
+    }
+    stress_vp8-verify: {
+      page_config: ./stress_vp8-verify.page-config.hjson
+    }
+    stress_vp9: {
+      page_config: ./stress_vp9.page-config.hjson
+    }
+    stress_vp9-verify: {
+      page_config: ./stress_vp9-verify.page-config.hjson
+    }
+    switch_av1: {
+      page_config: ./switch_av1.page-config.hjson
+    }
+    switch_av1-verify: {
+      page_config: ./switch_av1-verify.page-config.hjson
+    }
+    switch_h264: {
+      page_config: ./switch_h264.page-config.hjson
+    }
+    switch_h264-verify: {
+      page_config: ./switch_h264-verify.page-config.hjson
+    }
+    switch_hevc: {
+      page_config: ./switch_hevc.page-config.hjson
+    }
+    switch_hevc-verify: {
+      page_config: ./switch_hevc-verify.page-config.hjson
+    }
+    switch_vp8: {
+      page_config: ./switch_vp8.page-config.hjson
+    }
+    switch_vp8-verify: {
+      page_config: ./switch_vp8-verify.page-config.hjson
+    }
+    switch_vp9: {
+      page_config: ./switch_vp9.page-config.hjson
+    }
+    switch_vp9-verify: {
+      page_config: ./switch_vp9-verify.page-config.hjson
+    }
+    vp8: {
+      page_config: ./vp8.page-config.hjson
+    }
+    vp8-verify: {
+      page_config: ./vp8-verify.page-config.hjson
+    }
+    vp9: {
+      page_config: ./vp9.page-config.hjson
+    }
+    vp9-verify: {
+      page_config: ./vp9-verify.page-config.hjson
+    }
+  }
+}

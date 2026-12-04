@@ -44,6 +44,16 @@
     tiktok: ./cujs/tiktok/web-tests-config.hjson
     typing-input-latency: ./cujs/typing-input-latency/web-tests-config.hjson
     video-drm: ./cujs/video-drm/web-tests-config.hjson
+    video-drm-seek: ./cujs/video-drm-seek/web-tests-config.hjson
+    video-playback-no-verify-decoder: ./cujs/video-playback-no-verify-decoder/web-tests-config.hjson
+    video-playback-online-browser: ./cujs/video-playback-online-browser/web-tests-config.hjson
+    video-playback-verify-hw-decoder: ./cujs/video-playback-verify-hw-decoder/web-tests-config.hjson
+    video-playback-verify-sw-decoder: ./cujs/video-playback-verify-sw-decoder/web-tests-config.hjson
+    video-seek: ./cujs/video-seek/web-tests-config.hjson
+    videocall: ./cujs/videocall/web-tests-config.hjson
+    videocall-scroll: ./cujs/videocall-scroll/web-tests-config.hjson
+    youtube: ./cujs/youtube/web-tests-config.hjson
+    youtube-watch-browse: ./cujs/youtube-watch-browse/web-tests-config.hjson
   }
   benchmarks: {}
 }

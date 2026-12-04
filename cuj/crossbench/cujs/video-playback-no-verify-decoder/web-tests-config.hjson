@@ -1,0 +1,86 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    av1: {
+      page_config: ./av1.page-config.hjson
+    }
+    av1_mse: {
+      page_config: ./av1_mse.page-config.hjson
+    }
+    av1_odd_dimension: {
+      page_config: ./av1_odd_dimension.page-config.hjson
+    }
+    av1_switch: {
+      page_config: ./av1_switch.page-config.hjson
+    }
+    av1_unmuted: {
+      page_config: ./av1_unmuted.page-config.hjson
+    }
+    h264: {
+      page_config: ./h264.page-config.hjson
+    }
+    h264_mse: {
+      page_config: ./h264_mse.page-config.hjson
+    }
+    h264_switch: {
+      page_config: ./h264_switch.page-config.hjson
+    }
+    h264_unmuted: {
+      page_config: ./h264_unmuted.page-config.hjson
+    }
+    hevc: {
+      page_config: ./hevc.page-config.hjson
+    }
+    hevc10: {
+      page_config: ./hevc10.page-config.hjson
+    }
+    hevc_mse: {
+      page_config: ./hevc_mse.page-config.hjson
+    }
+    hevc_switch: {
+      page_config: ./hevc_switch.page-config.hjson
+    }
+    vp8: {
+      page_config: ./vp8.page-config.hjson
+    }
+    vp8_mse: {
+      page_config: ./vp8_mse.page-config.hjson
+    }
+    vp8_odd_dimension: {
+      page_config: ./vp8_odd_dimension.page-config.hjson
+    }
+    vp8_switch: {
+      page_config: ./vp8_switch.page-config.hjson
+    }
+    vp8_unmuted: {
+      page_config: ./vp8_unmuted.page-config.hjson
+    }
+    vp9: {
+      page_config: ./vp9.page-config.hjson
+    }
+    vp9_2: {
+      page_config: ./vp9_2.page-config.hjson
+    }
+    vp9_hdr: {
+      page_config: ./vp9_hdr.page-config.hjson
+    }
+    vp9_mse: {
+      page_config: ./vp9_mse.page-config.hjson
+    }
+    vp9_odd_dimension: {
+      page_config: ./vp9_odd_dimension.page-config.hjson
+    }
+    vp9_switch: {
+      page_config: ./vp9_switch.page-config.hjson
+    }
+    vp9_unmuted: {
+      page_config: ./vp9_unmuted.page-config.hjson
+    }
+  }
+}

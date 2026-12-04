@@ -1,0 +1,74 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    av1_hw: {
+      page_config: ./av1_hw.page-config.hjson
+    }
+    av1_mse_hw: {
+      page_config: ./av1_mse_hw.page-config.hjson
+    }
+    av1_odd_dimension_hw: {
+      page_config: ./av1_odd_dimension_hw.page-config.hjson
+    }
+    av1_switch_hw: {
+      page_config: ./av1_switch_hw.page-config.hjson
+    }
+    h264_hw: {
+      page_config: ./h264_hw.page-config.hjson
+    }
+    h264_mse_hw: {
+      page_config: ./h264_mse_hw.page-config.hjson
+    }
+    h264_switch_hw: {
+      page_config: ./h264_switch_hw.page-config.hjson
+    }
+    hevc10_hw: {
+      page_config: ./hevc10_hw.page-config.hjson
+    }
+    hevc_hw: {
+      page_config: ./hevc_hw.page-config.hjson
+    }
+    hevc_mse_hw: {
+      page_config: ./hevc_mse_hw.page-config.hjson
+    }
+    hevc_switch_hw: {
+      page_config: ./hevc_switch_hw.page-config.hjson
+    }
+    vp8_hw: {
+      page_config: ./vp8_hw.page-config.hjson
+    }
+    vp8_mse_hw: {
+      page_config: ./vp8_mse_hw.page-config.hjson
+    }
+    vp8_odd_dimension_hw: {
+      page_config: ./vp8_odd_dimension_hw.page-config.hjson
+    }
+    vp8_switch_hw: {
+      page_config: ./vp8_switch_hw.page-config.hjson
+    }
+    vp9_2_hw: {
+      page_config: ./vp9_2_hw.page-config.hjson
+    }
+    vp9_hdr_hw: {
+      page_config: ./vp9_hdr_hw.page-config.hjson
+    }
+    vp9_hw: {
+      page_config: ./vp9_hw.page-config.hjson
+    }
+    vp9_mse_hw: {
+      page_config: ./vp9_mse_hw.page-config.hjson
+    }
+    vp9_odd_dimension_hw: {
+      page_config: ./vp9_odd_dimension_hw.page-config.hjson
+    }
+    vp9_switch_hw: {
+      page_config: ./vp9_switch_hw.page-config.hjson
+    }
+  }
+}

@@ -1,0 +1,47 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    default-1080p-30fps: {
+      page_config: ./default-1080p-30fps.page-config.hjson
+    }
+    default-1080p-60fps: {
+      page_config: ./default-1080p-60fps.page-config.hjson
+    }
+    default-4k-30fps: {
+      page_config: ./default-4k-30fps.page-config.hjson
+    }
+    default-4k-60fps: {
+      page_config: ./default-4k-60fps.page-config.hjson
+    }
+    fullscreen-1080p-30fps: {
+      page_config: ./fullscreen-1080p-30fps.page-config.hjson
+    }
+    fullscreen-1080p-60fps: {
+      page_config: ./fullscreen-1080p-60fps.page-config.hjson
+    }
+    fullscreen-4k-30fps: {
+      page_config: ./fullscreen-4k-30fps.page-config.hjson
+    }
+    fullscreen-4k-60fps: {
+      page_config: ./fullscreen-4k-60fps.page-config.hjson
+    }
+    theater-1080p-30fps: {
+      page_config: ./theater-1080p-30fps.page-config.hjson
+    }
+    theater-1080p-60fps: {
+      page_config: ./theater-1080p-60fps.page-config.hjson
+    }
+    theater-4k-30fps: {
+      page_config: ./theater-4k-30fps.page-config.hjson
+    }
+    theater-4k-60fps: {
+      page_config: ./theater-4k-60fps.page-config.hjson
+    }
+  }
+}

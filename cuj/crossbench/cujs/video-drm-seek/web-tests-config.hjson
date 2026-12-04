@@ -1,0 +1,53 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+    cb_args: [
+      --driver-logging
+    ]
+  }
+  variants: {
+    av1_cbcs_adaptive: {
+      page_config: ./av1_cbcs_adaptive.page-config.hjson
+    }
+    av1_cbcs_hd: {
+      page_config: ./av1_cbcs_hd.page-config.hjson
+    }
+    av1_cenc_adaptive: {
+      page_config: ./av1_cenc_adaptive.page-config.hjson
+    }
+    av1_cenc_static: {
+      page_config: ./av1_cenc_static.page-config.hjson
+    }
+    h264_cbcs_adaptive: {
+      page_config: ./h264_cbcs_adaptive.page-config.hjson
+    }
+    h264_cbcs_hd: {
+      page_config: ./h264_cbcs_hd.page-config.hjson
+    }
+    h264_cenc_adaptive: {
+      page_config: ./h264_cenc_adaptive.page-config.hjson
+    }
+    h264_cenc_hd: {
+      page_config: ./h264_cenc_hd.page-config.hjson
+    }
+    hevc_cbcs_adaptive: {
+      page_config: ./hevc_cbcs_adaptive.page-config.hjson
+    }
+    hevc_cbcs_hd: {
+      page_config: ./hevc_cbcs_hd.page-config.hjson
+    }
+    hevc_cenc_adaptive: {
+      page_config: ./hevc_cenc_adaptive.page-config.hjson
+    }
+    hevc_cenc_hd: {
+      page_config: ./hevc_cenc_hd.page-config.hjson
+    }
+    vp9_cenc_adaptive: {
+      page_config: ./vp9_cenc_adaptive.page-config.hjson
+    }
+  }
+}
