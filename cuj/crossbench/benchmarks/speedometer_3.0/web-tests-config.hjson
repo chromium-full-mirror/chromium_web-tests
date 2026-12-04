@@ -1,0 +1,15 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    default: {}
+    perfetto-enabled: {
+      probe_config: ./perfetto-enabled.probe-config.hjson
+    }
+  }
+}

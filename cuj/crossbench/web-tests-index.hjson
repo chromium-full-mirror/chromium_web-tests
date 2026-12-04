@@ -55,5 +55,17 @@
     youtube: ./cujs/youtube/web-tests-config.hjson
     youtube-watch-browse: ./cujs/youtube-watch-browse/web-tests-config.hjson
   }
-  benchmarks: {}
+  benchmarks: {
+    jetstream_2.2: ./benchmarks/jetstream_2.2/web-tests-config.hjson
+    loadline-tablet: ./benchmarks/loadline-tablet/web-tests-config.hjson
+    loadline2-tablet: ./benchmarks/loadline2-tablet/web-tests-config.hjson
+    memory: ./benchmarks/memory/web-tests-config.hjson
+    motionmark_1.3: ./benchmarks/motionmark_1.3/web-tests-config.hjson
+    multiwindow-memory-stress: ./benchmarks/multiwindow-memory-stress/web-tests-config.hjson
+    speedometer_2.1: ./benchmarks/speedometer_2.1/web-tests-config.hjson
+    speedometer_3.0: ./benchmarks/speedometer_3.0/web-tests-config.hjson
+    speedometer_3.1: ./benchmarks/speedometer_3.1/web-tests-config.hjson
+    web-power: ./benchmarks/web-power/web-tests-config.hjson
+    webxprt5: ./benchmarks/webxprt5/web-tests-config.hjson
+  }
 }
