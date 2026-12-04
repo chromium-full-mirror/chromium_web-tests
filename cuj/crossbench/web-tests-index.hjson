@@ -33,6 +33,17 @@
     meet-share-note: ./cujs/meet-share-note/web-tests-config.hjson
     memory-pressure: ./cujs/memory-pressure/web-tests-config.hjson
     open: ./cujs/open/web-tests-config.hjson
+    open-close: ./cujs/open-close/web-tests-config.hjson
+    page-click: ./cujs/page-click/web-tests-config.hjson
+    page-scroll: ./cujs/page-scroll/web-tests-config.hjson
+    rtc-peer-connection: ./cujs/rtc-peer-connection/web-tests-config.hjson
+    sheets: ./cujs/sheets/web-tests-config.hjson
+    simultaneous-load: ./cujs/simultaneous-load/web-tests-config.hjson
+    slides: ./cujs/slides/web-tests-config.hjson
+    tab-stress: ./cujs/tab-stress/web-tests-config.hjson
+    tiktok: ./cujs/tiktok/web-tests-config.hjson
+    typing-input-latency: ./cujs/typing-input-latency/web-tests-config.hjson
+    video-drm: ./cujs/video-drm/web-tests-config.hjson
   }
   benchmarks: {}
 }

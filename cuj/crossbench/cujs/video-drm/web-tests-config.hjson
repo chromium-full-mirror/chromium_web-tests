@@ -1,0 +1,62 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+    cb_args: [
+      --driver-logging
+    ]
+  }
+  variants: {
+    cencv1_h264_ctr: {
+      page_config: ./cencv1_h264_ctr.page-config.hjson
+    }
+    cencv1_h264_multislice_ctr: {
+      page_config: ./cencv1_h264_multislice_ctr.page-config.hjson
+    }
+    cencv3_av1_10bit_cbc: {
+      page_config: ./cencv3_av1_10bit_cbc.page-config.hjson
+    }
+    cencv3_av1_10bit_ctr: {
+      page_config: ./cencv3_av1_10bit_ctr.page-config.hjson
+    }
+    cencv3_av1_cbc: {
+      page_config: ./cencv3_av1_cbc.page-config.hjson
+    }
+    cencv3_av1_ctr: {
+      page_config: ./cencv3_av1_ctr.page-config.hjson
+    }
+    cencv3_h264_cbc: {
+      page_config: ./cencv3_h264_cbc.page-config.hjson
+    }
+    cencv3_h264_cbc_then_ctr: {
+      page_config: ./cencv3_h264_cbc_then_ctr.page-config.hjson
+    }
+    cencv3_h264_ctr: {
+      page_config: ./cencv3_h264_ctr.page-config.hjson
+    }
+    cencv3_hevc10_4k_ctr: {
+      page_config: ./cencv3_hevc10_4k_ctr.page-config.hjson
+    }
+    cencv3_hevc10_cbc: {
+      page_config: ./cencv3_hevc10_cbc.page-config.hjson
+    }
+    cencv3_hevc10_ctr: {
+      page_config: ./cencv3_hevc10_ctr.page-config.hjson
+    }
+    cencv3_hevc_cbc: {
+      page_config: ./cencv3_hevc_cbc.page-config.hjson
+    }
+    cencv3_hevc_ctr: {
+      page_config: ./cencv3_hevc_ctr.page-config.hjson
+    }
+    cencv3_vp92_ctr: {
+      page_config: ./cencv3_vp92_ctr.page-config.hjson
+    }
+    cencv3_vp9_ctr: {
+      page_config: ./cencv3_vp9_ctr.page-config.hjson
+    }
+  }
+}

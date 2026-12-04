@@ -1,0 +1,124 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    av1-no-verify-hw: {
+      page_config: ./av1-no-verify-hw.page-config.hjson
+    }
+    av1-svc-l1t2-verify-hw-enc: {
+      page_config: ./av1-svc-l1t2-verify-hw-enc.page-config.hjson
+      browser_flags: ./av1-svc-l1t2-verify-hw-enc.browser-flags.hjson
+    }
+    av1-svc-l1t3-verify-hw-dec: {
+      page_config: ./av1-svc-l1t3-verify-hw-dec.page-config.hjson
+    }
+    av1-svc-l1t3-verify-hw-enc: {
+      page_config: ./av1-svc-l1t3-verify-hw-enc.page-config.hjson
+      browser_flags: ./av1-svc-l1t3-verify-hw-enc.browser-flags.hjson
+    }
+    av1-verify-hw-dec: {
+      page_config: ./av1-verify-hw-dec.page-config.hjson
+    }
+    av1-verify-hw-enc: {
+      page_config: ./av1-verify-hw-enc.page-config.hjson
+    }
+    h264-cam-verify-hw-enc: {
+      page_config: ./h264-cam-verify-hw-enc.page-config.hjson
+      browser_flags: ./h264-cam-verify-hw-enc.browser-flags.hjson
+    }
+    h264-no-verify-hw: {
+      page_config: ./h264-no-verify-hw.page-config.hjson
+    }
+    h264-verify-hw-dec: {
+      page_config: ./h264-verify-hw-dec.page-config.hjson
+    }
+    h264-verify-hw-enc: {
+      page_config: ./h264-verify-hw-enc.page-config.hjson
+    }
+    vp8-cam-verify-hw-enc: {
+      page_config: ./vp8-cam-verify-hw-enc.page-config.hjson
+      browser_flags: ./vp8-cam-verify-hw-enc.browser-flags.hjson
+    }
+    vp8-no-verify-hw: {
+      page_config: ./vp8-no-verify-hw.page-config.hjson
+    }
+    vp8-simulcast-no-verify-hw: {
+      page_config: ./vp8-simulcast-no-verify-hw.page-config.hjson
+    }
+    vp8-simulcast-verify-hw-enc: {
+      page_config: ./vp8-simulcast-verify-hw-enc.page-config.hjson
+    }
+    vp8-svc-l1t2-verify-hw-dec: {
+      page_config: ./vp8-svc-l1t2-verify-hw-dec.page-config.hjson
+    }
+    vp8-svc-l1t2-verify-hw-enc: {
+      page_config: ./vp8-svc-l1t2-verify-hw-enc.page-config.hjson
+    }
+    vp8-svc-l1t3-verify-hw-dec: {
+      page_config: ./vp8-svc-l1t3-verify-hw-dec.page-config.hjson
+    }
+    vp8-svc-l1t3-verify-hw-enc: {
+      page_config: ./vp8-svc-l1t3-verify-hw-enc.page-config.hjson
+    }
+    vp8-verify-hw-dec: {
+      page_config: ./vp8-verify-hw-dec.page-config.hjson
+    }
+    vp8-verify-hw-enc: {
+      page_config: ./vp8-verify-hw-enc.page-config.hjson
+    }
+    vp9-1080p-verify-hw-dec: {
+      page_config: ./vp9-1080p-verify-hw-dec.page-config.hjson
+    }
+    vp9-1080p-verify-hw-enc: {
+      page_config: ./vp9-1080p-verify-hw-enc.page-config.hjson
+    }
+    vp9-cam-verify-hw-enc: {
+      page_config: ./vp9-cam-verify-hw-enc.page-config.hjson
+      browser_flags: ./vp9-cam-verify-hw-enc.browser-flags.hjson
+    }
+    vp9-no-verify-hw: {
+      page_config: ./vp9-no-verify-hw.page-config.hjson
+    }
+    vp9-simulcast-l1t3-no-verify-hw: {
+      page_config: ./vp9-simulcast-l1t3-no-verify-hw.page-config.hjson
+    }
+    vp9-simulcast-l1t3-verify-hw-enc: {
+      page_config: ./vp9-simulcast-l1t3-verify-hw-enc.page-config.hjson
+    }
+    vp9-svc-l1t2-verify-hw-dec: {
+      page_config: ./vp9-svc-l1t2-verify-hw-dec.page-config.hjson
+    }
+    vp9-svc-l1t2-verify-hw-enc: {
+      page_config: ./vp9-svc-l1t2-verify-hw-enc.page-config.hjson
+    }
+    vp9-svc-l1t3-verify-hw-dec: {
+      page_config: ./vp9-svc-l1t3-verify-hw-dec.page-config.hjson
+    }
+    vp9-svc-l1t3-verify-hw-enc: {
+      page_config: ./vp9-svc-l1t3-verify-hw-enc.page-config.hjson
+    }
+    vp9-svc-l3t3-key-verify-hw-dec: {
+      page_config: ./vp9-svc-l3t3-key-verify-hw-dec.page-config.hjson
+    }
+    vp9-svc-l3t3-key-verify-hw-enc: {
+      page_config: ./vp9-svc-l3t3-key-verify-hw-enc.page-config.hjson
+    }
+    vp9-svc-s3t3-verify-hw-dec: {
+      page_config: ./vp9-svc-s3t3-verify-hw-dec.page-config.hjson
+    }
+    vp9-svc-s3t3-verify-hw-enc: {
+      page_config: ./vp9-svc-s3t3-verify-hw-enc.page-config.hjson
+    }
+    vp9-verify-hw-dec: {
+      page_config: ./vp9-verify-hw-dec.page-config.hjson
+    }
+    vp9-verify-hw-enc: {
+      page_config: ./vp9-verify-hw-enc.page-config.hjson
+    }
+  }
+}

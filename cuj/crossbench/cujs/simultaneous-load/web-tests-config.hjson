@@ -1,0 +1,18 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+    cb_args: [
+      --wpr
+      gs://chrome-partner-telemetry/cros/cuj/crossbench/page-click-scroll-20250623.wprgo
+    ]
+  }
+  variants: {
+    default: {
+      page_config: ./page-config.hjson
+    }
+  }
+}
