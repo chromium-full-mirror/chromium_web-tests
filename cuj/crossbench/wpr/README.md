@@ -129,7 +129,7 @@ When finished updating the archive (e.g., `existing.wprgo`):
     ```
     (Replace `$TIMESTAMP` with a relevant identifier, e.g., the current date `YYYYMMDD` or a version number.)
 
-2.  Finally, update the `--wpr gs://chrome-partner-telemetry/cros/cuj/crossbench/...` URI in the `cb-args` files (and any associated comments or READMEs) under `cuj/crossbench/cujs/` to point to the new archive filename in Google Cloud Storage.
+2.  Finally, update the `--wpr gs://chrome-partner-telemetry/cros/cuj/crossbench/...` URI in the `cb_args` of the `web-tests-config.hjson` files (and any associated comments or READMEs) under `cuj/crossbench/cujs/` to point to the new archive filename in Google Cloud Storage.
 
 ## Reference
 See [https://chromium.googlesource.com/webpagereplay/+/HEAD/README.md](https://chromium.googlesource.com/webpagereplay/+/HEAD/README.md) for the official WprGo documentation.

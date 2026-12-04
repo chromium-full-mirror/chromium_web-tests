@@ -14,11 +14,11 @@ from typing import TYPE_CHECKING
 
 from runner import test_discovery
 from runner.config import Benchmark, Cuj
-from runner.paths import WEB_TESTS_ROOT
+from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
 from runner.web_tests_config import (
     WEB_TESTS_CONFIG_FILE,
+    WebTestsConfig,
     load_index,
-    load_tests,
 )
 
 if TYPE_CHECKING:
@@ -44,7 +44,9 @@ class WebTestsConfigTestCase(unittest.TestCase):
 
   def _load(self, content: str) -> dict[str, Cuj]:
     self._write_config(content)
-    return {test.variant: test for test in load_tests(self.test_path, Cuj)}
+    config = WebTestsConfig.parse(self.test_path / WEB_TESTS_CONFIG_FILE)
+    tests = config.tests("sample", self.test_path.resolve(), Cuj)
+    return {test.variant: test for test in tests}
 
   def test_defaults_and_overrides(self) -> None:
     tests = self._load("""
@@ -133,31 +135,6 @@ class WebTestsConfigTestCase(unittest.TestCase):
     for message, content in cases.items():
       with self.subTest(message=message):
         self._assert_error(content, message)
-
-  def test_discovery_prefers_web_tests_config(self) -> None:
-    # A file-name-based variant that the config doesn't list must not appear.
-    self._write_config("""
-        {
-          defaults: { browser_flags: "./browser-flags.hjson" }
-          variants: { default: { page_config: "./page-config.hjson" } }
-        }
-        """)
-    legacy_path = self.base_path / "legacy"
-    legacy_path.mkdir()
-    for name in ("browser-flags.hjson", "a.page-config.hjson"):
-      (legacy_path / name).write_text("{}", encoding="utf-8")
-    tests = test_discovery.enumerate_tests(self.base_path,
-                                           test_discovery.is_page_config, Cuj)
-    self.assertEqual(
-        sorted(test.full_name for test in tests), ["legacy_a", "sample"])
-
-  def test_discovery_skips_indexed_directories(self) -> None:
-    tests = test_discovery.enumerate_tests(
-        self.base_path,
-        test_discovery.is_page_config,
-        Cuj,
-        skip={self.test_path})
-    self.assertEqual(tests, [])
 
 
 class IndexTestCase(unittest.TestCase):
@@ -261,9 +238,19 @@ class IndexTestCase(unittest.TestCase):
       test_discovery.check_unique_names([cuj, benchmark])
 
   def test_repository_index(self) -> None:
-    # Every test, from the index or scanned, has a unique name.
+    # Every test directory and every web-tests-config.hjson is listed in the
+    # index, so that no test is left out.
     tests = test_discovery.enumerate_all_tests()
-    self.assertGreater(len(tests), 0)
+    test_paths = {test.path for test in tests}
+    for base_path in (CUJS, BENCHMARKS):
+      for test_path in sorted(base_path.iterdir()):
+        if test_path.is_dir():
+          with self.subTest(test=test_path.name):
+            self.assertIn(test_path.resolve(), test_paths)
+    for config_file in sorted(
+        WEB_TESTS_ROOT.glob(f"cuj/crossbench/**/{WEB_TESTS_CONFIG_FILE}")):
+      with self.subTest(config=str(config_file)):
+        self.assertIn(config_file.parent.resolve(), test_paths)
 
 
 if __name__ == "__main__":

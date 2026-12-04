@@ -6,9 +6,6 @@
 // Each entry is the path of the test's web-tests-config.hjson, relative to
 // this file, or the same config embedded here. See
 // runner/runner/web_tests_config.py for the format.
-//
-// Test directories that aren't listed here yet are found by scanning
-// cujs/ and benchmarks/, until every test is migrated.
 {
   cujs: {
     alice: ./cujs/alice/web-tests-config.hjson

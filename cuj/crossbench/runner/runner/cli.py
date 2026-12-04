@@ -82,7 +82,7 @@ def generate_test_invocations(
           if isinstance(test, Cuj):
             if test.page_config is None and group.page_config is None:
               raise ValueError(
-                  f"Test '{test.full_name}' has no page-config.hjson and "
+                  f"Test '{test.full_name}' has no page_config and "
                   "requires a page_config (--page-config) to be provided.")
             if group.page_config is not None:
               if test.page_config is not None:

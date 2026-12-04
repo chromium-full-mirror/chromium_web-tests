@@ -28,6 +28,48 @@ of the `web-tests` owners.
 
 **CUJs**: `cuj/crossbench/cujs/<cuj_name>/`
 
+Each test directory has a `web-tests-config.hjson` that lists the test's
+variants and their config files, and the test is listed in the test index,
+`cuj/crossbench/web-tests-index.hjson`, under `cujs` or `benchmarks`. The runner
+only runs the tests listed in the index.
+
+## `web-tests-config.hjson` (Required)
+
+```hjson
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    default: {
+      page_config: ./page-config.hjson
+    }
+    2hour: {
+      page_config: ./2hour.page-config.hjson
+    }
+  }
+}
+```
+
+- `variants` lists the variants by name. The `default` variant runs as
+  `<test_name>`, any other one as `<test_name>_<variant_name>`.
+- Each variant can set `page_config` (CUJs), `browser_flags` (required),
+  `probe_config`, `extensions` and `cb_args`. A key set in a variant replaces
+  the same key in `defaults`.
+- Paths are relative to `web-tests-config.hjson`.
+
+Then add the test to `cuj/crossbench/web-tests-index.hjson`:
+
+```hjson
+cujs: {
+  my-cuj: ./cujs/my-cuj/web-tests-config.hjson
+}
+```
+
+See `cuj/crossbench/runner/runner/web_tests_config.py` for the full format,
+including configs embedded in the index.
+
 # Common Configuration Files
 
 Both benchmarks and CUJs use the following configuration files.
@@ -104,16 +146,21 @@ performance.mark('navigate_to_page');
 performance.mark('navigate_to_page_end');
 ```
 
-### `cb-args` (Optional)
+### `cb_args` (Optional)
 
-A text file containing additional command-line flags to pass to crossbench. The
-string `$[WEB_TESTS]` is replaced with the absolute path to the `web-tests`
-directory.
+The `cb_args` key of a variant, or of `defaults`, in `web-tests-config.hjson`
+lists additional command-line flags to pass to crossbench. The string
+`$[WEB_TESTS]` is replaced with the absolute path to the `web-tests` directory.
 
-#### **Example**: `cuj/crossbench/benchmarks/MyTest/cb-args`
+#### **Example**: `cuj/crossbench/benchmarks/MyTest/web-tests-config.hjson`
 
-```
---playback=3 --local-file-server=$[WEB_TESTS]/cuj/crossbench/MyTest/www/
+```hjson
+defaults: {
+  cb_args: [
+    --playback=3
+    --local-file-server=$[WEB_TESTS]/cuj/crossbench/MyTest/www/
+  ]
+}
 ```
 
 # CUJ-Specific Configuration
@@ -173,7 +220,7 @@ For a complete list of actions and their arguments, see the implementations in
 
 #### Playback Control
 
-To repeat a CUJ, use the `playback` flag. It can be set in `cb-args`
+To repeat a CUJ, use the `playback` flag. It can be set in `cb_args`
 (`--playback=5x` for 5 iterations) or in `page-config.hjson`:
 
 ```
@@ -196,21 +243,18 @@ action, like stress testing.
 ## Variants
 
 Variants allow you to run the same test with different configurations. To create
-a variant, create a new config file with the variant name as a prefix.
-
-- For **benchmarks**, variants are driven by `probe-config.hjson`. Create
-  `<variant_name>.probe-config.hjson`.
-- For **CUJs**, variants are driven by `page-config.hjson`. Create
-  `<variant_name>.page-config.hjson`.
-
-You can also create variant-specific `browser-flags.hjson` and `cb-args`, but a
-matching `probe-config.hjson` (for benchmarks) or `page-config.hjson` (for CUJs)
-is always required, even if it's identical to the base config.
+a variant, add it to `variants` in the test's `web-tests-config.hjson` and set
+the keys that differ from `defaults`.
 
 **Example CUJ with a '1hour' and '2hour' variant**:
 
-- `cuj/crossbench/cujs/MyCUJ/page-config.hjson` (base config, 1 hour)
-- `cuj/crossbench/cujs/MyCUJ/2hour.page-config.hjson` (variant config, 2 hours)
+- `cuj/crossbench/cujs/MyCUJ/page-config.hjson` (base config, 1 hour), used by
+  the `default` variant.
+- `cuj/crossbench/cujs/MyCUJ/2hour.page-config.hjson` (2 hours), used by the
+  `2hour` variant.
+
+Name a CUJ variant's page config `<variant_name>.page-config.hjson`, as the
+README check below derives the variants from these file names.
 
 ## `README.md` (Required for CUJs)
 

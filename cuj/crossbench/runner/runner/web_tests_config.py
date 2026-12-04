@@ -30,8 +30,7 @@ Paths in a config are relative to the file that contains it: the config file,
 or the index for embedded configs. An embedded test's directory is the index's
 directory.
 
-web-tests-config.hjson lists the variants of a test explicitly, instead of
-deriving them from file names:
+web-tests-config.hjson lists the variants of a test:
 
   {
     defaults: {
@@ -49,8 +48,7 @@ deriving them from file names:
   }
 
 A key set in a variant replaces the same key in `defaults`. The variant named
-`default` maps to the test name without a variant suffix, as with today's
-file-name-based discovery.
+`default` maps to the test name without a variant suffix.
 """
 
 from __future__ import annotations
@@ -72,16 +70,6 @@ from runner.paths import WEB_TESTS_ROOT
 WEB_TESTS_CONFIG_FILE = "web-tests-config.hjson"
 DEFAULT_VARIANT = "default"
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
-
-
-def has_web_tests_config(test_path: Path) -> bool:
-  return (test_path / WEB_TESTS_CONFIG_FILE).is_file()
-
-
-def load_tests(test_path: Path, test_class: Type[Test]) -> list[Test]:
-  test_path = test_path.resolve()
-  config = WebTestsConfig.parse(test_path / WEB_TESTS_CONFIG_FILE)
-  return config.tests(test_path.name, test_path, test_class)
 
 
 def load_index(index_file: Path) -> list[Test]:
