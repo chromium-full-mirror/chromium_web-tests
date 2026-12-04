@@ -22,6 +22,17 @@
     docs: ./cujs/docs/web-tests-config.hjson
     docs-tab-switches: ./cujs/docs-tab-switches/web-tests-config.hjson
     drive-cleanup: ./cujs/drive-cleanup/web-tests-config.hjson
+    gmail: ./cujs/gmail/web-tests-config.hjson
+    gpu-swap: ./cujs/gpu-swap/web-tests-config.hjson
+    heavy-meet-note: ./cujs/heavy-meet-note/web-tests-config.hjson
+    internet-speed-test: ./cujs/internet-speed-test/web-tests-config.hjson
+    local-conference: ./cujs/local-conference/web-tests-config.hjson
+    meet: ./cujs/meet/web-tests-config.hjson
+    meet-note: ./cujs/meet-note/web-tests-config.hjson
+    meet-pip-note: ./cujs/meet-pip-note/web-tests-config.hjson
+    meet-share-note: ./cujs/meet-share-note/web-tests-config.hjson
+    memory-pressure: ./cujs/memory-pressure/web-tests-config.hjson
+    open: ./cujs/open/web-tests-config.hjson
   }
   benchmarks: {}
 }

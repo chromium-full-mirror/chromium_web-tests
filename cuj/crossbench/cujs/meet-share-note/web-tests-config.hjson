@@ -1,0 +1,65 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    probe_config: ./probe-config.hjson
+  }
+  variants: {
+    49p: {
+      page_config: ./49p.page-config.hjson
+    }
+    49p-background-blur: {
+      page_config: ./49p-background-blur.page-config.hjson
+    }
+    49p-display: {
+      page_config: ./49p-display.page-config.hjson
+    }
+    49p-display-background-blur: {
+      page_config: ./49p-display-background-blur.page-config.hjson
+    }
+    49p-window: {
+      page_config: ./49p-window.page-config.hjson
+    }
+    49p-window-background-blur: {
+      page_config: ./49p-window-background-blur.page-config.hjson
+    }
+    4p: {
+      page_config: ./4p.page-config.hjson
+    }
+    4p-background-blur: {
+      page_config: ./4p-background-blur.page-config.hjson
+    }
+    4p-display: {
+      page_config: ./4p-display.page-config.hjson
+    }
+    4p-display-background-blur: {
+      page_config: ./4p-display-background-blur.page-config.hjson
+    }
+    4p-window: {
+      page_config: ./4p-window.page-config.hjson
+    }
+    4p-window-background-blur: {
+      page_config: ./4p-window-background-blur.page-config.hjson
+    }
+    9p: {
+      page_config: ./9p.page-config.hjson
+    }
+    9p-background-blur: {
+      page_config: ./9p-background-blur.page-config.hjson
+    }
+    9p-display: {
+      page_config: ./9p-display.page-config.hjson
+    }
+    9p-display-background-blur: {
+      page_config: ./9p-display-background-blur.page-config.hjson
+    }
+    9p-window: {
+      page_config: ./9p-window.page-config.hjson
+    }
+    9p-window-background-blur: {
+      page_config: ./9p-window-background-blur.page-config.hjson
+    }
+  }
+}
