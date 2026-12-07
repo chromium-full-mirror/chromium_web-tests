@@ -27,6 +27,17 @@
       --local-file-server
       $[WEB_TESTS]/cuj/crossbench/cujs/click-input-latency/www
     ]
+    important_metrics: [
+      EventLatency.TotalLatency
+      PageLoad.InteractiveTiming.InputDelay3
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      Browser.Tabs.TotalSwitchDuration3
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     mouse: {

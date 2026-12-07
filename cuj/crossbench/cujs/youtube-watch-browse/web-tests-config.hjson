@@ -27,6 +27,23 @@
     metrics: [
       ../../common-metrics/streaming_playback_stats.textproto
     ]
+    important_metrics: [
+      EventLatency.TotalLatency
+      PageLoad.InteractiveTiming.InputDelay3
+      Event.ScrollJank.DelayedFramesPercentage.FixedWindow
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllInteractions
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      Browser.Tabs.TotalSwitchDuration3
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
+      cuj.video_streaming.playback_dropped_frames
+      cuj.video_streaming.playback_duration
+      cuj.video_streaming.playback_resolution_height
+      cuj.video_streaming.playback_resolution_width
+      cuj.video_streaming.playback_total_frames
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+    ]
   }
   variants: {
     default-1080p-30fps: {

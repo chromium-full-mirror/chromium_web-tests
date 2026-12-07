@@ -28,6 +28,18 @@
         name: google_workspace
       }
     ]
+    important_metrics: [
+      EventLatency.TotalLatency
+      PageLoad.InteractiveTiming.InputDelay3
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      Browser.Tabs.TotalSwitchDuration3
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
+      Browser.Tabs.TotalSwitchDuration3.WithSavedFrames
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     default: {

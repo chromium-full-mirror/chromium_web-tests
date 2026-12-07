@@ -24,6 +24,15 @@
     metrics: [
       ../../common-metrics/video_dropped_frames.textproto
     ]
+    important_metrics: [
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      cuj.video.dropped_frames_count
+      cuj.video.dropped_frames_percent
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     default: {

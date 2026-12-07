@@ -15,6 +15,20 @@
   defaults: {
     browser_flags: ./browser-flags.hjson
     probe_config: ./probe-config.hjson
+    important_metrics: [
+      Score
+      Geomean
+      Iteration-0-Total
+      Iteration-1-Total
+      Iteration-2-Total
+      Iteration-3-Total
+      Iteration-4-Total
+      Iteration-5-Total
+      Iteration-6-Total
+      Iteration-7-Total
+      Iteration-8-Total
+      Iteration-9-Total
+    ]
   }
   variants: {
     default: {

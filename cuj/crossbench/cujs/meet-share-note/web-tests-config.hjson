@@ -28,6 +28,18 @@
     metrics: [
       ../../common-metrics/meet_jank.textproto
     ]
+    important_metrics: [
+      EventLatency.TotalLatency
+      PageLoad.InteractiveTiming.InputDelay3
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      WebRTC.Video.DroppedFrames.Capturer
+      WebRTC.Video.DroppedFrames.Encoder
+      WebRTC.Video.DroppedFrames.Receiver
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     49p: {

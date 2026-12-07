@@ -20,6 +20,13 @@
       --playback
       2x
     ]
+    important_metrics: [
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     casual: {

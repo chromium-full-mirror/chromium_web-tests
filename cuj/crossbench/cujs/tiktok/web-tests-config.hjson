@@ -25,6 +25,15 @@
     metrics: [
       ../../common-metrics/streaming_playback_stats.textproto
     ]
+    important_metrics: [
+      EventLatency.TotalLatency
+      PageLoad.InteractiveTiming.InputDelay3
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     default-720p-30fps: {

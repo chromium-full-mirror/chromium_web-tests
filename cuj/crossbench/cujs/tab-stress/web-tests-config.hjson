@@ -28,6 +28,20 @@
       ../../common-metrics/meminfo_total.textproto
       ../../common-metrics/dom_complete.textproto
     ]
+    important_metrics: [
+      cuj.tab-stress.total_renderers
+      Browser.Tabs.TotalSwitchDuration3
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_Loaded
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
+      Browser.Tabs.TotalSwitchDuration3.WithSavedFrames
+      cuj.common-metrics.lmk_kill_count
+      Memory.Total.PrivateMemoryFootprint
+      Memory.Renderer.PrivateMemoryFootprint
+      Discarding.DiscardLatency
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     blank: {

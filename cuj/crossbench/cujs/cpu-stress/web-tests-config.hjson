@@ -32,6 +32,11 @@
       --local-file-server
       $[WEB_TESTS]/cuj/crossbench/cujs/cpu-stress/www
     ]
+    important_metrics: [
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     1: {

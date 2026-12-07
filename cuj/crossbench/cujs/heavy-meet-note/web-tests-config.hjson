@@ -36,6 +36,22 @@
       --playback
       5x
     ]
+    important_metrics: [
+      EventLatency.TotalLatency
+      PageLoad.InteractiveTiming.InputDelay3
+      Graphics.Smoothness.Jank3.AllSequences
+      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
+      Browser.Tabs.TotalSwitchDuration3
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_Loaded
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
+      Browser.Tabs.TotalSwitchDuration3.WithSavedFrames
+      WebRTC.Video.DroppedFrames.Capturer
+      WebRTC.Video.DroppedFrames.Encoder
+      WebRTC.Video.DroppedFrames.Receiver
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     49p: {

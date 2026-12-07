@@ -33,6 +33,17 @@
       --wpr
       gs://chrome-partner-telemetry/cros/cuj/crossbench/page-click-scroll-20250623.wprgo
     ]
+    important_metrics: [
+      cuj.simultaneous-load.tab_load_duration
+      cuj.simultaneous-load.total_load_duration
+      Browser.Tabs.TotalSwitchDuration3
+      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
+      cuj.common-metrics.lmk_kill_count
+      Memory.Total.PrivateMemoryFootprint
+      cpu.times.user_ns
+      cpu.times.system_mode_ns
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     default: {
