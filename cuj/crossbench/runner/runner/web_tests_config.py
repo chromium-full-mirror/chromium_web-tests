@@ -30,18 +30,28 @@ Paths in a config are relative to the file that contains it: the config file,
 or the index for embedded configs. An embedded test's directory is the index's
 directory.
 
-web-tests-config.hjson lists the variants of a test:
+web-tests-config.hjson documents the test and lists its variants:
 
   {
+    description: Benchmarks editing and scrolling in Google Docs.
+    workflow: {
+      prerequisites: Requires Google test account login.
+      main_actions: Opens a document, posts a comment, and scrolls.
+    }
+    invariants: [
+      Keep native keyboard and touch input for EventLatency tracking.
+    ]
     defaults: {
       browser_flags: ./browser-flags.hjson
       probe_config: ./probe-config.hjson
     }
     variants: {
       default: {
+        description: Baseline desktop run.
         page_config: ./page-config.hjson
       }
       mobile: {
+        description: Mobile viewport run.
         page_config: ./mobile.page-config.hjson
       }
     }
@@ -106,8 +116,35 @@ def _parse_cb_args(value: object) -> tuple[str, ...]:
 
 
 @dataclasses.dataclass(frozen=True)
+class WorkflowConfig(ConfigObject):
+  """The documented execution workflow of a test."""
+  prerequisites: str
+  main_actions: str
+  teardown: str | None = None
+
+  @classmethod
+  @override
+  def config_parser(cls) -> ConfigParser[Self]:
+    parser = ConfigParser(
+        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+    parser.add_argument(
+        "prerequisites", type=ObjectParser.non_empty_str, required=True)
+    parser.add_argument(
+        "main_actions", type=ObjectParser.non_empty_str, required=True)
+    parser.add_argument(
+        "teardown", type=ObjectParser.non_empty_str, required=False)
+    return parser
+
+  @classmethod
+  @override
+  def parse_str(cls, value: str) -> Self:
+    raise ValueError(f"expected a workflow map, got: {value}")
+
+
+@dataclasses.dataclass(frozen=True)
 class TestSettings(ConfigObject):
   """The settings of a variant, or the defaults of a config."""
+  description: str | None = None
   page_config: Path | None = None
   browser_flags: Path | None = None
   extensions: Path | None = None
@@ -123,6 +160,8 @@ class TestSettings(ConfigObject):
   def config_parser(cls) -> ConfigParser[Self]:
     parser = ConfigParser(
         cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+    parser.add_argument(
+        "description", type=ObjectParser.non_empty_str, required=False)
     for key in ("page_config", "browser_flags", "extensions", "probe_config"):
       parser.add_argument(
           key, type=PathParser.existing_file_path, required=False)
@@ -191,6 +230,10 @@ class WebTestsConfig(ConfigObject):
   """The content of a web-tests-config.hjson file."""
   variants: dict[str, TestSettings]
   defaults: TestSettings = TestSettings()
+  description: str | None = None
+  variants_overview: str | None = None
+  workflow: WorkflowConfig | None = None
+  invariants: tuple[str, ...] | None = None
 
   @classmethod
   @override
@@ -199,6 +242,16 @@ class WebTestsConfig(ConfigObject):
         cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
     parser.add_argument("variants", type=_parse_variants, required=True)
     parser.add_argument("defaults", type=TestSettings, default=TestSettings())
+    parser.add_argument(
+        "description", type=ObjectParser.non_empty_str, required=False)
+    parser.add_argument(
+        "variants_overview", type=ObjectParser.non_empty_str, required=False)
+    parser.add_argument("workflow", type=WorkflowConfig, required=False)
+    parser.add_argument(
+        "invariants",
+        type=ObjectParser.non_empty_str,
+        is_list=True,
+        required=False)
     return parser
 
   @classmethod
@@ -208,6 +261,10 @@ class WebTestsConfig(ConfigObject):
 
   @override
   def validate(self) -> None:
+    if self.invariants is not None:
+      ObjectParser.non_empty_sequence(self.invariants, "invariants")
+    if self.defaults.description is not None:
+      raise ValueError("description must be set on variants, not defaults")
     for name, variant_settings in self.variants.items():
       settings = self.defaults.merge(variant_settings)
       if settings.browser_flags is None:

@@ -18,6 +18,7 @@ from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
 from runner.web_tests_config import (
     WEB_TESTS_CONFIG_FILE,
     WebTestsConfig,
+    WorkflowConfig,
     load_index,
 )
 
@@ -106,6 +107,71 @@ class WebTestsConfigTestCase(unittest.TestCase):
     self.assertEqual(tests[""].crossbench_args, "")
     self.assertIsNone(tests[""].page_config)
 
+  def test_documentation_fields(self) -> None:
+    self._write_config("""
+        {
+          description: "Benchmarks sample user journey."
+          variants_overview: "Two variants: default and mobile."
+          workflow: {
+            prerequisites: "Requires network access."
+            main_actions: "Loads the page and clicks a button."
+            teardown: "Clears cookies."
+          }
+          invariants: [
+            "Keep native input events."
+            "Preserve custom timing marks."
+          ]
+          defaults: { browser_flags: "./browser-flags.hjson" }
+          variants: {
+            default: {
+              description: "Desktop baseline."
+              page_config: "./page-config.hjson"
+            }
+            mobile: {
+              description: "Mobile viewport."
+              page_config: "./mobile.page-config.hjson"
+            }
+          }
+        }
+        """)
+    config = WebTestsConfig.parse(self.test_path / WEB_TESTS_CONFIG_FILE)
+    self.assertEqual(config.description, "Benchmarks sample user journey.")
+    self.assertEqual(config.variants_overview,
+                     "Two variants: default and mobile.")
+    self.assertEqual(
+        config.workflow,
+        WorkflowConfig(
+            prerequisites="Requires network access.",
+            main_actions="Loads the page and clicks a button.",
+            teardown="Clears cookies.",
+        ))
+    self.assertEqual(
+        config.invariants,
+        ("Keep native input events.", "Preserve custom timing marks."))
+    self.assertEqual(config.variants["default"].description,
+                     "Desktop baseline.")
+    self.assertEqual(config.variants["mobile"].description, "Mobile viewport.")
+
+  def test_workflow_optional_teardown(self) -> None:
+    self._write_config("""
+        {
+          workflow: {
+            prerequisites: "None required."
+            main_actions: "Runs benchmark."
+          }
+          defaults: { browser_flags: "./browser-flags.hjson" }
+          variants: { default: {} }
+        }
+        """)
+    config = WebTestsConfig.parse(self.test_path / WEB_TESTS_CONFIG_FILE)
+    self.assertEqual(
+        config.workflow,
+        WorkflowConfig(
+            prerequisites="None required.",
+            main_actions="Runs benchmark.",
+            teardown=None,
+        ))
+
   def _assert_error(self, content: str, message: str) -> None:
     with self.assertRaisesRegex(argparse.ArgumentTypeError, message):
       self._load(content)
@@ -131,6 +197,34 @@ class WebTestsConfigTestCase(unittest.TestCase):
             "{ cb_args: \"--debug\" } } }",
         "invalid variant name 'a b'":
             f"{{ defaults: {{ {flags} }}, variants: {{ \"a b\": {{}} }} }}",
+        "description must be set on variants, not defaults":
+            f"{{ defaults: {{ {flags}, description: \"bad\" }}, "
+            "variants: { default: {} } }",
+        "description(?s:.*)Non-empty string value expected":
+            f"{{ description: \"\", defaults: {{ {flags} }}, "
+            "variants: { default: {} } }",
+        "variants_overview(?s:.*)Non-empty string value expected":
+            f"{{ variants_overview: \"\", defaults: {{ {flags} }}, "
+            "variants: { default: {} } }",
+        "expected a workflow map":
+            f"{{ workflow: \"run\", defaults: {{ {flags} }}, "
+            "variants: { default: {} } }",
+        "required config option 'prerequisites'":
+            f"{{ workflow: {{ main_actions: \"x\" }}, defaults: {{ {flags} }}, "
+            "variants: { default: {} } }",
+        "required config option 'main_actions'":
+            f"{{ workflow: {{ prerequisites: \"x\" }}, "
+            f"defaults: {{ {flags} }}, variants: {{ default: {{}} }} }}",
+        "unused properties: 'setup'":
+            f"{{ workflow: {{ prerequisites: \"x\", main_actions: \"y\", "
+            f"setup: \"z\" }}, defaults: {{ {flags} }}, "
+            "variants: { default: {} } }",
+        "Expected invariants to be a non-empty sequence":
+            f"{{ invariants: [], defaults: {{ {flags} }}, "
+            "variants: { default: {} } }",
+        "variant 'default'(?s:.*)Non-empty string value expected":
+            f"{{ defaults: {{ {flags} }}, "
+            "variants: { default: { description: \"\" } } }",
     }
     for message, content in cases.items():
       with self.subTest(message=message):
