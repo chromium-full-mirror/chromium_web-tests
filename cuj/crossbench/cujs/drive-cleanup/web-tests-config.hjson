@@ -4,7 +4,7 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
   }
   variants: {
     default: {

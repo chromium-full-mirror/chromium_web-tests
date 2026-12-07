@@ -4,7 +4,11 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
+    metrics: [
+      ../../common-metrics/scroll_distance.textproto
+      ../../common-metrics/scroll_duration.textproto
+    ]
   }
   variants: {
     default: {

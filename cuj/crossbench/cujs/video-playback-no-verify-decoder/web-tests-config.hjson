@@ -4,7 +4,15 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
+    metrics: [
+      ../../common-metrics/video_dropped_frames.textproto
+    ]
+    extra_probes: [
+      {
+        name: video_acceleration
+      }
+    ]
   }
   variants: {
     av1: {

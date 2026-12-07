@@ -4,20 +4,20 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: LONG_RUNNING
   }
   variants: {
     1m: {
       page_config: ./1m.page-config.hjson
-      probe_config: ./1m.probe-config.hjson
+      tracing_preset: DETAILED
     }
     1m-with-background-cpu: {
       page_config: ./1m-with-background-cpu.page-config.hjson
-      probe_config: ./1m-with-background-cpu.probe-config.hjson
+      tracing_preset: DETAILED
     }
     1m-with-perceptible-cpu: {
       page_config: ./1m-with-perceptible-cpu.page-config.hjson
-      probe_config: ./1m-with-perceptible-cpu.probe-config.hjson
+      tracing_preset: DETAILED
     }
     25m: {
       page_config: ./25m.page-config.hjson

@@ -20,7 +20,7 @@ Authoring a metric in `web-tests` has the following steps:
 1.  **Metric Definition**: A `.textproto` file defines the metric's ID and
     connects it to the corresponding SQL query.
 1.  **Enabling the Metric**: The metric is enabled for a specific test by adding
-    its `.textproto` file to the `probe-config.hjson`.
+    its `.textproto` file to `metrics` in the test's `web-tests-config.hjson`.
 1.  **Viewing Results**: After a test run, the generated metrics are stored in
     the results directory in the `v2_metrics.textproto` summary file.
 
@@ -183,26 +183,25 @@ metric_spec: {
 
 Place your new metric definition files in `cuj/crossbench/common-metrics/`.
 
-### Step 3: Enable the Metric in `probe-config.hjson`
+### Step 3: Enable the Metric in `web-tests-config.hjson`
 
 Finally, enable your new metric for a test by adding the path to your
-`.textproto` file to the `METRIC_DEFINITIONS` list in the test's
-`probe-config.hjson`. The `docs` CUJ does this in
-`cuj/crossbench/cujs/docs/probe-config.hjson`.
+`.textproto` file to the `metrics` list in the test's `web-tests-config.hjson`.
+The `docs` CUJ does this in `cuj/crossbench/cujs/docs/web-tests-config.hjson`.
 
 ```hjson
-// cuj/crossbench/cujs/docs/probe-config.hjson
+// cuj/crossbench/cujs/docs/web-tests-config.hjson
 {
-  // ...
-  args: {
+  defaults: {
     // ...
-    METRIC_DEFINITIONS: [
+    tracing_preset: DETAILED
+    metrics: [
       ../../common-metrics/comment_opened.textproto
       ../../common-metrics/scroll_distance.textproto
       ../../common-metrics/scroll_duration.textproto
     ]
-    // ...
   }
+  // ...
 }
 ```
 

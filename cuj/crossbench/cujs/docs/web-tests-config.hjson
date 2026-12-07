@@ -4,7 +4,17 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
+    metrics: [
+      ../../common-metrics/comment_opened.textproto
+      ../../common-metrics/scroll_distance.textproto
+      ../../common-metrics/scroll_duration.textproto
+    ]
+    extra_probes: [
+      {
+        name: google_workspace
+      }
+    ]
   }
   variants: {
     default: {

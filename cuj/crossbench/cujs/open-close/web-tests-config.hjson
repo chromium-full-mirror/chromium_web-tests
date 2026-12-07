@@ -4,7 +4,20 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: LONG_RUNNING
+    metrics: [
+      ../../common-metrics/meminfo_total.textproto
+      ../../common-metrics/meminfo_per_iteration.textproto
+      ../../common-metrics/heap_activity.textproto
+      ../../common-metrics/heap_drawable.textproto
+      ../../common-metrics/heap_total.textproto
+      ../../common-metrics/heap_view.textproto
+    ]
+    extra_probes: [
+      {
+        name: dump_heap
+      }
+    ]
     cb_args: [
       --playback
       40x
@@ -32,7 +45,21 @@
     javaless-renderer-startup: {
       page_config: ./javaless-renderer-startup.page-config.hjson
       browser_flags: ./javaless-renderer-startup.browser-flags.hjson
-      probe_config: ./javaless-renderer-startup.probe-config.hjson
+      tracing_preset: DETAILED
+      metrics: [
+        ../../common-metrics/meminfo_total.textproto
+        ../../common-metrics/meminfo_per_iteration.textproto
+        ../../common-metrics/heap_activity.textproto
+        ../../common-metrics/heap_drawable.textproto
+        ../../common-metrics/heap_total.textproto
+        ../../common-metrics/heap_view.textproto
+        ./javaless_renderer_startup_metrics.textproto
+      ]
+      extra_probes: [
+        {
+          name: dump_heap
+        }
+      ]
       cb_args: [
         --playback
         5x

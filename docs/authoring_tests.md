@@ -39,7 +39,7 @@ only runs the tests listed in the index.
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
   }
   variants: {
     default: {
@@ -55,8 +55,9 @@ only runs the tests listed in the index.
 - `variants` lists the variants by name. The `default` variant runs as
   `<test_name>`, any other one as `<test_name>_<variant_name>`.
 - Each variant can set `page_config` (CUJs), `browser_flags` (required),
-  `probe_config`, `extensions` and `cb_args`. A key set in a variant replaces
-  the same key in `defaults`.
+  `extensions`, `cb_args`, and either probe settings (CUJs, see
+  [Probes and Metrics](#probes-and-metrics)) or `probe_config` (benchmarks). A
+  key set in a variant replaces the same key in `defaults`.
 - Paths are relative to `web-tests-config.hjson`.
 
 Then add the test to `cuj/crossbench/web-tests-index.hjson`:
@@ -91,24 +92,52 @@ should derive from the common flags to ensure consistent behavior.
 }
 ```
 
-## `probe-config.hjson` (Optional)
+## Probes and Metrics
 
-This file defines which crossbench probes to use for collecting data. For more
-details on available probes, refer to the crossbench probe documentation in
+Probes are the crossbench data collectors. For details on the available probes,
+refer to the crossbench probe documentation in
 `third_party/crossbench/config/doc/probe/`.
 
-Most tests derive from the common probe config and add test-specific probes or
-metric definitions.
+### CUJs: probe settings in `web-tests-config.hjson`
 
-### Perfetto Traces (`TRACE_CONFIG`)
+A CUJ states what it adds to the common probes, in its
+`web-tests-config.hjson`. The runner builds the crossbench probe config from the
+common probes in `cuj/crossbench/runner/runner/probe_config.py` and applies the
+platform rules (for example, the trace config fields Chrome can't use on
+Windows).
+
+- `tracing_preset` (required): the Perfetto tracing preset, see below.
+- `metrics`: metric definition files added to the common metrics, see
+  [metrics.md](./metrics.md).
+- `extra_probes`: probes added to the common probes, inline
+  (`{ name: dump_heap }`) or as the path of a probe config file.
+- `chrome_triggers`: Perfetto Chrome triggers, as inline maps.
+
+```hjson
+defaults: {
+  browser_flags: ./browser-flags.hjson
+  tracing_preset: DETAILED
+  metrics: [
+    ../../common-metrics/scroll_distance.textproto
+  ]
+}
+```
+
+### Perfetto Traces (`tracing_preset`)
 
 Perfetto traces are the primary source of metrics. All tests should enable
-tracing. There are two main trace configs:
+tracing. Each preset uses a trace config in `cuj/crossbench/trace-config/`; the
+main ones are:
 
-- **`detailed-trace-config.pbtxt`**: Provides highly detailed traces, ideal for
-  most tests.
-- **`long-running-trace-config.pbtxt`**: Use for tests that run longer than a
-  few minutes to manage trace size.
+- **`DETAILED`** (`detailed-trace-config.pbtxt`): Provides highly detailed
+  traces, ideal for most tests.
+- **`LONG_RUNNING`** (`long-running-trace-config.pbtxt`): Use for tests that run
+  longer than a few minutes to manage trace size.
+
+### Benchmarks: `probe-config.hjson`
+
+Benchmarks point `probe_config` in their `web-tests-config.hjson` at a crossbench
+probe config file, which can be a template of the shared probe config:
 
 #### **Example**: `cuj/crossbench/benchmarks/MyTest/probe-config.hjson`
 

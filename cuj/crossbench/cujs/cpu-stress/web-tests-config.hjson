@@ -4,7 +4,10 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
+    metrics: [
+      ./metrics.textproto
+    ]
     cb_args: [
       --local-file-server
       $[WEB_TESTS]/cuj/crossbench/cujs/cpu-stress/www

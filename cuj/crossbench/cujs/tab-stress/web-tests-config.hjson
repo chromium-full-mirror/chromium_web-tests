@@ -4,7 +4,13 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: LONG_RUNNING
+    metrics: [
+      ./metrics.textproto
+      ../../common-metrics/tab_open_latency.textproto
+      ../../common-metrics/meminfo_total.textproto
+      ../../common-metrics/dom_complete.textproto
+    ]
   }
   variants: {
     blank: {

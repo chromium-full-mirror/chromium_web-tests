@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from crossbench import hjson as cb_hjson
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.cli.config.probe_list import ProbeListConfig
 from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
@@ -28,15 +27,13 @@ from runner.config import (
 )
 from runner.paths import COMMON_METRICS_DIR, CUJS, TRACE_CONFIG_DIR
 from runner.probe_config import build_probe_config, write_probe_config
+from runner.test_discovery import enumerate_all_tests
 from runner.web_tests_config import WEB_TESTS_CONFIG_FILE, WebTestsConfig
 
-# The common probes as a Crossbench template, which the probe-config.hjson
-# files that aren't migrated yet fill in. It must list the same probes as
-# probe_config.build_probe_config().
+# The common probes as a Crossbench template, which the benchmark probe
+# configs fill in through the shared probe-config.hjson. It must list the same
+# probes as probe_config.build_probe_config().
 BASE_PROBE_CONFIG = CUJS.parent / "base-probe-config.hjson"
-# The shared probe-config.hjson, a template of base-probe-config.hjson without
-# Chrome triggers, which most CUJ probe configs fill in.
-SHARED_PROBE_CONFIG = CUJS.parent / "probe-config.hjson"
 
 
 def _cuj(**probe_fields: Any) -> Cuj:
@@ -49,39 +46,6 @@ def _cuj(**probe_fields: Any) -> Cuj:
       extensions=None,
       crossbench_args="",
       **probe_fields)
-
-
-def legacy_probe_settings(probe_config_file: Path) -> Cuj:
-  """Returns a test with the probe settings of a CUJ probe-config.hjson, which
-  fills in the shared probe-config.hjson or base-probe-config.hjson
-  template."""
-  with probe_config_file.open(encoding="utf-8") as f:
-    config = cb_hjson.load_unique_keys(f)
-  if isinstance(config, str):
-    # A probe config that only points to another probe config file.
-    return legacy_probe_settings(probe_config_file.parent / config)
-  base_dir = probe_config_file.parent
-  template = (base_dir / config["template"]).resolve()
-  if template not in (BASE_PROBE_CONFIG.resolve(),
-                      SHARED_PROBE_CONFIG.resolve()):
-    raise ValueError(f"{probe_config_file}: unexpected template {template}")
-  args = config["args"]
-  trace_config = Path(args["TRACE_CONFIG"]).name
-  if not trace_config.endswith(TRACE_CONFIG_SUFFIX):
-    raise ValueError(f"{probe_config_file}: unexpected trace config")
-  return _cuj(
-      tracing_preset=TracingPreset.parse(
-          trace_config[:-len(TRACE_CONFIG_SUFFIX)].replace("-", "_")),
-      metrics=tuple((base_dir / metric).resolve()
-                    for metric in args["METRIC_DEFINITIONS"]),
-      extra_probes=tuple(
-          ProbeConfig.parse(
-              str((base_dir /
-                   probe).resolve()) if isinstance(probe, str) else dict(probe))
-          for probe in args["ADDITIONAL_PROBES"]),
-      chrome_triggers=tuple(
-          ChromeTriggerConfig.parse(dict(trigger))
-          for trigger in args.get("CHROME_TRIGGERS", ())))
 
 
 def _probe_summary(config_file: Path) -> list[tuple[str, dict[str, str]]]:
@@ -103,22 +67,41 @@ class ProbeConfigTestCase(unittest.TestCase):
     self.addCleanup(tmp_dir.cleanup)
     self.tmp_path = Path(tmp_dir.name)
 
-  def test_matches_legacy_cuj_probe_configs(self) -> None:
-    # On a platform without platform rules, the generated config must create
-    # the same probes as the legacy templated config.
-    legacy_files = sorted(CUJS.glob("*/*probe-config.hjson"))
-    self.assertGreater(len(legacy_files), 0)
-    for legacy_file in legacy_files:
-      name = f"{legacy_file.parent.name}/{legacy_file.name}"
-      with self.subTest(probe_config=name):
-        test = legacy_probe_settings(legacy_file)
-        generated = write_probe_config(test, TargetPlatform.ANDROID,
-                                       self.tmp_path / "probe-config.json")
-        self.assertEqual(_probe_summary(generated), _probe_summary(legacy_file))
+  def test_cujs_use_probe_settings(self) -> None:
+    # The runner builds the probe config of every CUJ, so that the platform
+    # rules apply to all of them.
+    cujs = [test for test in enumerate_all_tests() if isinstance(test, Cuj)]
+    self.assertGreater(len(cujs), 0)
+    for test in cujs:
+      with self.subTest(test=test.full_name):
+        self.assertIsNone(test.probe_config)
+        self.assertIsNotNone(test.tracing_preset)
+
+  def test_every_cuj_builds_a_valid_probe_config(self) -> None:
+    # Crossbench accepts the probe config of every CUJ variant on every
+    # platform. Variants often share their settings: each is checked once.
+    tests: dict[str, Cuj] = {}
+    for test in enumerate_all_tests():
+      if isinstance(test, Cuj) and test.tracing_preset:
+        key = json.dumps([
+            test.tracing_preset.value, test.metrics, test.extra_probes,
+            test.chrome_triggers
+        ],
+                         default=str)
+        tests.setdefault(key, test)
+    self.assertGreater(len(tests), 0)
+    for index, test in enumerate(tests.values()):
+      for platform in (TargetPlatform.ANDROID, TargetPlatform.CHROME_OS,
+                       TargetPlatform.LOCAL):
+        with self.subTest(test=test.full_name, platform=platform.value):
+          generated = write_probe_config(
+              test, platform,
+              self.tmp_path / f"probe-config-{index}-{platform.value}.json")
+          self.assertTrue(_probe_summary(generated))
 
   def test_matches_base_probe_config_template(self) -> None:
-    # The probe-config.hjson files that aren't migrated yet get the common
-    # probes from base-probe-config.hjson: it must create the same probes.
+    # The benchmark probe configs get the common probes from
+    # base-probe-config.hjson: it must create the same probes.
     metric = COMMON_METRICS_DIR / "scroll_distance.textproto"
     trigger = {
         "name": "laggy_key_press",

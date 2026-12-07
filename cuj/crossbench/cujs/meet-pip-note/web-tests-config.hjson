@@ -4,7 +4,10 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
+    metrics: [
+      ../../common-metrics/meet_jank.textproto
+    ]
   }
   variants: {
     9p: {

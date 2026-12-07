@@ -4,7 +4,11 @@
 {
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: LONG_RUNNING
+    metrics: [
+      ./metrics.textproto
+      ../../common-metrics/tab_open_latency.textproto
+    ]
     cb_args: [
       --wpr
       gs://chrome-partner-telemetry/cros/cuj/crossbench/page-click-scroll-20250623.wprgo
