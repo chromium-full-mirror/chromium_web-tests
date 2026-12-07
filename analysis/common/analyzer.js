@@ -227,21 +227,19 @@ export function filterMetrics(results, options = {}) {
     });
   }
 
-  // Filter by importantMetrics and handle missing metrics
+  // Filter by importantMetrics (exact display-name match) and handle missing metrics
   if (!displayAll && importantMetrics.length > 0) {
     const aggFilteredNames = new Set(filtered.map((r) => r.metricName));
+    const importantIndex = new Map();
     const finalResults = [];
 
     // Add missing important metrics
-    for (const important of importantMetrics) {
-      let found = false;
-      for (const m of aggFilteredNames) {
-        if (m === important || m.includes(important)) {
-          found = true;
-          break;
-        }
+    for (let i = 0; i < importantMetrics.length; i++) {
+      const important = importantMetrics[i];
+      if (!importantIndex.has(important)) {
+        importantIndex.set(important, i);
       }
-      if (!found) {
+      if (!aggFilteredNames.has(important)) {
         finalResults.push({
           metricName: important,
           originalMetricName: important,
@@ -252,16 +250,9 @@ export function filterMetrics(results, options = {}) {
 
     // Add existing important metrics
     for (const r of filtered) {
-      let isImportant = false;
-      for (let i = 0; i < importantMetrics.length; i++) {
-        const important = importantMetrics[i];
-        if (r.metricName === important || r.metricName.includes(important)) {
-          isImportant = true;
-          r.orderIndex = i;
-          break;
-        }
-      }
-      if (isImportant) {
+      const idx = importantIndex.get(r.metricName);
+      if (idx !== undefined) {
+        r.orderIndex = idx;
         finalResults.push(r);
       }
     }

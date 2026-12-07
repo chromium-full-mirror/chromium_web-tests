@@ -4,8 +4,9 @@
 
 import test from 'node:test';
 import assert from 'node:assert';
-import {getImportantMetricsForTest} from '../analyzer.js';
+import {filterMetrics, getImportantMetricsForTest} from '../analyzer.js';
 import {executeMcpTool} from '../mcp_tools.js';
+import {getDisplayName} from '../parser.js';
 import {
   createConfigLoader,
   parseTestAndVariant,
@@ -191,4 +192,53 @@ test('getImportantMetricsForTest loads from real repo web-tests-config.hjson', a
       async () => null,
   );
   assert.deepStrictEqual(JSON.parse(mcpResponse.content[0].text), docsMetrics);
+});
+
+test('filterMetrics matches importantMetrics by exact display name only', () => {
+  const results = [
+    {metricName: 'score', originalMetricName: 'score', aggMode: 'raw'},
+    {
+      metricName: 'scoreLowerBound',
+      originalMetricName: 'scoreLowerBound',
+      aggMode: 'raw',
+    },
+    {
+      metricName: 'Canvas Arcs/score',
+      originalMetricName: 'Canvas Arcs/score',
+      aggMode: 'raw',
+    },
+    {
+      metricName: 'Browser.Tabs.TotalSwitchDuration3',
+      originalMetricName:
+        'cuj.uma.lower_is_better-Browser.Tabs.TotalSwitchDuration3-p90',
+      aggMode: 'p90',
+    },
+    {
+      metricName: 'Browser.Tabs.TotalSwitchDuration3.WithSavedFrames',
+      originalMetricName:
+        'cuj.uma.lower_is_better-Browser.Tabs.TotalSwitchDuration3.WithSavedFrames-p90',
+      aggMode: 'p90',
+    },
+  ];
+
+  const filteredScore = filterMetrics(results, {importantMetrics: ['score']});
+  assert.deepStrictEqual(
+      filteredScore.map((r) => r.metricName),
+      ['score'],
+  );
+
+  const filteredTabs = filterMetrics(results, {
+    importantMetrics: ['Browser.Tabs.TotalSwitchDuration3'],
+  });
+  assert.deepStrictEqual(
+      filteredTabs.map((r) => r.metricName),
+      ['Browser.Tabs.TotalSwitchDuration3'],
+  );
+
+  assert.strictEqual(
+      getDisplayName(
+          'cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences-p90',
+      ),
+      'cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences',
+  );
 });

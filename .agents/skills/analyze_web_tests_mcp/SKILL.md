@@ -67,7 +67,7 @@ All dataset-accepting tools take a `datasetGroups` array where **Group 0 is the 
      - `datasetGroups` (required): Array of dataset groups.
      - `testName` (optional): Name of a specific test (or omit to scan **all** common baseline tests in a single call).
      - `aggMode` (optional): `"all" | "avg" | "p50" | "p90" | ...`
-     - `importantMetrics` (optional): Custom array of metric substring filters.
+     - `importantMetrics` (optional): Custom array of exact metric display names to filter by.
      - `searchQuery` (optional): Case-insensitive substring filter across all metrics.
      - `displayAll` (optional): When `true`, checks all metrics instead of only `importantMetrics`.
      - `includeRawSignificant` (optional): When `true`, also includes metrics with raw `pValue <= 0.05` (`rawSignificant === true`), which is essential for small-sample runs ($N \le 5$).
@@ -78,27 +78,12 @@ All dataset-accepting tools take a `datasetGroups` array where **Group 0 is the 
      - `testName` (required): Name of the test (e.g., `"docs"`, `"browsing-multitab"`).
      - `datasetGroups` (required): Array of dataset groups.
      - `aggMode` (optional): Filter aggregated metrics (`"all"`, `"avg"`, `"max"`, `"min"`, `"p50"`, `"p75"`, `"p90"`, `"p95"`, `"p99"`, `"sum"`, `"count"`, `"stddev"`).
-     - `importantMetrics` (optional): Custom array of metric substring patterns to retrieve.
+     - `importantMetrics` (optional): Custom array of exact metric display names to retrieve.
      - `searchQuery` (optional): Case-insensitive substring search across all metrics in the test (automatically enables `displayAll: true` when `importantMetrics` is not set).
      - `displayAll` (optional): When `true`, returns all metrics in the test instead of filtering to `importantMetrics`.
    - **Critical Pro-Tip (`searchQuery` and `importantMetrics`)**:
-     By default, if `searchQuery`, `displayAll`, and `importantMetrics` are omitted, `analyze_test` only returns metrics listed in `important_metrics` in that test's `web-tests-config.hjson`.
-     To query deep-dive subsystem metrics (such as `meminfo`, `lmk_kill_count`, `Memory.Renderer.PrivateMemoryFootprint`, `Discarding.DiscardLatency`, `percent_inputs_slower_than`), pass `searchQuery` (e.g., `searchQuery: "meminfo"`) or pass custom substring patterns in `importantMetrics`:
-     ```json
-     {
-       "testName": "docs",
-       "datasetGroups": [...],
-       "importantMetrics": [
-         "meminfo",
-         "lmk_kill",
-         "Memory.",
-         "Discarding.",
-         "Browser.Tabs.TotalSwitchDuration3",
-         "percent_inputs_slower_than",
-         "EventLatency.TotalLatency"
-       ]
-     }
-     ```
+     By default, if `searchQuery`, `displayAll`, and `importantMetrics` are omitted, `analyze_test` only returns metrics listed in `important_metrics` in that test's `web-tests-config.hjson` (matched by exact display name).
+     To query deep-dive subsystem metrics by substring (such as `meminfo`, `lmk_kill`, `Memory.`, `Discarding.`, `percent_inputs_slower_than`), pass `searchQuery` (e.g., `searchQuery: "meminfo"`), or pass exact display names in `importantMetrics`.
 
 6. **`analyze_all_tests`**
    - **Arguments**: `{ "datasetGroups": [...], "aggMode": "...", "searchQuery": "...", "displayAll": false }`
