@@ -68,5 +68,7 @@ FROM (
     ('WebRTC.Video.DroppedFrames.', 'LOWER_IS_BETTER'),
     ('WebRTC.Video.DecodedFramesPerSecond', 'HIGHER_IS_BETTER'),
     ('WebRTC.Video.HarmonicFrameRate', 'HIGHER_IS_BETTER'),
-    ('WebRTC.Video.RenderFramesPerSecond', 'HIGHER_IS_BETTER')
+    ('WebRTC.Video.RenderFramesPerSecond', 'HIGHER_IS_BETTER'),
+    ('WebVitals.FirstContentfulPaint3', 'LOWER_IS_BETTER'),
+    ('WebVitals.InteractionToNextPaint2', 'LOWER_IS_BETTER')
 );

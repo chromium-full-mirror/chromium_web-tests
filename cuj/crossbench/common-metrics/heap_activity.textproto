@@ -8,10 +8,8 @@ query {
     module_name: "sql_packages.queries.heap_activity"
     column_names: "count"
     column_names: "activity_thread_activity_count"
-    column_names: "bytes"
     column_names: "retained_count"
     column_names: "retained_bytes"
-    column_names: "retained_native_bytes"
   }
 }
 

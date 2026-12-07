@@ -4,25 +4,21 @@
 DROP VIEW IF EXISTS page_load_start_end;
 
 CREATE VIEW page_load_start_end AS
-SELECT
-  *
+SELECT *
 FROM (
-  SELECT
-    row_number() OVER (ORDER BY ts) AS id,
-    ts AS page_load_start
+  SELECT row_number() OVER (ORDER BY ts) AS id, ts AS page_load_start
   FROM slice
   WHERE
-    category = 'blink.user_timing' AND name = 'page-load'
+    category = 'blink.user_timing'
+    AND name = 'page-load'
 )
 JOIN (
-  SELECT
-    row_number() OVER (ORDER BY ts) AS id,
-    ts AS page_load_end
+  SELECT row_number() OVER (ORDER BY ts) AS id, ts AS page_load_end
   FROM slice
   WHERE
-    category = 'blink.user_timing' AND name = 'page-loaded'
-)
-  USING (id);
+    category = 'blink.user_timing'
+    AND name = 'page-loaded'
+) USING (id);
 
 DROP VIEW IF EXISTS page_load_dur;
 
@@ -30,8 +26,7 @@ CREATE VIEW page_load_dur AS
 SELECT
   id,
   (
-    SELECT
-      dur / 1000000
+    SELECT dur / 1000000
     FROM slice AS s
     WHERE
       s.name = 'PageLoadMetrics.NavigationToLargestContentfulPaint'
@@ -43,25 +38,21 @@ FROM page_load_start_end AS plse;
 DROP VIEW IF EXISTS link_click_start_end;
 
 CREATE VIEW link_click_start_end AS
-SELECT
-  *
+SELECT *
 FROM (
-  SELECT
-    row_number() OVER (ORDER BY ts) AS id,
-    ts AS link_click_start
+  SELECT row_number() OVER (ORDER BY ts) AS id, ts AS link_click_start
   FROM slice
   WHERE
-    category = 'blink.user_timing' AND name = 'click-link-on-page'
+    category = 'blink.user_timing'
+    AND name = 'click-link-on-page'
 )
 JOIN (
-  SELECT
-    row_number() OVER (ORDER BY ts) AS id,
-    ts AS link_click_end
+  SELECT row_number() OVER (ORDER BY ts) AS id, ts AS link_click_end
   FROM slice
   WHERE
-    category = 'blink.user_timing' AND name = 'click-link-on-page-loaded'
-)
-  USING (id);
+    category = 'blink.user_timing'
+    AND name = 'click-link-on-page-loaded'
+) USING (id);
 
 DROP VIEW IF EXISTS link_click_time;
 
@@ -69,14 +60,19 @@ CREATE VIEW link_click_time AS
 SELECT
   id,
   (
-    SELECT
-      s.ts
+    SELECT s.ts
     FROM slice AS s
     WHERE
       s.name = 'EventLatency'
-      AND extract_arg(s.arg_set_id, 'event_latency.event_type') = 'GESTURE_TAP_DOWN'
+      AND extract_arg(s.arg_set_id, 'event_latency.event_type') IN (
+        'GESTURE_TAP_DOWN',
+        'MOUSE_PRESSED'
+      )
       AND s.ts > lcse.link_click_start
       AND s.ts < lcse.link_click_end
+    ORDER BY
+      s.ts
+    LIMIT 1
   ) AS link_click_ts
 FROM link_click_start_end AS lcse;
 
@@ -86,8 +82,7 @@ CREATE VIEW link_click_loaded AS
 SELECT
   id,
   (
-    SELECT
-      s.ts + s.dur
+    SELECT s.ts + s.dur
     FROM slice AS s
     WHERE
       s.name = 'PageLoadMetrics.NavigationToLargestContentfulPaint'
@@ -99,20 +94,11 @@ FROM link_click_start_end AS lcse;
 DROP VIEW IF EXISTS link_click_dur;
 
 CREATE VIEW link_click_dur AS
-SELECT
-  id,
-  (
-    (
-      link_click_loaded_ts - link_click_ts
-    ) / 1000000
-  ) AS link_load_time
+SELECT id, ((link_click_loaded_ts - link_click_ts) / 1000000) AS link_load_time
 FROM link_click_time
-JOIN link_click_loaded
-  USING (id);
+JOIN link_click_loaded USING (id);
 
 CREATE PERFETTO TABLE page_click_output AS
-SELECT
-  *
+SELECT *
 FROM page_load_dur
-JOIN link_click_dur
-  USING (id);
+JOIN link_click_dur USING (id);

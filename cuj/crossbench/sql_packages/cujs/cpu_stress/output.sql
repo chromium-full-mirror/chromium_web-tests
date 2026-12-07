@@ -5,17 +5,14 @@ DROP VIEW IF EXISTS all_started;
 
 CREATE VIEW all_started AS
 -- The last of the first compress events
-SELECT
-  max(ts) AS ts,
-  count(*) AS workers
+SELECT max(ts) AS ts, count(*) AS workers
 FROM (
   -- The first compress event on every track
-  SELECT
-    track_id,
-    min(ts) AS ts
+  SELECT track_id, min(ts) AS ts
   FROM slice
   WHERE
-    category = 'blink.user_timing' AND name = 'compress'
+    category = 'blink.user_timing'
+    AND name = 'compress'
   GROUP BY
     track_id
 );
@@ -31,9 +28,9 @@ SELECT
   min(workers) AS workers
 FROM (
   SELECT
-    detail -> '$.everHidden' AS ever_hidden,
-    detail -> '$.size' AS "size",
-    detail -> '$.time' AS duration,
+    detail ->> '$.everHidden' AS ever_hidden,
+    detail ->> '$.size' AS "size",
+    detail ->> '$.time' AS duration,
     workers
   FROM (
     SELECT
@@ -41,6 +38,8 @@ FROM (
       all_started.workers AS workers
     FROM slice, all_started
     WHERE
-      slice.ts > all_started.ts AND category = 'blink.user_timing' AND name = 'compress'
+      slice.ts > all_started.ts
+      AND category = 'blink.user_timing'
+      AND name = 'compress'
   )
 );

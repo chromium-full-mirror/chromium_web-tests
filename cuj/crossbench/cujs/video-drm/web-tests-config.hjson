@@ -31,9 +31,6 @@
   defaults: {
     browser_flags: ./browser-flags.hjson
     tracing_preset: DETAILED
-    metrics: [
-      ./metrics.textproto
-    ]
     cb_args: [
       --driver-logging
     ]

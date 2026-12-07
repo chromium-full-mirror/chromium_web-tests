@@ -10,6 +10,7 @@ query {
     column_names: "id"
     column_names: "it_id"
     column_names: "dom_complete"
+    column_names: "dom_interactive"
   }
 }
 
