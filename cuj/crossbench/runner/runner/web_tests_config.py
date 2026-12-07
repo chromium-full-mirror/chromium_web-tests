@@ -54,6 +54,9 @@ web-tests-config.hjson documents the test and lists its variants:
     defaults: {
       browser_flags: ./browser-flags.hjson
       probe_config: ./probe-config.hjson
+      important_metrics: [
+        cuj.docs.comment_opened
+      ]
     }
     variants: {
       default: {
@@ -164,6 +167,7 @@ class TestSettings(ConfigObject):
   metrics: tuple[Path, ...] | None = None
   extra_probes: tuple[ProbeConfig, ...] | None = None
   chrome_triggers: tuple[ChromeTriggerConfig, ...] | None = None
+  important_metrics: tuple[str, ...] | None = None
 
   @classmethod
   @override
@@ -189,12 +193,22 @@ class TestSettings(ConfigObject):
         type=ChromeTriggerConfig,
         is_list=True,
         required=False)
+    parser.add_argument(
+        "important_metrics",
+        type=ObjectParser.non_empty_str,
+        is_list=True,
+        required=False)
     return parser
 
   @classmethod
   @override
   def parse_str(cls, value: str) -> Self:
     raise ValueError(f"expected a map of settings, got: {value}")
+
+  @override
+  def validate(self) -> None:
+    if self.important_metrics is not None:
+      ObjectParser.unique_sequence(self.important_metrics, "important_metrics")
 
   def merge(self, variant: TestSettings) -> TestSettings:
     """Returns these settings with the keys set in variant replaced."""

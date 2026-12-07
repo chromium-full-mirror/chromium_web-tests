@@ -52,6 +52,11 @@ only runs the tests listed in the index.
   defaults: {
     browser_flags: ./browser-flags.hjson
     tracing_preset: DETAILED
+    // Optional: ordered list of headline metrics for analysis & dashboards.
+    important_metrics: [
+      cuj.docs.comment_opened
+      EventLatency.KeyPressed.TotalLatency
+    ]
   }
   variants: {
     default: {
@@ -74,10 +79,11 @@ only runs the tests listed in the index.
 - `variants` lists the variants by name. The `default` variant runs as
   `<test_name>`, any other one as `<test_name>_<variant_name>`.
 - Each variant can set `page_config` (CUJs), `browser_flags` (required),
-  `extensions`, `cb_args`, and either probe settings (CUJs, see
-  [Probes and Metrics](#probes-and-metrics)) or `probe_config` (benchmarks). A
-  key set in a variant replaces the same key in `defaults` (`description` must
-  be set on each variant, not `defaults`).
+  `extensions`, `cb_args`, `important_metrics`, and either probe settings (CUJs,
+  see [Probes and Metrics](#probes-and-metrics)) or `probe_config` (benchmarks).
+  A key set in a variant replaces the same key in `defaults` (`description` must
+  be set on each variant, not `defaults`). Setting `important_metrics: []` on a
+  variant clears inherited `defaults.important_metrics`.
 - Paths are relative to `web-tests-config.hjson`.
 
 Then add the test to `cuj/crossbench/web-tests-index.hjson`:

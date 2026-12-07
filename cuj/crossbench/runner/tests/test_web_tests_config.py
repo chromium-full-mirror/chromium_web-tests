@@ -188,6 +188,40 @@ class WebTestsConfigTestCase(unittest.TestCase):
             teardown=None,
         ))
 
+  def test_important_metrics(self) -> None:
+    self._write_config(f"""
+        {{
+          {SAMPLE_DOCS}
+          defaults: {{
+            browser_flags: "./browser-flags.hjson"
+            important_metrics: ["metric_a", "metric_b"]
+          }}
+          variants: {{
+            default: {{
+              description: "Inherits defaults."
+            }}
+            override: {{
+              description: "Overrides defaults."
+              important_metrics: ["metric_c"]
+            }}
+            cleared: {{
+              description: "Clears inherited defaults."
+              important_metrics: []
+            }}
+          }}
+        }}
+        """)
+    config = WebTestsConfig.parse(self.test_path / WEB_TESTS_CONFIG_FILE)
+    self.assertEqual(
+        config.defaults.merge(config.variants["default"]).important_metrics,
+        ("metric_a", "metric_b"))
+    self.assertEqual(
+        config.defaults.merge(config.variants["override"]).important_metrics,
+        ("metric_c",))
+    self.assertEqual(
+        config.defaults.merge(config.variants["cleared"]).important_metrics,
+        ())
+
   def _assert_error(self, content: str, message: str) -> None:
     with self.assertRaisesRegex(argparse.ArgumentTypeError, message):
       self._load(content)
@@ -265,6 +299,14 @@ class WebTestsConfigTestCase(unittest.TestCase):
         "variant 'default'(?s:.*)Non-empty string value expected":
             f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, "
             'variants: { default: { description: "" } } }',
+        "important_metrics(?s:.*)Non-empty string value expected":
+            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+            'important_metrics: [""] }, '
+            f"variants: {{ default: {{ {vdesc} }} }} }}",
+        "Unexpected duplicates in important_metrics":
+            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+            'important_metrics: ["m1", "m1"] }, '
+            f"variants: {{ default: {{ {vdesc} }} }} }}",
     }
     for message, content in cases.items():
       with self.subTest(message=message):
