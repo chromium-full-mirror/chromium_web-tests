@@ -2,6 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: Measures browser power consumption across idle, page-load, scrolling, and YouTube media playback scenarios using Crossbench's consolidated `web-power` benchmark.
+  workflow: {
+    prerequisites: Requires access to `gs://chrome-partner-loadline/power/` for pre-recorded WPR archives, a device meeting Crossbench's `web_power/device_config.hjson` settings (airplane mode, radios/scanning/location off, manual brightness, portrait lock, dark theme), an Android `user` or `userdebug` build (`--allow-build-type=user,userdebug`), and power rail or BITS instrumentation.
+    main_actions: Replays canonical WPR recordings (`ajnews`, `cnn`, `msn`, and `youtube`) across `idle`, `page-load` (repeated cache-cleared tab reloads), `scroll` (`uinput` touch swipes on Android or WDA on iOS), and fullscreen `media-playback` stories for 5 repetitions by default without inter-run cool-down (`--no-cool-down`), collecting ODPM power rails and CPU time via Crossbench's `web_power_probe` (Perfetto `perfetto_basic.txtpb`, `trace_processor`, and `JunctionTemperatureProbe`, or optional BITS).
+  }
+  invariants: [
+    Keep `--no-cool-down` and `--allow-build-type=user,userdebug` in `defaults.cb_args` so lab `userdebug` devices pass build-type validation without Crossbench's default 2-minute inter-run cool-down.
+    Do not override Crossbench's built-in `web_power_probe` or WPR archive mapping so `power_rails` queries, banner dismissal, and power scores remain valid.
+    Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
     cb_args: [
@@ -10,6 +20,8 @@
     ]
   }
   variants: {
-    default: {}
+    default: {
+      description: Consolidated Web Power run across canonical `idle`, `page-load`, `scroll`, and `media-playback` scenarios with `--no-cool-down` and `user`/`userdebug` Android builds allowed.
+    }
   }
 }

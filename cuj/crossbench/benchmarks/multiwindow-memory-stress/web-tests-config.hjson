@@ -2,10 +2,23 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: Stress-tests multi-window memory pressure, tab discarding, and tab-switch wake-up latency using Crossbench's built-in `multiwindow-memory-stress` benchmark.
+  workflow: {
+    prerequisites: Runs offline using `data:text/html` pages without external network access; requires a platform supporting multiple browser windows, the shared flags in `browser-flags.hjson`, and Crossbench's built-in `meminfo` and minimal Perfetto probe configuration.
+    main_actions: Loads the starter page and captures `before_open` meminfo, opens 6 windows with 5 tabs each (30 tabs total) while injecting `stress_alloc.js` to allocate device-RAM-scaled JS heap (22.5 MB per GiB) and decoded discardable images (1.25 per GiB, minimum 2) with per-window `meminfo` snapshots, cycles back through every tab across all windows via `SwitchTabAction` and `revisit_tab.js`, captures `after_switch` meminfo, waits 10 seconds for cooldown, and records `after_cooldown` meminfo.
+    teardown: Closes all opened tabs via `close_all_tabs()` so subsequent iterations start from a single tab.
+  }
+  invariants: [
+    Do not override Crossbench's built-in `multiwindow-memory-stress` probe configuration (`perfetto_minimal.txtpb`, `meminfo`, and trace processor SQL metrics), as `MeminfoAction` steps depend on the `meminfo` probe.
+    Keep per-tab allocation sizes dynamically derived from device memory unless explicitly testing custom `--alloc-mb` or `--image-count` thresholds.
+    Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
   }
   variants: {
-    default: {}
+    default: {
+      description: Default 6-window x 5-tab memory stress and tab-revisit run using Crossbench's built-in `meminfo` and minimal Perfetto probes.
+    }
   }
 }

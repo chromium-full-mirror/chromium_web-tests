@@ -2,10 +2,22 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: Stress-tests browser memory capacity and tab survival under pressure using Crossbench's built-in `memory` benchmark by opening tabs that allocate a fixed fraction of total device RAM.
+  workflow: {
+    prerequisites: Runs offline on `about:blank` without external network access; requires the shared flags in `browser-flags.hjson` (including `--allow-background-interventions`) and Crossbench's built-in `memory` probe configuration.
+    main_actions: Opens up to 100 `about:blank` tabs sequentially, injects `alloc.js` to allocate 2% of total device memory per tab, skips liveness checks for the first 40 tabs, then inspects `performance.timing.navigationStart` across all opened tabs after each new tab to detect discards or crashes and report `final_surviving_tabs_count`, `tab_index_at_first_kill`, `average_alive_tabs_after_first_kill`, and load/allocation timings alongside minimal Perfetto tracing.
+    teardown: Closes all opened tabs via `close_all_tabs()` and resets playback tracking state at the end of each iteration.
+  }
+  invariants: [
+    Do not override Crossbench's built-in `memory` probe configuration (`perfetto_minimal.txtpb`, `memory_probe`, and its trace processor SQL metrics).
+    Keep `--allow-background-interventions` enabled via `browser-flags.hjson` so background tab discarding and memory interventions behave as expected.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
   }
   variants: {
-    default: {}
+    default: {
+      description: Default memory stress run using Crossbench's built-in 100-tab allocation workload, `memory_probe`, and minimal Perfetto tracing.
+    }
   }
 }

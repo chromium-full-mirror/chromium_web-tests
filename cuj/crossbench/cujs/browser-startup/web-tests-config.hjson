@@ -2,15 +2,27 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: Benchmarks initial browser startup latency, memory footprint, and first-paint overhead when launching Chrome directly into `about:blank`. It provides a clean, content-free A/B comparison between traditional top-chrome UI (`baseline`) and the WebUI-as-a-Platform (WaaP) `InitialWebUI` top-chrome experiment (`initial-webui-enabled`).
+  workflow: {
+    prerequisites: None—requires no login, network access, WPR archive, local server, or setup actions. Tracing starts during browser/story setup so cold/initial startup events are captured.
+    main_actions: Runs a single pass that navigates the initial tab once to `about:blank`.
+  }
+  invariants: [
+    Keep the workload strictly `about:blank`: Do not add extra navigations, waits, scripts, or DOM interactions, as any post-launch activity pollutes startup CPU, memory, and initial paint metrics.
+    Maintain identical page-config behavior across variants: Both variants must execute the exact same minimal workload so comparisons isolate the `InitialWebUI` browser-flag configuration rather than workload differences.
+    Preserve startup tracing window: Tracing must continue starting before browser launch/navigation so `Startup.*` and initial memory footprint histograms are captured completely.
+  ]
   defaults: {
     browser_flags: ./baseline.browser-flags.hjson
     tracing_preset: DETAILED
   }
   variants: {
     baseline: {
+      description: Launches into `about:blank` with the `InitialWebUI` (WaaP) top-chrome experiment explicitly disabled via variant browser flags.
       page_config: ./baseline.page-config.hjson
     }
     initial-webui-enabled: {
+      description: Launches into `about:blank` with the `InitialWebUI` (WaaP) top-chrome experiment enabled via variant browser flags.
       page_config: ./initial-webui-enabled.page-config.hjson
       browser_flags: ./initial-webui-enabled.browser-flags.hjson
     }

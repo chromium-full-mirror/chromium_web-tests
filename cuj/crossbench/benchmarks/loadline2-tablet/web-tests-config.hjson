@@ -2,6 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: Measures tablet web page loading visual readiness and interactivity using Crossbench's built-in `loadline2-tablet` (LoadLine 2) benchmark across five recorded desktop-mode sites.
+  workflow: {
+    prerequisites: Requires access to the `gs://chrome-partner-loadline` bucket for `archive_tablet_20261009.wprgo` (replayed on-device via WPR with script injections), device internet connectivity for Crossbench's connectivity check, and thermal cool-down support on Android (`--cool-down-threshold=moderate`).
+    main_actions: Runs Crossbench's combined `loadline2-tablet` suite for 10 repetitions (`--repeat=10`), navigating through `amazon_product`, `google_doc`, `cnn_article`, `google_search_result`, and `youtube_video` (triggering loads via viewport touch on Android and mixing fresh and reused renderer processes), waiting for both `visual` and `interactive` performance marks, and computing `TOTAL_SCORE` and stage breakdowns via Crossbench's built-in Perfetto (`perfetto_basic.txtpb`) and `loadline2_probe` queries.
+  }
+  invariants: [
+    Keep `--cool-down-threshold=moderate` and `--repeat=10` in `defaults.cb_args` so Android runs control thermal throttling while completing in practical time.
+    Do not override Crossbench's built-in LoadLine 2 probe, network, or Chromium isolation flags (`--site-per-process`, disabled BFCache and spare renderer) so visual and interactive scores remain comparable.
+    Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
     cb_args: [
@@ -10,6 +20,8 @@
     ]
   }
   variants: {
-    default: {}
+    default: {
+      description: Standard 10-repetition tablet LoadLine 2 run using Crossbench's built-in WPR archive and `loadline2_probe` trace processor scoring.
+    }
   }
 }

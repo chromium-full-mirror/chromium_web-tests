@@ -2,6 +2,28 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: The `video-seek` CUJ benchmarks HTML5 `<video>` random-seek latency and seek completion reliability across unencrypted media streams. Variants evaluate five video codecs under baseline single-resolution seeking, high-iteration stress seeking, and mid-stream dynamic resolution changes, in both error-tolerant benchmarking and strict seek-completion verification modes.
+  variants_overview:
+    '''
+    All 30 variants span three orthogonal axes (`3 seek modes x 5 codecs x 2 verification modes`):
+    - Seek Mode:
+      - Standard (`<codec>`): 25 deterministic pseudo-random seeks within a fixed-resolution 720p video stream.
+      - Stress (`stress_<codec>`): 1000 consecutive deterministic pseudo-random seeks on the same 720p stream to stress sustained seek latency and decoder flush/reset stability.
+      - Resolution-switch (`switch_<codec>`): 25 deterministic pseudo-random seeks across an in-stream SMPTE-bars resolution-ladder video whose frame dimensions change mid-stream, exercising dynamic decoder reconfiguration during seeks.
+    - Codec: AV1, H.264/AVC, HEVC/H.265, VP8, and VP9 (in MP4 or WebM containers; AV1 uses MP4 for standard/stress and WebM for `switch_*`).
+    - Verification: Unverified variants tolerate early seek failures so partial runs still report seek completion rate, whereas `-verify` variants fail the test unless 100% of target seeks complete. Note that unlike `video-playback` verification suites, `-verify` here checks functional seek completion, not hardware decoder acceleration.
+    '''
+  workflow: {
+    prerequisites: Requires live network access to `https://storage.googleapis.com/chromiumos-test-assets-public/tast/cros/video/` to load the hosted HTML player and video clips (no account login or WPR archive is used).
+    main_actions: Opens the hosted test video page, starts muted looped playback of the target video asset, and executes the target number of deterministic seeded pseudo-random seeks, waiting for each `seeked` event before issuing the next seek while recording per-seek User Timing duration marks. For `-verify` variants, the run fails if fewer than all target seeks complete.
+  }
+  invariants: [
+    Deterministic sequential seeking: Keep seeks driven by a fixed pseudo-random seed and awaited sequentially on each `seeked` event (never overlapping seeks) so target timestamps and seek counts remain reproducible across runs.
+    Single-resolution vs. mid-stream resolution-ladder assets: Preserve fixed-resolution 720p clips for standard and `stress_*` variants, and in-stream SMPTE resolution-ladder clips for `switch_*` variants so seeks continue to cross mid-stream resolution boundaries.
+    Completion verification vs. hardware-decode checks: Preserve the distinction between `-verify` variants (which assert 100% seek completion) and unverified variants (which allow partial completion to be captured by metrics without failing). Do not add hardware-decoder acceleration assertions when healing (`-verify` in `video-seek` validates seek completion only).
+    Hosted page quirks-mode `.videotile` selector: The hosted test HTML omits a `<!DOCTYPE>`, so the lowercase `.videotile` selector matches `<video class="videoTile">` via quirks-mode case-insensitive CSS matching. Preserve single-video muted looped playback, and use case-exact `.videoTile` if healing against a standards-mode DOM.
+    User Timing marks for trace metrics: Average seek time (`cuj.video-seek.avg_seek_time_s`) and seek completion percentage (`cuj.video-seek.seek_completion_percentage`) are derived from the `test-config` User Timing mark (carrying `numTargetSeeks` in its detail payload) and per-seek `randomSeek-*-duration` User Timing measures. Preserve these exact event names and payload structure.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
     tracing_preset: DETAILED
@@ -14,93 +36,123 @@
   }
   variants: {
     av1: {
+      description: Standard (720p) AV1 (MP4) stream with 25 seeks (unverified).
       page_config: ./av1.page-config.hjson
     }
     av1-verify: {
+      description: Standard (720p) AV1 (MP4) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./av1-verify.page-config.hjson
     }
     h264: {
+      description: Standard (720p) H.264/AVC (MP4) stream with 25 seeks (unverified).
       page_config: ./h264.page-config.hjson
     }
     h264-verify: {
+      description: Standard (720p) H.264/AVC (MP4) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./h264-verify.page-config.hjson
     }
     hevc: {
+      description: Standard (720p) HEVC/H.265 (MP4) stream with 25 seeks (unverified).
       page_config: ./hevc.page-config.hjson
     }
     hevc-verify: {
+      description: Standard (720p) HEVC/H.265 (MP4) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./hevc-verify.page-config.hjson
     }
     stress_av1: {
+      description: Stress (720p) AV1 (MP4) stream with 1000 seeks (unverified).
       page_config: ./stress_av1.page-config.hjson
     }
     stress_av1-verify: {
+      description: Stress (720p) AV1 (MP4) stream with 1000 seeks (verifies 100% seek completion).
       page_config: ./stress_av1-verify.page-config.hjson
     }
     stress_h264: {
+      description: Stress (720p) H.264/AVC (MP4) stream with 1000 seeks (unverified).
       page_config: ./stress_h264.page-config.hjson
     }
     stress_h264-verify: {
+      description: Stress (720p) H.264/AVC (MP4) stream with 1000 seeks (verifies 100% seek completion).
       page_config: ./stress_h264-verify.page-config.hjson
     }
     stress_hevc: {
+      description: Stress (720p) HEVC/H.265 (MP4) stream with 1000 seeks (unverified).
       page_config: ./stress_hevc.page-config.hjson
     }
     stress_hevc-verify: {
+      description: Stress (720p) HEVC/H.265 (MP4) stream with 1000 seeks (verifies 100% seek completion).
       page_config: ./stress_hevc-verify.page-config.hjson
     }
     stress_vp8: {
+      description: Stress (720p) VP8 (WebM) stream with 1000 seeks (unverified).
       page_config: ./stress_vp8.page-config.hjson
     }
     stress_vp8-verify: {
+      description: Stress (720p) VP8 (WebM) stream with 1000 seeks (verifies 100% seek completion).
       page_config: ./stress_vp8-verify.page-config.hjson
     }
     stress_vp9: {
+      description: Stress (720p) VP9 (WebM) stream with 1000 seeks (unverified).
       page_config: ./stress_vp9.page-config.hjson
     }
     stress_vp9-verify: {
+      description: Stress (720p) VP9 (WebM) stream with 1000 seeks (verifies 100% seek completion).
       page_config: ./stress_vp9-verify.page-config.hjson
     }
     switch_av1: {
+      description: Resolution-switch AV1 (WebM) stream with 25 seeks (unverified).
       page_config: ./switch_av1.page-config.hjson
     }
     switch_av1-verify: {
+      description: Resolution-switch AV1 (WebM) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./switch_av1-verify.page-config.hjson
     }
     switch_h264: {
+      description: Resolution-switch H.264/AVC (MP4) stream with 25 seeks (unverified).
       page_config: ./switch_h264.page-config.hjson
     }
     switch_h264-verify: {
+      description: Resolution-switch H.264/AVC (MP4) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./switch_h264-verify.page-config.hjson
     }
     switch_hevc: {
+      description: Resolution-switch HEVC/H.265 (MP4) stream with 25 seeks (unverified).
       page_config: ./switch_hevc.page-config.hjson
     }
     switch_hevc-verify: {
+      description: Resolution-switch HEVC/H.265 (MP4) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./switch_hevc-verify.page-config.hjson
     }
     switch_vp8: {
+      description: Resolution-switch VP8 (WebM) stream with 25 seeks (unverified).
       page_config: ./switch_vp8.page-config.hjson
     }
     switch_vp8-verify: {
+      description: Resolution-switch VP8 (WebM) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./switch_vp8-verify.page-config.hjson
     }
     switch_vp9: {
+      description: Resolution-switch VP9 (WebM) stream with 25 seeks (unverified).
       page_config: ./switch_vp9.page-config.hjson
     }
     switch_vp9-verify: {
+      description: Resolution-switch VP9 (WebM) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./switch_vp9-verify.page-config.hjson
     }
     vp8: {
+      description: Standard (720p) VP8 (WebM) stream with 25 seeks (unverified).
       page_config: ./vp8.page-config.hjson
     }
     vp8-verify: {
+      description: Standard (720p) VP8 (WebM) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./vp8-verify.page-config.hjson
     }
     vp9: {
+      description: Standard (720p) VP9 (WebM) stream with 25 seeks (unverified).
       page_config: ./vp9.page-config.hjson
     }
     vp9-verify: {
+      description: Standard (720p) VP9 (WebM) stream with 25 seeks (verifies 100% seek completion).
       page_config: ./vp9-verify.page-config.hjson
     }
   }

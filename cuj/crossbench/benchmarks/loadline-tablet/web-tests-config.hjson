@@ -2,6 +2,16 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: Measures tablet web page loading performance using Crossbench's built-in `loadline-tablet` (LoadLine 1) benchmark across five recorded desktop-mode sites. Superseded by `loadline2-tablet` for new evaluations.
+  workflow: {
+    prerequisites: Requires access to the `gs://chrome-partner-loadline` bucket for `archive_tablet_deterministic.wprgo` (replayed on-device via WPR), device internet connectivity for Crossbench's connectivity check, and thermal cool-down support on Android (`--cool-down-threshold=moderate`).
+    main_actions: Runs Crossbench's `loadline-tablet` suite for 10 repetitions (`--repeat=10`), loading `amazon_product`, `cnn_article`, `google_doc`, `google_search_result`, and `youtube_video` in separate browser sessions with desktop sites requested, then computes `TOTAL_SCORE` and loading-stage breakdowns via Crossbench's built-in Perfetto (`perfetto_basic.txtpb`) and `loadline_probe` trace processor queries.
+  }
+  invariants: [
+    Keep `--cool-down-threshold=moderate` and `--repeat=10` in `defaults.cb_args` so Android runs control thermal throttling while completing in practical time.
+    Do not override Crossbench's built-in LoadLine probe or network configs so `loadline_probe` queries and the deterministic tablet WPR archive stay intact.
+    Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
     cb_args: [
@@ -10,6 +20,8 @@
     ]
   }
   variants: {
-    default: {}
+    default: {
+      description: Standard 10-repetition tablet LoadLine 1 run using Crossbench's built-in WPR archive and `loadline_probe` trace processor scoring.
+    }
   }
 }

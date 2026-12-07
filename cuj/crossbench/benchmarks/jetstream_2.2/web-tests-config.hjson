@@ -2,13 +2,26 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 {
+  description: Measures JavaScript and WebAssembly startup, worst-case, and average execution throughput using Crossbench's built-in `jetstream_2.2` benchmark across 64 subtests.
+  workflow: {
+    prerequisites: Requires network access to `https://chromium-workloads.web.app/jetstream/v2.2/` (or a custom URL via Crossbench) and the shared flags in `browser-flags.hjson`.
+    main_actions: Loads JetStream 2.2, invokes `JetStream.start()` to execute all 64 JavaScript and WebAssembly subtests, waits for `#result-summary` to reach the `done` state, and collects per-subtest timings and geometric-mean `Total` scores via Crossbench's `jetstream_2.2` probe.
+  }
+  invariants: [
+    Keep the `default` variant on `minimal-overhead-probe-config.hjson` so score runs avoid Perfetto tracing overhead.
+    Keep the `perfetto-enabled` variant on `long-running-trace-config.pbtxt` so full benchmark runs fit within trace buffers.
+    Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
     probe_config: ./probe-config.hjson
   }
   variants: {
-    default: {}
+    default: {
+      description: Score-focused run using `minimal-overhead-probe-config.hjson` (`screenshot` and `dump_html` only, without Perfetto tracing).
+    }
     perfetto-enabled: {
+      description: Diagnostic run capturing Perfetto traces with `long-running-trace-config.pbtxt` and common trace processor metrics.
       probe_config: ./perfetto-enabled.probe-config.hjson
     }
   }
