@@ -60,7 +60,7 @@ All dataset-accepting tools take a `datasetGroups` array where **Group 0 is the 
 
 3. **`get_important_metrics`**
    - **Arguments**: `{ "testName": "<test_name>" }`
-   - **Purpose**: Returns the curated list of headline metrics for `<testName>` from `analysis/common/important_metrics.js` (matched by longest prefix of `testName`).
+   - **Purpose**: Returns the curated list of headline metrics for `<testName>` (supporting `"<test>"`, `"<test> (<variant>)"`, and `"<test>_<variant>"`) from `cuj/crossbench/web-tests-index.hjson` and each test's `web-tests-config.hjson` (`variants.<variant>.important_metrics` overriding `defaults.important_metrics`).
 
 4. **`get_significant_changes`**
    - **Arguments**:
@@ -82,7 +82,7 @@ All dataset-accepting tools take a `datasetGroups` array where **Group 0 is the 
      - `searchQuery` (optional): Case-insensitive substring search across all metrics in the test (automatically enables `displayAll: true` when `importantMetrics` is not set).
      - `displayAll` (optional): When `true`, returns all metrics in the test instead of filtering to `importantMetrics`.
    - **Critical Pro-Tip (`searchQuery` and `importantMetrics`)**:
-     By default, if `searchQuery`, `displayAll`, and `importantMetrics` are omitted, `analyze_test` only returns metrics listed in `important_metrics.js` for that test.
+     By default, if `searchQuery`, `displayAll`, and `importantMetrics` are omitted, `analyze_test` only returns metrics listed in `important_metrics` in that test's `web-tests-config.hjson`.
      To query deep-dive subsystem metrics (such as `meminfo`, `lmk_kill_count`, `Memory.Renderer.PrivateMemoryFootprint`, `Discarding.DiscardLatency`, `percent_inputs_slower_than`), pass `searchQuery` (e.g., `searchQuery: "meminfo"`) or pass custom substring patterns in `importantMetrics`:
      ```json
      {

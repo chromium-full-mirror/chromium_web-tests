@@ -1,0 +1,194 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+import test from 'node:test';
+import assert from 'node:assert';
+import {getImportantMetricsForTest} from '../analyzer.js';
+import {executeMcpTool} from '../mcp_tools.js';
+import {
+  createConfigLoader,
+  parseTestAndVariant,
+  resolveImportantMetrics,
+} from '../web_tests_config.js';
+
+test('parseTestAndVariant handles default, paren, and underscore formats', () => {
+  const known = new Set(['docs', 'docs-tab-switches', 'jetstream_2.2']);
+
+  assert.deepStrictEqual(parseTestAndVariant('docs', known), {
+    test: 'docs',
+    variant: 'default',
+  });
+  assert.deepStrictEqual(
+      parseTestAndVariant('docs (with-background-cpu)', known),
+      {test: 'docs', variant: 'with-background-cpu'},
+  );
+  assert.deepStrictEqual(
+      parseTestAndVariant('docs_with-background-cpu', known),
+      {test: 'docs', variant: 'with-background-cpu'},
+  );
+  assert.deepStrictEqual(parseTestAndVariant('jetstream_2.2', known), {
+    test: 'jetstream_2.2',
+    variant: 'default',
+  });
+  assert.deepStrictEqual(
+      parseTestAndVariant('jetstream_2.2_perfetto-enabled', known),
+      {test: 'jetstream_2.2', variant: 'perfetto-enabled'},
+  );
+  assert.deepStrictEqual(parseTestAndVariant('', known), {
+    test: '',
+    variant: 'default',
+  });
+});
+
+test('resolveImportantMetrics enforces variant -> defaults -> index precedence', () => {
+  const indexDefaults = {important_metrics: ['index_metric']};
+  const config = {
+    defaults: {important_metrics: ['default_a', 'default_b']},
+    variants: {
+      default: {},
+      custom: {important_metrics: ['variant_only']},
+      cleared: {important_metrics: []},
+    },
+  };
+
+  assert.deepStrictEqual(
+      resolveImportantMetrics(config, 'default', indexDefaults),
+      ['default_a', 'default_b'],
+  );
+  assert.deepStrictEqual(
+      resolveImportantMetrics(config, 'custom', indexDefaults),
+      ['variant_only'],
+  );
+  assert.deepStrictEqual(
+      resolveImportantMetrics(config, 'cleared', indexDefaults),
+      [],
+  );
+  assert.deepStrictEqual(
+      resolveImportantMetrics(
+          {variants: {default: {}}},
+          'default',
+          indexDefaults,
+      ),
+      ['index_metric'],
+  );
+  assert.deepStrictEqual(
+      resolveImportantMetrics({variants: {default: {}}}, 'default', null),
+      [],
+  );
+});
+
+test('createConfigLoader supports async browser preloading and embedded configs', async () => {
+  const baseUrl = new URL(
+      'https://example.com/cuj/crossbench/web-tests-index.hjson',
+  );
+  const files = new Map([
+    [
+      baseUrl.href,
+      `{
+        defaults: { important_metrics: ["global_metric"] }
+        cujs: {
+          sample: "./cujs/sample/web-tests-config.hjson"
+        }
+        benchmarks: {
+          inline_bench: {
+            defaults: { important_metrics: ["inline_a"] }
+            variants: {
+              default: {}
+              alt: { important_metrics: ["inline_alt"] }
+            }
+          }
+          inherits_index_defaults: {
+            variants: {
+              default: {}
+            }
+          }
+        }
+      }`,
+    ],
+    [
+      'https://example.com/cuj/crossbench/cujs/sample/web-tests-config.hjson',
+      `{
+        defaults: { important_metrics: ["sample_default"] }
+        variants: {
+          default: {}
+          override: { important_metrics: ["sample_override"] }
+          empty: { important_metrics: [] }
+        }
+      }`,
+    ],
+  ]);
+
+  const loader = createConfigLoader({
+    indexUrl: baseUrl,
+    readTextAsync: async (url) => {
+      if (!files.has(url.href)) {
+        throw new Error(`Not found: ${url.href}`);
+      }
+      return files.get(url.href);
+    },
+  });
+
+  await loader.preloadTests([
+    'sample',
+    'sample (override)',
+    'sample (empty)',
+    'inline_bench',
+    'inline_bench (alt)',
+    'inherits_index_defaults',
+    'unknown_test',
+  ]);
+
+  assert.deepStrictEqual(loader.getImportantMetrics('sample'), [
+    'sample_default',
+  ]);
+  assert.deepStrictEqual(loader.getImportantMetrics('sample (override)'), [
+    'sample_override',
+  ]);
+  assert.deepStrictEqual(loader.getImportantMetrics('sample (empty)'), []);
+  assert.deepStrictEqual(loader.getImportantMetrics('inline_bench'), [
+    'inline_a',
+  ]);
+  assert.deepStrictEqual(loader.getImportantMetrics('inline_bench (alt)'), [
+    'inline_alt',
+  ]);
+  assert.deepStrictEqual(
+      loader.getImportantMetrics('inherits_index_defaults'),
+      ['global_metric'],
+  );
+  assert.deepStrictEqual(loader.getImportantMetrics('unknown_test'), []);
+});
+
+test('getImportantMetricsForTest loads from real repo web-tests-config.hjson', async () => {
+  const docsMetrics = getImportantMetricsForTest('docs');
+  assert.ok(docsMetrics.includes('EventLatency.TotalLatency'));
+  assert.deepStrictEqual(
+      getImportantMetricsForTest('docs (with-background-cpu)'),
+      docsMetrics,
+  );
+  assert.deepStrictEqual(
+      getImportantMetricsForTest('docs_with-background-cpu'),
+      docsMetrics,
+  );
+
+  const speedoMetrics = getImportantMetricsForTest('speedometer_3.1');
+  assert.ok(speedoMetrics.includes('Score'));
+  assert.deepStrictEqual(
+      getImportantMetricsForTest('speedometer_3.1 (perfetto-enabled)'),
+      speedoMetrics,
+  );
+
+  assert.ok(getImportantMetricsForTest('meet-pip-note (9p)').length > 0);
+  assert.ok(getImportantMetricsForTest('meet-share-note (4p)').length > 0);
+  assert.ok(getImportantMetricsForTest('videocall-scroll').length > 0);
+
+  assert.deepStrictEqual(getImportantMetricsForTest('alice'), []);
+  assert.deepStrictEqual(getImportantMetricsForTest('nonexistent-test'), []);
+
+  const mcpResponse = await executeMcpTool(
+      'get_important_metrics',
+      {testName: 'docs (with-background-cpu)'},
+      async () => null,
+  );
+  assert.deepStrictEqual(JSON.parse(mcpResponse.content[0].text), docsMetrics);
+});

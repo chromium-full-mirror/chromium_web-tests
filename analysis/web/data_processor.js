@@ -3,7 +3,10 @@
 // found in the LICENSE file.
 
 import {accessToken} from './auth.js';
-import {buildDataModel} from '../common/analyzer.js';
+import {
+  buildDataModel,
+  loadImportantMetricsForTests,
+} from '../common/analyzer.js';
 import {initAnalysisDashboard} from './analysis_ui.js';
 
 export async function processLocalFileStr(file) {
@@ -163,6 +166,19 @@ export async function startAnalysis(config) {
 
   // Step 2: Parse each group's strings into a unified Map
   buildDataModel(finalDataModel);
+
+  // Step 3: Preload important_metrics from web-tests-config.hjson for all tests
+  const allTestNames = new Set();
+  for (const group of finalDataModel.groups) {
+    if (group.metrics) {
+      for (const testName of group.metrics.keys()) {
+        allTestNames.add(testName);
+      }
+    }
+  }
+  await loadImportantMetricsForTests(allTestNames).catch((err) => {
+    console.warn('Failed to preload important metrics from config:', err);
+  });
 
   // Transition to analysis dashboard
   setTimeout(() => {

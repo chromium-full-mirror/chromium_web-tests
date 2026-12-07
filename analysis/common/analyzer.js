@@ -9,7 +9,12 @@ import {
   matchesAggMode,
   parseDataset,
 } from './parser.js';
-import {importantMetricsManifest} from './important_metrics.js';
+import {
+  getImportantMetricsFromConfig,
+  loadImportantMetricsForTests,
+} from './web_tests_config.js';
+
+export {loadImportantMetricsForTests};
 
 export function getBaselineTests(dataModel) {
   if (!dataModel || !dataModel.groups || dataModel.groups.length === 0) {
@@ -193,16 +198,7 @@ export function filterSignificantChanges(results, options = {}) {
 }
 
 export function getImportantMetricsForTest(testName) {
-  if (!importantMetricsManifest) return [];
-  const sortedBases = Object.keys(importantMetricsManifest).sort(
-      (a, b) => b.length - a.length,
-  );
-  for (const base of sortedBases) {
-    if (testName.startsWith(base)) {
-      return importantMetricsManifest[base];
-    }
-  }
-  return [];
+  return getImportantMetricsFromConfig(testName);
 }
 
 export function filterMetrics(results, options = {}) {
