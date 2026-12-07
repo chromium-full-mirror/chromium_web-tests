@@ -12,7 +12,6 @@ WEB_TESTS_ROOT = RUNNER_ROOT.parent.parent.parent
 
 for extra_path in (
     RUNNER_ROOT,
-    WEB_TESTS_ROOT / "protoc" / "gen",
     WEB_TESTS_ROOT / "third_party" / "crossbench" / "third_party" / "protoc" /
     "gen",
     WEB_TESTS_ROOT / "third_party" / "crossbench",

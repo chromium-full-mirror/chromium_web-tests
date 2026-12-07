@@ -11,12 +11,10 @@ from pathlib import Path
 
 USE_PYTHON3 = True
 
-SOURCE_SKIP_RE = [r"^protoc/gen.*", r"^third_party/.*"]
+SOURCE_SKIP_RE = [r"^third_party/.*"]
 
 
 def GlobalSkipChecks(input_api, file_path: str):
-  if input_api.fnmatch.fnmatch(file_path, "*protoc/gen/*"):
-    return True
   if input_api.fnmatch.fnmatch(file_path, "*third_party/*"):
     return True
   return False
@@ -68,6 +66,8 @@ def CheckChange(input_api, output_api):
   if typer_files_to_check and (platform.system() != "Linux" or
                                platform.machine() == "x86_64"):
     repo_root = Path(input_api.change.RepositoryRoot())
+    crossbench_dir = repo_root / "third_party" / "crossbench"
+    crossbench_protoc_gen = crossbench_dir / "third_party" / "protoc" / "gen"
     tests.append(
         input_api.Command(
             name="pyrefly",
@@ -77,8 +77,8 @@ def CheckChange(input_api, output_api):
                 "pyrefly",
                 "check",
                 f"--python-interpreter-path={input_api.python3_executable}",
-                f"--search-path={repo_root / 'third_party' / 'crossbench'}",
-                f"--search-path={repo_root / 'protoc' / 'gen'}",
+                f"--search-path={crossbench_dir}",
+                f"--search-path={crossbench_protoc_gen}",
             ] + typer_files_to_check,
             message=output_api.PresubmitError,
             kwargs={},
