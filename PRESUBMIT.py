@@ -174,6 +174,21 @@ def CheckChange(input_api, output_api):
       ))
   tests.append(
       input_api.Command(
+          name="cached-runner unit tests",
+          cmd=[
+              input_api.python3_executable,
+              "-m",
+              "pytest",
+              str(
+                  Path(input_api.change.RepositoryRoot()) / "tools" /
+                  "cached_runner_test.py"),
+          ],
+          message=output_api.PresubmitError,
+          kwargs={},
+          python3=True,
+      ))
+  tests.append(
+      input_api.Command(
           name="cuj-readme-sync",
           cmd=[
               input_api.python3_executable,
