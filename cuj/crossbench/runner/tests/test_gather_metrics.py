@@ -364,3 +364,130 @@ def test_git_bytes_handles_called_process_error(tmp_path: Path) -> None:
   assert output["metadata"]["run_id"] == "empty_run"
   assert output["metadata"]["web_tests_sha"] == ""
   assert output["metadata"]["web_tests_diff"] == ""
+
+
+def test_generate_metrics_json_memory_probe_json(tmp_path: Path) -> None:
+  results_dir = tmp_path / "memory_run"
+  pass_dir = results_dir / "memory" / "pass" / "2026-11-20_140000"
+  pass_dir.mkdir(parents=True)
+
+  (pass_dir / "memory_probe.json").write_text(
+      json.dumps({
+          "chrome_v158": {
+              "data": {
+                  "playback_0/final_surviving_tabs_count": {
+                      "values": [42],
+                  }
+              }
+          }
+      }),
+      encoding="utf-8",
+  )
+
+  with (
+      mock.patch(
+          "runner.gather_metrics.enumerate_all_tests",
+          return_value=[_fake_benchmark("memory")],
+      ),
+      mock.patch("runner.gather_metrics._git_bytes", return_value=None),
+  ):
+    generate_metrics_json(results_dir)
+
+  output = json.loads((results_dir / "metrics.json").read_text("utf-8"))
+  assert output["metrics"] == [{
+      "test_name": "memory",
+      "variant": "",
+      "browser": "chrome_v158",
+      "metric": "playback_0/final_surviving_tabs_count",
+      "values": [42],
+      "units": "score",
+      "improvement_direction": "up",
+  }]
+
+
+def test_generate_metrics_json_loadline2_csv(tmp_path: Path) -> None:
+  results_dir = tmp_path / "loadline2_run"
+  pass_dir = results_dir / "loadline2-tablet" / "pass" / "2026-11-20_150000"
+  pass_dir.mkdir(parents=True)
+
+  (pass_dir / "benchmark_score.csv").write_text(
+      "Metric,chrome_v158\n"
+      "TOTAL_SCORE,14.250 ± 0.312\n"
+      "amazon_product_interactive,12.500\n"
+      "broken_metric,nan\n",
+      encoding="utf-8",
+  )
+
+  with (
+      mock.patch(
+          "runner.gather_metrics.enumerate_all_tests",
+          return_value=[_fake_benchmark("loadline2-tablet")],
+      ),
+      mock.patch("runner.gather_metrics._git_bytes", return_value=None),
+  ):
+    generate_metrics_json(results_dir)
+
+  output = json.loads((results_dir / "metrics.json").read_text("utf-8"))
+  assert output["metrics"] == [
+      {
+          "test_name": "loadline2-tablet",
+          "variant": "",
+          "browser": "chrome_v158",
+          "metric": "TOTAL_SCORE",
+          "values": [14.25],
+          "units": "score",
+          "improvement_direction": "up",
+      },
+      {
+          "test_name": "loadline2-tablet",
+          "variant": "",
+          "browser": "chrome_v158",
+          "metric": "amazon_product_interactive",
+          "values": [12.5],
+          "units": "score",
+          "improvement_direction": "up",
+      },
+  ]
+
+
+def test_generate_metrics_json_loadline1_csv(tmp_path: Path) -> None:
+  results_dir = tmp_path / "loadline1_run"
+  pass_dir = results_dir / "loadline-tablet" / "pass" / "2026-11-20_160000"
+  pass_dir.mkdir(parents=True)
+
+  (pass_dir / "benchmark_score.csv").write_text(
+      "browser,TOTAL_SCORE,amazon_product\n"
+      "chrome_v158,16.75,15.5\n",
+      encoding="utf-8",
+  )
+
+  with (
+      mock.patch(
+          "runner.gather_metrics.enumerate_all_tests",
+          return_value=[_fake_benchmark("loadline-tablet")],
+      ),
+      mock.patch("runner.gather_metrics._git_bytes", return_value=None),
+  ):
+    generate_metrics_json(results_dir)
+
+  output = json.loads((results_dir / "metrics.json").read_text("utf-8"))
+  assert output["metrics"] == [
+      {
+          "test_name": "loadline-tablet",
+          "variant": "",
+          "browser": "chrome_v158",
+          "metric": "TOTAL_SCORE",
+          "values": [16.75],
+          "units": "score",
+          "improvement_direction": "up",
+      },
+      {
+          "test_name": "loadline-tablet",
+          "variant": "",
+          "browser": "chrome_v158",
+          "metric": "amazon_product",
+          "values": [15.5],
+          "units": "score",
+          "improvement_direction": "up",
+      },
+  ]

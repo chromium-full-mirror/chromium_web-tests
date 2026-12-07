@@ -61,8 +61,10 @@ to `[]` and `system_ram_bytes` defaults to `null`).
 from __future__ import annotations
 
 import base64
+import csv
 import datetime as dt
 import json
+import math
 import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -265,6 +267,77 @@ def _parse_probe_json(json_file: Path, test_name: str,
   return metrics
 
 
+def _parse_score_value(raw: str) -> float | None:
+  text = raw.split("±", 1)[0].strip()
+  if not text:
+    return None
+  try:
+    val = float(text)
+  except ValueError:
+    return None
+  return val if math.isfinite(val) else None
+
+
+def _parse_benchmark_score_csv(csv_file: Path, test_name: str,
+                               variant: str) -> list[dict]:
+  """Parses Crossbench LoadLine 1/2 benchmark_score.csv files."""
+  metrics: list[dict] = []
+  with csv_file.open("r", encoding="utf-8", newline="") as f:
+    rows = list(csv.reader(f))
+  if len(rows) < 2 or len(rows[0]) < 2:
+    return metrics
+
+  header = [col.strip() for col in rows[0]]
+  first_col = header[0].lower()
+  if first_col == "metric":
+    # LoadLine 2 layout: rows are metrics, columns are browsers.
+    browsers = header[1:]
+    for row in rows[1:]:
+      if not row:
+        continue
+      metric_name = row[0].strip()
+      if not metric_name:
+        continue
+      for browser, cell in zip(browsers, row[1:]):
+        if not browser:
+          continue
+        val = _parse_score_value(cell)
+        if val is not None:
+          metrics.append({
+              "test_name": test_name,
+              "variant": variant,
+              "browser": browser,
+              "metric": metric_name,
+              "values": [val],
+              "units": "score",
+              "improvement_direction": "up",
+          })
+  elif first_col == "browser":
+    # LoadLine 1 layout: rows are browsers, columns are metrics.
+    metric_names = header[1:]
+    for row in rows[1:]:
+      if not row:
+        continue
+      browser = row[0].strip()
+      if not browser:
+        continue
+      for metric_name, cell in zip(metric_names, row[1:]):
+        if not metric_name:
+          continue
+        val = _parse_score_value(cell)
+        if val is not None:
+          metrics.append({
+              "test_name": test_name,
+              "variant": variant,
+              "browser": browser,
+              "metric": metric_name,
+              "values": [val],
+              "units": "score",
+              "improvement_direction": "up",
+          })
+  return metrics
+
+
 def generate_metrics_json(results_dir: Path,
                           run_config: RunConfig | None = None) -> None:
   all_tests = {t.full_name: t for t in enumerate_all_tests()}
@@ -336,13 +409,21 @@ def generate_metrics_json(results_dir: Path,
       if not found_system:
         found_system = _extract_system_metadata(pass_dir, metadata)
 
-      # 1. Parse JSON probe data (press benchmarks)
-      json_file = pass_dir / f"{test_obj.name}.json"
-      if json_file.exists():
-        metrics.extend(
-            _parse_probe_json(json_file, test_obj.name, test_obj.variant))
+      # 1. Parse JSON probe data (press benchmarks, memory_probe, etc.)
+      for candidate in (f"{test_obj.name}.json", f"{test_obj.name}_probe.json"):
+        json_file = pass_dir / candidate
+        if json_file.exists():
+          metrics.extend(
+              _parse_probe_json(json_file, test_obj.name, test_obj.variant))
 
-      # 2. Parse Perfetto v2_metrics.pb
+      # 2. Parse LoadLine CSV benchmark scores (benchmark_score.csv)
+      score_csv = pass_dir / "benchmark_score.csv"
+      if score_csv.exists():
+        metrics.extend(
+            _parse_benchmark_score_csv(score_csv, test_obj.name,
+                                       test_obj.variant))
+
+      # 3. Parse Perfetto v2_metrics.pb
       for pb_file in sorted(pass_dir.rglob("v2_metrics.pb")):
         # Extract browser from path (e.g. <timestamp>/<browser>/...)
         rel_parts = pb_file.relative_to(pass_dir).parts
