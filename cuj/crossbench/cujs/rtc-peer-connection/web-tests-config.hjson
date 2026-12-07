@@ -39,6 +39,12 @@
     metrics: [
       ./metrics.textproto
     ]
+    important_metrics: [
+      cuj.rtc-peer-connection.fps
+      cuj.rtc-peer-connection.encode_time_ms
+      cuj.rtc-peer-connection.decode_time_ms
+      cuj.rtc-peer-connection.dropped_frames_ratio
+    ]
   }
   variants: {
     av1-no-verify-hw: {

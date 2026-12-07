@@ -17,20 +17,9 @@
     probe_config: ./probe-config.hjson
     important_metrics: [
       Total/Score
-      3d-cube-SP/Score
-      3d-raytrace-SP/Score
-      Air/Score
-      Babylon/Score
-      Basic/Score
-      Box2D/Score
-      FlightPlanner/Score
-      HashSet-wasm/Score
-      ML/Score
-      OfflineAssembler/Score
-      UniPoker/Score
-      WSL/Score
-      acorn-wtb/Score
-      ai-astar/Score
+      Total/FirstIteration
+      Total/Average
+      Total/Worst4
     ]
   }
   variants: {

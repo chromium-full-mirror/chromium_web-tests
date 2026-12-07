@@ -14,6 +14,13 @@
   ]
   defaults: {
     browser_flags: ./browser-flags.hjson
+    important_metrics: [
+      playback_0/final_surviving_tabs_count
+      memory-pressure.average_alive_tabs_after_first_kill-0
+      memory-pressure.tab_index_at_first_kill-0
+      memory-pressure.page_load_duration_ms-0
+      memory-pressure.allocation_duration_ms-0
+    ]
   }
   variants: {
     default: {

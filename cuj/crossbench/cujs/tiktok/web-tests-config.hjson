@@ -26,13 +26,9 @@
       ../../common-metrics/streaming_playback_stats.textproto
     ]
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      cuj.video_streaming.playback_dropped_frames
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Viz.FrameSink.GpuBusyDuration
     ]
   }
   variants: {
@@ -47,10 +43,22 @@
     fullscreen-720p-30fps: {
       description: Fullscreen player view streaming 720p @ 30fps over a 50s playback window.
       page_config: ./fullscreen-720p-30fps.page-config.hjson
+      important_metrics: [
+        cuj.video_streaming.playback_dropped_frames
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+      ]
     }
     fullscreen-720p-60fps: {
       description: Fullscreen player view streaming 720p @ 60fps over a 120s playback window.
       page_config: ./fullscreen-720p-60fps.page-config.hjson
+      important_metrics: [
+        cuj.video_streaming.playback_dropped_frames
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+      ]
     }
   }
 }

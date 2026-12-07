@@ -33,6 +33,10 @@
     cb_args: [
       --driver-logging
     ]
+    important_metrics: [
+      cuj.video-seek.avg_seek_time_s
+      cuj.video-seek.seek_completion_percentage
+    ]
   }
   variants: {
     av1: {

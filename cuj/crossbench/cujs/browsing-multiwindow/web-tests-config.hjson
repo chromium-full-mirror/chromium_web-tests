@@ -24,12 +24,10 @@
       2x
     ]
     important_metrics: [
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
       Browser.Tabs.TotalSwitchDuration3
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      Event.ScrollJank.DelayedFramesPercentage4.FixedWindow
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Memory.Total.PrivateMemoryFootprint
     ]
   }
   variants: {

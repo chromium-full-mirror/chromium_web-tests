@@ -15,6 +15,9 @@
   defaults: {
     browser_flags: ./browser-flags.hjson
     probe_config: ./probe-config.hjson
+    important_metrics: [
+      Score
+    ]
   }
   variants: {
     default: {

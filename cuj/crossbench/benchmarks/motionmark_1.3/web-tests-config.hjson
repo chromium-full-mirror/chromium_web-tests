@@ -17,20 +17,6 @@
     probe_config: ./probe-config.hjson
     important_metrics: [
       score
-      Canvas Arcs/controller/score
-      Canvas Arcs/score
-      Canvas Lines/controller/score
-      Canvas Lines/score
-      Design/controller/score
-      Design/score
-      Images/controller/score
-      Images/score
-      Leaves/controller/score
-      Leaves/score
-      Multiply/controller/score
-      Multiply/score
-      Paths/controller/score
-      Paths/score
     ]
   }
   variants: {

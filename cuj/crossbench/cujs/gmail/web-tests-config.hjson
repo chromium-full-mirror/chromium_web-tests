@@ -17,13 +17,9 @@
     browser_flags: ./browser-flags.hjson
     tracing_preset: DETAILED
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      EventLatency.KeyPressed.TotalLatency
+      EventLatency.GestureTap.TotalLatency
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
     ]
   }
   variants: {

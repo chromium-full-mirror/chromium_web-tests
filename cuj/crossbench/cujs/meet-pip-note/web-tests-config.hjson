@@ -21,16 +21,11 @@
       ../../common-metrics/meet_jank.textproto
     ]
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      WebRTC.Video.DroppedFrames.Capturer
-      WebRTC.Video.DroppedFrames.Encoder
+      EventLatency.KeyPressed.TotalLatency
+      cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      WebRTC.Video.RenderFramesPerSecond
       WebRTC.Video.DroppedFrames.Receiver
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      WebRTC.Video.DroppedFrames.Encoder
     ]
   }
   variants: {
@@ -41,6 +36,14 @@
     9p-5tabs: {
       description: Same as `9p`, but preloads 5 heavy static `power_LoadTest` snapshot tabs (`amazon_product`, `apple_small`, `amazon_search`, `bbc`, `wattpad`) in background tabs before joining the Meet call.
       page_config: ./9p-5tabs.page-config.hjson
+      important_metrics: [
+        EventLatency.KeyPressed.TotalLatency
+        cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        WebRTC.Video.RenderFramesPerSecond
+        WebRTC.Video.DroppedFrames.Receiver
+        WebRTC.Video.DroppedFrames.Encoder
+        Memory.Total.PrivateMemoryFootprint
+      ]
     }
   }
 }

@@ -37,14 +37,11 @@
       40x
     ]
     important_metrics: [
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      Browser.Tabs.TotalSwitchDuration3.WithSavedFrames
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      cuj.common-metrics.meminfo-per-iteration.process_mb-closed
+      cuj.common-metrics.meminfo-per-iteration.dma_buf_mb-closed
+      cuj.common-metrics.heap_total_reachable_bytes
+      cuj.common-metrics.heap_activity_count
+      cuj.common-metrics.heap_view_count
     ]
   }
   variants: {
@@ -90,6 +87,12 @@
       cb_args: [
         --playback
         5x
+      ]
+      important_metrics: [
+        javaless_renderer_startup_total_startup_ms
+        javaless_renderer_startup_zygote_fork_ms
+        javaless_renderer_startup_android_init_ms
+        javaless_renderer_startup_chrome_init_ms
       ]
     }
     multi-process-tab: {

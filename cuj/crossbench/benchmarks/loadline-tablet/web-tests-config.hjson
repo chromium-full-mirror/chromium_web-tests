@@ -18,6 +18,9 @@
       --cool-down-threshold=moderate
       --repeat=10
     ]
+    important_metrics: [
+      TOTAL_SCORE
+    ]
   }
   variants: {
     default: {

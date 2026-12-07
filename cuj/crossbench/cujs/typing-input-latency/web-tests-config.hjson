@@ -20,16 +20,8 @@
       $[WEB_TESTS]/cuj/crossbench/cujs/typing-input-latency/www
     ]
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
       EventLatency.KeyPressed.TotalLatency
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      PageLoad.InteractiveTiming.InputDelay3
     ]
   }
   variants: {

@@ -22,15 +22,10 @@
     browser_flags: ./browser-flags.hjson
     tracing_preset: LONG_RUNNING
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      EventLatency.KeyPressed.TotalLatency
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Viz.FrameSink.GpuBusyDuration
+      cuj.common-metrics.psi_stats.avg_stall_pct-psi.cpu.some
     ]
   }
   variants: {
@@ -52,10 +47,26 @@
     25m: {
       description: 25-minute sustained call + note-taking run (~25 typing cycles) with no synthetic CPU load and lower-overhead long-running tracing.
       page_config: ./25m.page-config.hjson
+      important_metrics: [
+        EventLatency.KeyPressed.TotalLatency
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Memory.Total.PrivateMemoryFootprint
+        cuj.common-metrics.sys_memory_stats.mem_available_mb
+        cuj.common-metrics.psi_stats.avg_stall_pct-psi.cpu.some
+      ]
     }
     2hr: {
       description: 2-hour endurance call + note-taking run (~120 typing cycles) with no synthetic CPU load and lower-overhead long-running tracing.
       page_config: ./2hr.page-config.hjson
+      important_metrics: [
+        EventLatency.KeyPressed.TotalLatency
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Memory.Total.PrivateMemoryFootprint
+        cuj.common-metrics.sys_memory_stats.mem_available_mb
+        cuj.common-metrics.psi_stats.avg_stall_pct-psi.cpu.some
+      ]
     }
   }
 }

@@ -20,18 +20,9 @@
     ]
     important_metrics: [
       cuj.docs_tab_switches.tab_switch_latency
-      cuj.docs_tab_switches.gpu_context_cleanup_durations
       Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_Loaded
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      Browser.Tabs.TotalSwitchDuration3.WithSavedFrames
-      EventLatency.TotalLatency
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      Graphics.Smoothness.Jank3.AllSequences
-      cuj.common-metrics.lmk_kill_count
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
       Memory.Total.PrivateMemoryFootprint
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
     ]
   }
   variants: {

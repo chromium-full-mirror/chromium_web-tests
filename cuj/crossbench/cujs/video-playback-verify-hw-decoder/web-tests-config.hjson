@@ -32,6 +32,12 @@
         name: video_acceleration
       }
     ]
+    important_metrics: [
+      cuj.video.dropped_frames_percent
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Viz.FrameSink.GpuBusyDuration
+      Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+    ]
   }
   variants: {
     av1_hw: {

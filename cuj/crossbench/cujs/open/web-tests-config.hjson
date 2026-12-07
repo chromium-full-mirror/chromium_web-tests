@@ -35,6 +35,13 @@
       --playback
       20x
     ]
+    important_metrics: [
+      cuj.common-metrics.meminfo-per-iteration.process_mb-opened
+      cuj.common-metrics.meminfo-per-iteration.dma_buf_mb-opened
+      cuj.common-metrics.heap_total_reachable_bytes
+      cuj.common-metrics.heap_activity_retained_bytes
+      cuj.common-metrics.heap_view_count
+    ]
   }
   variants: {
     multi-process-tab: {

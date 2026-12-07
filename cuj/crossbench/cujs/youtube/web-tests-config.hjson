@@ -27,18 +27,9 @@
       ../../common-metrics/streaming_playback_stats.textproto
     ]
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
       cuj.video_streaming.playback_dropped_frames
-      cuj.video_streaming.playback_duration
-      cuj.video_streaming.playback_resolution_height
-      cuj.video_streaming.playback_resolution_width
-      cuj.video_streaming.playback_total_frames
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Viz.FrameSink.GpuBusyDuration
     ]
   }
   variants: {
@@ -61,18 +52,42 @@
     fullscreen-1080p-30fps: {
       description: Fullscreen mode streaming 1080p (1920×1080) @ 30fps.
       page_config: ./fullscreen-1080p-30fps.page-config.hjson
+      important_metrics: [
+        cuj.video_streaming.playback_dropped_frames
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+      ]
     }
     fullscreen-1080p-60fps: {
       description: Fullscreen mode streaming 1080p (1920×1080) @ 60fps.
       page_config: ./fullscreen-1080p-60fps.page-config.hjson
+      important_metrics: [
+        cuj.video_streaming.playback_dropped_frames
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+      ]
     }
     fullscreen-4k-30fps: {
       description: Fullscreen mode streaming 4K / 2160p (3840×2160) @ 30fps.
       page_config: ./fullscreen-4k-30fps.page-config.hjson
+      important_metrics: [
+        cuj.video_streaming.playback_dropped_frames
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+      ]
     }
     fullscreen-4k-60fps: {
       description: Fullscreen mode streaming 4K / 2160p (3840×2160) @ 60fps.
       page_config: ./fullscreen-4k-60fps.page-config.hjson
+      important_metrics: [
+        cuj.video_streaming.playback_dropped_frames
+        Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+        Viz.FrameSink.GpuBusyDuration
+        Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+      ]
     }
     theater-1080p-30fps: {
       description: Theater mode streaming 1080p (1920×1080) @ 30fps.

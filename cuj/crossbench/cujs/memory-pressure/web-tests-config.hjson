@@ -19,6 +19,13 @@
     metrics: [
       ./metrics.textproto
     ]
+    important_metrics: [
+      cuj.memory-pressure.average_tabs_alive_after_first_kill-1
+      cuj.memory-pressure.tabs_alive_after_first_kill-1
+      cuj.common-metrics.chrome_lmk_kill_count-1
+      cuj.common-metrics.psi_stats.avg_stall_pct-psi.mem.full
+      cuj.common-metrics.sys_memory_stats.swap_used_mb
+    ]
   }
   variants: {
     16g: {

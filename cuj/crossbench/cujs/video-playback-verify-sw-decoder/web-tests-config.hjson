@@ -25,6 +25,11 @@
         name: video_acceleration
       }
     ]
+    important_metrics: [
+      cuj.video.dropped_frames_percent
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      cuj.common-metrics.cpu_usage_stat.cputime-cpu.times.user_ns
+    ]
   }
   variants: {
     av1_sw: {

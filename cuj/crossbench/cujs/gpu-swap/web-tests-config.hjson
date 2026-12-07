@@ -32,6 +32,13 @@
       --playback
       1x
     ]
+    important_metrics: [
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      cuj.common-metrics.psi_stats.avg_stall_pct-psi.mem.some
+      cuj.common-metrics.sys_memory_stats.gpu_memory_mb
+      cuj.common-metrics.sys_memory_stats.swap_used_mb
+      cuj.common-metrics.d_state_stalls.total_ms-chrome
+    ]
   }
   variants: {
     busyback: {

@@ -32,20 +32,23 @@
       --local-file-server
       $[WEB_TESTS]/cuj/crossbench/cujs/cpu-stress/www
     ]
-    important_metrics: [
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
-    ]
   }
   variants: {
     1: {
       description: Uncontended baseline: Runs continuous gzip compression in 1 foreground tab with 0 background tabs.
       page_config: ./1.page-config.hjson
+      important_metrics: [
+        cuj.cpu-stress.foreground_throughput-1
+      ]
     }
     16: {
       description: Multi-tab contention: Spawns 15 additional tabs 1 second apart so 1 foreground tab competes with 15 background tabs (16 concurrent compression tabs total).
       page_config: ./16.page-config.hjson
+      important_metrics: [
+        cuj.cpu-stress.foreground_throughput-16
+        cuj.cpu-stress.background_throughput-16
+        cuj.common-metrics.psi_stats.avg_stall_pct-psi.cpu.some
+      ]
     }
   }
 }

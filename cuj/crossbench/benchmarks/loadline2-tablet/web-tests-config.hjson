@@ -19,16 +19,7 @@
       --repeat=10
     ]
     important_metrics: [
-      loadline2.score-amazon_product_interactive
-      loadline2.score-amazon_product_visual
-      loadline2.score-cnn_article_interactive
-      loadline2.score-cnn_article_visual
-      loadline2.score-google_doc_interactive
-      loadline2.score-google_doc_visual
-      loadline2.score-google_search_result_interactive
-      loadline2.score-google_search_result_visual
-      loadline2.score-youtube_video_interactive
-      loadline2.score-youtube_video_visual
+      TOTAL_SCORE
     ]
   }
   variants: {

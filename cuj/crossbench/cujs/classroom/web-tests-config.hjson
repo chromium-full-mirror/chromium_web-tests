@@ -17,6 +17,11 @@
   defaults: {
     browser_flags: ./browser-flags.hjson
     tracing_preset: DETAILED
+    important_metrics: [
+      EventLatency.TotalLatency
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Browser.Tabs.TotalSwitchDuration3
+    ]
   }
   variants: {
     default: {

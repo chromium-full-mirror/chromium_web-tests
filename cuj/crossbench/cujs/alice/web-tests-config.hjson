@@ -72,6 +72,12 @@
         max_triggers: 5
       }
     ]
+    important_metrics: [
+      EventLatency.TotalLatency
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Graphics.Smoothness.Checkerboarding4.AllSequences
+      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+    ]
   }
   variants: {
     default: {

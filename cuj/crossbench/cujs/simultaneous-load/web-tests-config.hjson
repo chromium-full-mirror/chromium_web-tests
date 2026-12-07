@@ -34,15 +34,11 @@
       gs://chrome-partner-telemetry/cros/cuj/crossbench/page-click-scroll-20250623.wprgo
     ]
     important_metrics: [
-      cuj.simultaneous-load.tab_load_duration
-      cuj.simultaneous-load.total_load_duration
-      Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      cuj.common-metrics.lmk_kill_count
-      Memory.Total.PrivateMemoryFootprint
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
+      cuj.simultaneous-load.total_load_duration-1
       PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      PageLoad.PaintTiming.NavigationToLargestContentfulPaint2
+      cuj.common-metrics.sys_memory_stats.mem_available_mb
+      cuj.common-metrics.chrome_lmk_kill_count-1
     ]
   }
   variants: {

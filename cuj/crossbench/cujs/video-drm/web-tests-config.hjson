@@ -37,6 +37,11 @@
     cb_args: [
       --driver-logging
     ]
+    important_metrics: [
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Viz.FrameSink.GpuBusyDuration
+      Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromotedV2
+    ]
   }
   variants: {
     cencv1_h264_ctr: {

@@ -24,6 +24,11 @@
     metrics: [
       ./metrics.textproto
     ]
+    important_metrics: [
+      cuj.internet-speed-test.download
+      cuj.internet-speed-test.upload
+      cuj.internet-speed-test.latency
+    ]
   }
   variants: {
     default: {

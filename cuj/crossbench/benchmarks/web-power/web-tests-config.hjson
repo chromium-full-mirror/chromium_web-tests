@@ -18,6 +18,9 @@
       --no-cool-down
       --allow-build-type=user,userdebug
     ]
+    important_metrics: [
+      web_power.total_power_mw
+    ]
   }
   variants: {
     default: {

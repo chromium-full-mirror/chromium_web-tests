@@ -21,15 +21,11 @@
       ../../common-metrics/scroll_duration.textproto
     ]
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      EventLatency.GestureScrollUpdate.Touchscreen.TotalLatency
+      Event.ScrollJank.DelayedFramesPercentage4.FixedWindow
+      Graphics.Smoothness.PercentDroppedFrames4.AllInteractions
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+      Viz.FrameSink.GpuBusyDuration
     ]
   }
   variants: {

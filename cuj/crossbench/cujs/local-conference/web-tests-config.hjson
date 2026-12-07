@@ -19,6 +19,13 @@
     cb_args: [
       --local-file-server=$[WEB_TESTS]/cuj/crossbench/webrtc
     ]
+    important_metrics: [
+      WebRTC.Video.RenderFramesPerSecond
+      WebRTC.Video.DecodedFramesPerSecond
+      WebRTC.Video.DroppedFrames.Encoder
+      WebRTC.Video.DroppedFrames.Receiver
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
+    ]
   }
   variants: {
     16p: {

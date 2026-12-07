@@ -31,17 +31,10 @@
       gs://chrome-partner-telemetry/cros/cuj/crossbench/page-click-scroll-20250623.wprgo
     ]
     important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_Loaded
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      Browser.Tabs.TotalSwitchDuration3.WithSavedFrames
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
+      EventLatency.MousePressed.TotalLatency
       PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+      PageLoad.PaintTiming.NavigationToLargestContentfulPaint2
+      PageLoad.InteractiveTiming.InputDelay3
     ]
   }
   variants: {
@@ -52,6 +45,13 @@
     multiple-tab: {
       description: Multi-tab accumulation: Opens a fresh tab and registers a per-tab LCP observer before every page visit across 2 passes, accumulating 20 open tabs before teardown.
       page_config: ./multiple-tab.page-config.hjson
+      important_metrics: [
+        EventLatency.MousePressed.TotalLatency
+        PageLoad.PaintTiming.NavigationToFirstContentfulPaint
+        PageLoad.PaintTiming.NavigationToLargestContentfulPaint2
+        PageLoad.InteractiveTiming.InputDelay3
+        Browser.Tabs.TotalSwitchDuration3
+      ]
     }
   }
 }

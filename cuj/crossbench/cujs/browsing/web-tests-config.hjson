@@ -21,10 +21,8 @@
       2x
     ]
     important_metrics: [
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
+      Event.ScrollJank.DelayedFramesPercentage4.FixedWindow
+      Graphics.Smoothness.PercentDroppedFrames4.AllSequences
       PageLoad.PaintTiming.NavigationToFirstContentfulPaint
     ]
   }

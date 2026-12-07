@@ -27,42 +27,55 @@
       --local-file-server
       $[WEB_TESTS]/cuj/crossbench/cujs/click-input-latency/www
     ]
-    important_metrics: [
-      EventLatency.TotalLatency
-      PageLoad.InteractiveTiming.InputDelay3
-      Graphics.Smoothness.Jank3.AllSequences
-      Graphics.Smoothness.PercentDroppedFrames3.AllSequences
-      Browser.Tabs.TotalSwitchDuration3
-      Browser.Tabs.TotalSwitchDuration3.NoSavedFrames_NotLoaded
-      cpu.times.user_ns
-      cpu.times.system_mode_ns
-      PageLoad.PaintTiming.NavigationToFirstContentfulPaint
-    ]
   }
   variants: {
     mouse: {
       description: Native `mouse` clicks on the click-counter page with no competing background workload.
       page_config: ./mouse.page-config.hjson
+      important_metrics: [
+        EventLatency.MousePressed.TotalLatency
+        PageLoad.InteractiveTiming.InputDelay3
+      ]
     }
     mouse-with-background-cpu: {
       description: Native `mouse` clicks while spinning Web Workers saturate CPU cores from an occluded background tab in a second window.
       page_config: ./mouse-with-background-cpu.page-config.hjson
+      important_metrics: [
+        EventLatency.MousePressed.TotalLatency
+        PageLoad.InteractiveTiming.InputDelay3
+      ]
     }
     mouse-with-background-video: {
       description: Native `mouse` clicks while a second browser window plays looped 1080p60 VP9 video.
       page_config: ./mouse-with-background-video.page-config.hjson
+      important_metrics: [
+        EventLatency.MousePressed.TotalLatency
+        PageLoad.InteractiveTiming.InputDelay3
+      ]
     }
     touch: {
       description: Native `touch` taps on the click-counter page with no competing background workload.
       page_config: ./touch.page-config.hjson
+      important_metrics: [
+        EventLatency.GestureTap.TotalLatency
+        PageLoad.InteractiveTiming.InputDelay3
+      ]
     }
     touch-with-background-cpu: {
       description: Native `touch` taps while spinning Web Workers saturate CPU cores from an occluded background tab in a second window.
       page_config: ./touch-with-background-cpu.page-config.hjson
+      important_metrics: [
+        EventLatency.GestureTap.TotalLatency
+        PageLoad.InteractiveTiming.InputDelay3
+      ]
     }
     touch-with-background-video: {
       description: Native `touch` taps while a second browser window plays looped 1080p60 VP9 video.
       page_config: ./touch-with-background-video.page-config.hjson
+      important_metrics: [
+        EventLatency.GestureTap.TotalLatency
+        PageLoad.InteractiveTiming.InputDelay3
+      ]
     }
   }
 }

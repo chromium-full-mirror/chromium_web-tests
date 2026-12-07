@@ -162,7 +162,7 @@ test('createConfigLoader supports async browser preloading and embedded configs'
 
 test('getImportantMetricsForTest loads from real repo web-tests-config.hjson', async () => {
   const docsMetrics = getImportantMetricsForTest('docs');
-  assert.ok(docsMetrics.includes('EventLatency.TotalLatency'));
+  assert.ok(docsMetrics.includes('EventLatency.KeyPressed.TotalLatency'));
   assert.deepStrictEqual(
       getImportantMetricsForTest('docs (with-background-cpu)'),
       docsMetrics,
@@ -172,18 +172,54 @@ test('getImportantMetricsForTest loads from real repo web-tests-config.hjson', a
       docsMetrics,
   );
 
-  const speedoMetrics = getImportantMetricsForTest('speedometer_3.1');
-  assert.ok(speedoMetrics.includes('Score'));
+  assert.deepStrictEqual(getImportantMetricsForTest('speedometer_3.1'), [
+    'Score',
+  ]);
   assert.deepStrictEqual(
       getImportantMetricsForTest('speedometer_3.1 (perfetto-enabled)'),
-      speedoMetrics,
+      ['Score'],
+  );
+  assert.deepStrictEqual(getImportantMetricsForTest('loadline2-tablet'), [
+    'TOTAL_SCORE',
+  ]);
+  assert.deepStrictEqual(getImportantMetricsForTest('loadline-tablet'), [
+    'TOTAL_SCORE',
+  ]);
+  assert.ok(
+      getImportantMetricsForTest('memory').includes(
+          'playback_0/final_surviving_tabs_count',
+      ),
   );
 
-  assert.ok(getImportantMetricsForTest('meet-pip-note (9p)').length > 0);
-  assert.ok(getImportantMetricsForTest('meet-share-note (4p)').length > 0);
-  assert.ok(getImportantMetricsForTest('videocall-scroll').length > 0);
+  // Per-variant overrides in real repo configs
+  assert.ok(
+      getImportantMetricsForTest('click-input-latency (mouse)').includes(
+          'EventLatency.MousePressed.TotalLatency',
+      ),
+  );
+  assert.ok(
+      getImportantMetricsForTest('click-input-latency (touch)').includes(
+          'EventLatency.GestureTap.TotalLatency',
+      ),
+  );
+  assert.ok(
+      getImportantMetricsForTest(
+          'open-close (javaless-renderer-startup)',
+      ).includes('javaless_renderer_startup_total_startup_ms'),
+  );
+  assert.deepStrictEqual(getImportantMetricsForTest('cpu-stress (1)'), [
+    'cuj.cpu-stress.foreground_throughput-1',
+  ]);
+  assert.ok(
+      getImportantMetricsForTest('cpu-stress (16)').includes(
+          'cuj.cpu-stress.background_throughput-16',
+      ),
+  );
 
-  assert.deepStrictEqual(getImportantMetricsForTest('alice'), []);
+  assert.ok(
+      getImportantMetricsForTest('alice').includes('EventLatency.TotalLatency'),
+  );
+  assert.deepStrictEqual(getImportantMetricsForTest('drive-cleanup'), []);
   assert.deepStrictEqual(getImportantMetricsForTest('nonexistent-test'), []);
 
   const mcpResponse = await executeMcpTool(
