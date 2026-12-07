@@ -15,11 +15,21 @@ web-tests-config.hjson file or the same content embedded in the index:
     }
     benchmarks: {
       memory: {
+        description: Measures browser memory usage across many tabs.
+        workflow: {
+          prerequisites: Uses Crossbench's built-in memory benchmark.
+          main_actions: Opens tabs up to the memory target and measures RAM.
+        }
+        invariants: [
+          Preserve the shared Chromium flags in browser-flags.hjson.
+        ]
         defaults: {
           browser_flags: ./benchmarks/memory/browser-flags.hjson
         }
         variants: {
-          default: {}
+          default: {
+            description: Standard memory benchmark run.
+          }
         }
       }
     }
@@ -228,12 +238,12 @@ def _parse_variants(value: object) -> dict[str, TestSettings]:
 @dataclasses.dataclass(frozen=True)
 class WebTestsConfig(ConfigObject):
   """The content of a web-tests-config.hjson file."""
+  description: str
+  workflow: WorkflowConfig
+  invariants: tuple[str, ...]
   variants: dict[str, TestSettings]
   defaults: TestSettings = TestSettings()
-  description: str | None = None
   variants_overview: str | None = None
-  workflow: WorkflowConfig | None = None
-  invariants: tuple[str, ...] | None = None
 
   @classmethod
   @override
@@ -243,15 +253,15 @@ class WebTestsConfig(ConfigObject):
     parser.add_argument("variants", type=_parse_variants, required=True)
     parser.add_argument("defaults", type=TestSettings, default=TestSettings())
     parser.add_argument(
-        "description", type=ObjectParser.non_empty_str, required=False)
+        "description", type=ObjectParser.non_empty_str, required=True)
     parser.add_argument(
         "variants_overview", type=ObjectParser.non_empty_str, required=False)
-    parser.add_argument("workflow", type=WorkflowConfig, required=False)
+    parser.add_argument("workflow", type=WorkflowConfig, required=True)
     parser.add_argument(
         "invariants",
         type=ObjectParser.non_empty_str,
         is_list=True,
-        required=False)
+        required=True)
     return parser
 
   @classmethod
@@ -261,11 +271,12 @@ class WebTestsConfig(ConfigObject):
 
   @override
   def validate(self) -> None:
-    if self.invariants is not None:
-      ObjectParser.non_empty_sequence(self.invariants, "invariants")
+    ObjectParser.non_empty_sequence(self.invariants, "invariants")
     if self.defaults.description is not None:
       raise ValueError("description must be set on variants, not defaults")
     for name, variant_settings in self.variants.items():
+      if variant_settings.description is None:
+        raise ValueError(f"variant '{name}': description is required")
       settings = self.defaults.merge(variant_settings)
       if settings.browser_flags is None:
         raise ValueError(f"variant '{name}': browser_flags is required")

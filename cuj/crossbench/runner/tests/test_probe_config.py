@@ -229,9 +229,16 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
     (self.test_path / WEB_TESTS_CONFIG_FILE).write_text(
         textwrap.dedent(f"""
             {{
+              description: "Sample test."
+              workflow: {{
+                prerequisites: "None."
+                main_actions: "Runs sample."
+              }}
+              invariants: ["Preserve sample behavior."]
               defaults: {{ browser_flags: "./browser-flags.hjson" }}
               variants: {{
                 default: {{
+                  description: "Default run."
             {textwrap.indent(textwrap.dedent(variant), "      ")}
                 }}
               }}

@@ -37,27 +37,47 @@ only runs the tests listed in the index.
 
 ```hjson
 {
+  description: Benchmarks editing and scrolling in Google Docs.
+  // Optional: explain multi-axis variant naming or shared-template caveats.
+  variants_overview: Runs a 1-hour baseline and a 2-hour endurance variant.
+  workflow: {
+    prerequisites: Requires Google test account login.
+    main_actions: Opens a document, posts a comment, and scrolls.
+    // Optional: omit if there is no teardown.
+    teardown: Deletes temporary documents created during the run.
+  }
+  invariants: [
+    Keep native keyboard and touch input for EventLatency tracking.
+  ]
   defaults: {
     browser_flags: ./browser-flags.hjson
     tracing_preset: DETAILED
   }
   variants: {
     default: {
+      description: Baseline 1-hour run.
       page_config: ./page-config.hjson
     }
     2hour: {
+      description: 2-hour endurance run.
       page_config: ./2hour.page-config.hjson
     }
   }
 }
 ```
 
+- Every CUJ and benchmark must populate `description`, `workflow`
+  (`prerequisites`, `main_actions`, and optional `teardown`), `invariants`
+  (behavioral guarantees, native input rules, and User Timing / Perfetto SQL
+  contracts to preserve when healing), and a per-variant `description` on every
+  entry under `variants`. `variants_overview` is optional.
 - `variants` lists the variants by name. The `default` variant runs as
   `<test_name>`, any other one as `<test_name>_<variant_name>`.
 - Each variant can set `page_config` (CUJs), `browser_flags` (required),
   `extensions`, `cb_args`, and either probe settings (CUJs, see
   [Probes and Metrics](#probes-and-metrics)) or `probe_config` (benchmarks). A
-  key set in a variant replaces the same key in `defaults`.
+  key set in a variant replaces the same key in `defaults` (`description` must
+  be set on each variant, not `defaults`).
 - Paths are relative to `web-tests-config.hjson`.
 
 Then add the test to `cuj/crossbench/web-tests-index.hjson`:
@@ -282,34 +302,6 @@ the keys that differ from `defaults`.
 - `cuj/crossbench/cujs/MyCUJ/2hour.page-config.hjson` (2 hours), used by the
   `2hour` variant.
 
-Name a CUJ variant's page config `<variant_name>.page-config.hjson`, as the
-README check below derives the variants from these file names.
-
-## `README.md` (Required for CUJs)
-
-Every CUJ directory (`cuj/crossbench/cujs/<cuj_name>/README.md`) must include a
-`README.md` documenting the test's intent, variants, end-to-end workflow, and
-behavioral invariants so both developers and automated test-healing agents
-preserve the original benchmark intent.
-
-Each CUJ `README.md` must contain four `##` sections:
-
-1. **`## Overview`**: High-level user journey and browser/OS subsystems tested.
-2. **`## Variants`**: A Markdown table with `Variant` and `Config File` columns
-   listing every `*page-config.hjson` file in the directory (using `` `default` ``
-   for an unprefixed `page-config.hjson`) and how variants differ from one
-   another.
-3. **`## Workflow`**: Prerequisites/setup, main actions (including `--playback`
-   behavior), and teardown steps.
-4. **`## Metrics & Invariants`**: Behavioral guarantees, native input rules, and
-   User Timing / Perfetto SQL contracts that must not be broken when healing
-   selectors or test steps.
-
-Presubmit (`PRESUBMIT.py` via `tools/check_cuj_readmes.py`) enforces that every
-CUJ has a valid `README.md`, that the `## Variants` table stays in exact 1-to-1
-sync as variants are added, renamed, or removed, and that referenced relative
-file paths exist. To run this check locally:
-
-```bash
-vpython3 tools/check_cuj_readmes.py
-```
+Every top-level `*page-config.hjson` in a CUJ directory must be referenced by a
+variant in `web-tests-config.hjson`, enforced by `runner` unit tests in
+presubmit.
