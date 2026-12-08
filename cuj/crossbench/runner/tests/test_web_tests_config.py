@@ -16,8 +16,8 @@ from crossbench.action_runner.config import DEFAULT_VIRTUAL_DEVICES
 from crossbench.action_runner.virtual_device.mouse import (
     MouseVirtualDeviceConfig,
 )
+from crossbench.benchmarks.loading.config.pages import PagesConfig
 from crossbench.benchmarks.loading.input_source import InputSource
-
 from runner import test_discovery
 from runner.config import Benchmark, Cuj
 from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
@@ -513,6 +513,48 @@ class IndexTestCase(unittest.TestCase):
               readme.exists(),
               f"{readme} should not exist; document tests in "
               f"{WEB_TESTS_CONFIG_FILE}")
+
+  def test_repository_virtual_devices(self) -> None:
+    # Benchmarks should not configure virtual devices, and any CUJ whose page
+    # config uses native input injection must declare the corresponding virtual
+    # devices in web-tests-config.hjson.
+    def _collect_source_devices(obj: object, out: set[str],
+                                seen: set[int]) -> None:
+      if obj is None or id(obj) in seen:
+        return
+      seen.add(id(obj))
+      if src_dev := getattr(obj, "source_device", None):
+        out.add(src_dev)
+      for attr in ("blocks", "setup", "teardown", "login", "actions",
+                   "then_actions", "else_actions"):
+        child = getattr(obj, attr, None)
+        if isinstance(child, (list, tuple)):
+          for item in child:
+            _collect_source_devices(item, out, seen)
+        elif child is not None:
+          _collect_source_devices(child, out, seen)
+
+    parsed_cache: dict[Path, set[str]] = {}
+    for test in test_discovery.enumerate_all_tests():
+      if isinstance(test, Benchmark):
+        with self.subTest(benchmark=test.full_name):
+          self.assertEqual(test.virtual_devices, ())
+      elif isinstance(test, Cuj) and test.page_config:
+        if test.page_config not in parsed_cache:
+          used: set[str] = set()
+          seen: set[int] = set()
+          for page in PagesConfig.parse(test.page_config).pages:
+            _collect_source_devices(page, used, seen)
+          parsed_cache[test.page_config] = used
+        used_devices = parsed_cache[test.page_config]
+        declared_names = {d.name for d in test.virtual_devices}
+        with self.subTest(cuj=test.full_name):
+          self.assertTrue(
+              used_devices.issubset(declared_names),
+              f"{test.full_name} uses native input devices "
+              f"{sorted(used_devices - declared_names)} not declared in "
+              "virtual_devices",
+          )
 
 
 if __name__ == "__main__":

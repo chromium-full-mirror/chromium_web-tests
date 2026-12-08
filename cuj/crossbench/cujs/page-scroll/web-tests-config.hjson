@@ -27,6 +27,11 @@
       Event.ScrollJank.DelayedFramesPercentage4.FixedWindow
       Graphics.Smoothness.PercentDroppedFrames4.AllInteractions
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default: {

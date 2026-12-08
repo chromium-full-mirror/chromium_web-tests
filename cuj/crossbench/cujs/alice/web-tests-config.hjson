@@ -78,6 +78,11 @@
       Graphics.Smoothness.Checkerboarding4.AllSequences
       PageLoad.PaintTiming.NavigationToFirstContentfulPaint
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default: {

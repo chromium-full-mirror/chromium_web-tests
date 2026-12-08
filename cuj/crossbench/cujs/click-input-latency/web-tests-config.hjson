@@ -27,6 +27,11 @@
       --local-file-server
       $[WEB_TESTS]/cuj/crossbench/cujs/click-input-latency/www
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     mouse: {

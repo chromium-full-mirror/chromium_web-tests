@@ -21,6 +21,11 @@
       EventLatency.GestureTap.TotalLatency
       Graphics.Smoothness.PercentDroppedFrames4.AllSequences
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default: {

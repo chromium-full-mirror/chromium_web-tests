@@ -34,6 +34,11 @@
       Graphics.Smoothness.PercentDroppedFrames4.AllInteractions
       Graphics.Smoothness.PercentDroppedFrames4.AllSequences
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default-1080p-30fps: {

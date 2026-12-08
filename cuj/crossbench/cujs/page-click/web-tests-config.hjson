@@ -36,6 +36,11 @@
       PageLoad.PaintTiming.NavigationToLargestContentfulPaint2
       PageLoad.InteractiveTiming.InputDelay3
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default: {

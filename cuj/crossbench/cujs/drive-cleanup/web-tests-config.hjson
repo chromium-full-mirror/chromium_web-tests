@@ -15,6 +15,11 @@
   defaults: {
     browser_flags: ./browser-flags.hjson
     tracing_preset: DETAILED
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default: {

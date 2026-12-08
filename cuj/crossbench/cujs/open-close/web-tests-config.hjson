@@ -43,6 +43,11 @@
       cuj.common-metrics.heap_activity_count
       cuj.common-metrics.heap_view_count
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     amazon-tab: {

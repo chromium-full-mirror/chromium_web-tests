@@ -27,6 +27,11 @@
       Viz.FrameSink.GpuBusyDuration
       cuj.common-metrics.psi_stats.avg_stall_pct-psi.cpu.some
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     1m: {

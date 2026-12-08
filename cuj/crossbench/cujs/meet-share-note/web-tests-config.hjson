@@ -36,6 +36,11 @@
       WebRTC.Video.DroppedFrames.Encoder
       WebRTC.Video.DroppedFrames.Receiver
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     49p: {

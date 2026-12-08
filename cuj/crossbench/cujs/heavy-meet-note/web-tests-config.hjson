@@ -44,6 +44,11 @@
       WebRTC.Video.DroppedFrames.Receiver
       Memory.Total.PrivateMemoryFootprint
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     49p: {

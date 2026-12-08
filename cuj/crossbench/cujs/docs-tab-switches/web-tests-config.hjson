@@ -24,6 +24,11 @@
       Graphics.Smoothness.PercentDroppedFrames4.AllSequences
       Memory.Total.PrivateMemoryFootprint
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default: {

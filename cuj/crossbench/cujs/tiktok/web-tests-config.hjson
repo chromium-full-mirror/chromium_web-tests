@@ -30,6 +30,11 @@
       Graphics.Smoothness.PercentDroppedFrames4.AllSequences
       Viz.FrameSink.GpuBusyDuration
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default-720p-30fps: {

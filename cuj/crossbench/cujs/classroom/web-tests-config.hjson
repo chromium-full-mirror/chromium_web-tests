@@ -22,6 +22,11 @@
       Graphics.Smoothness.PercentDroppedFrames4.AllSequences
       Browser.Tabs.TotalSwitchDuration3
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     default: {

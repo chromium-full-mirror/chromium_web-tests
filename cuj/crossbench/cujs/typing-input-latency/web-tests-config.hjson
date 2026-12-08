@@ -23,6 +23,11 @@
       EventLatency.KeyPressed.TotalLatency
       PageLoad.InteractiveTiming.InputDelay3
     ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
   }
   variants: {
     100wpm: {
