@@ -84,6 +84,10 @@ config (see runner/probe_config.py).
   gpu-swap's shell probe.
 - chrome_triggers: Perfetto Chrome triggers (Crossbench ChromeTriggerConfig),
   e.g. { name: "laggy_key_press", histogram_name: "...", min_value: 300000 }.
+
+A variant can also set virtual_devices (Crossbench VirtualDeviceConfig entries,
+either shorthand strings such as "keyboard", "touchscreen", "mouse" or full
+dicts) to pre-initialize virtual input devices via --action-runner-config.
 """
 
 from __future__ import annotations
@@ -95,6 +99,10 @@ from pathlib import Path
 from typing import Self, Type
 
 from crossbench import exception
+from crossbench.action_runner.config import (
+    ActionRunnerConfig,
+    VirtualDeviceConfig,
+)
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.config import ConfigObject, ConfigParser, UnusedPropertiesMode
 from crossbench.parse import ObjectParser, PathParser
@@ -168,6 +176,7 @@ class TestSettings(ConfigObject):
   extra_probes: tuple[ProbeConfig, ...] | None = None
   chrome_triggers: tuple[ChromeTriggerConfig, ...] | None = None
   important_metrics: tuple[str, ...] | None = None
+  virtual_devices: tuple[VirtualDeviceConfig, ...] | None = None
 
   @classmethod
   @override
@@ -198,6 +207,11 @@ class TestSettings(ConfigObject):
         type=ObjectParser.non_empty_str,
         is_list=True,
         required=False)
+    parser.add_argument(
+        "virtual_devices",
+        type=VirtualDeviceConfig,
+        is_list=True,
+        required=False)
     return parser
 
   @classmethod
@@ -209,6 +223,8 @@ class TestSettings(ConfigObject):
   def validate(self) -> None:
     if self.important_metrics is not None:
       ObjectParser.unique_sequence(self.important_metrics, "important_metrics")
+    if self.virtual_devices is not None:
+      ActionRunnerConfig(virtual_devices=self.virtual_devices)
 
   def merge(self, variant: TestSettings) -> TestSettings:
     """Returns these settings with the keys set in variant replaced."""
@@ -309,6 +325,7 @@ class WebTestsConfig(ConfigObject):
               metrics=settings.metrics or (),
               extra_probes=settings.extra_probes or (),
               chrome_triggers=settings.chrome_triggers or (),
+              virtual_devices=settings.virtual_devices or (),
               name=name,
               variant="" if variant == DEFAULT_VARIANT else variant,
               path=test_path,

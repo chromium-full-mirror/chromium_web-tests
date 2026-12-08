@@ -5,12 +5,19 @@
 from __future__ import annotations
 
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from crossbench.action_runner.config import (
+  DEFAULT_VIRTUAL_DEVICES,
+  ActionRunnerConfig,
+  VirtualDeviceConfig,
+)
+from crossbench.benchmarks.loading.input_source import InputSource
 from runner import runner as runner_module
 from runner.config import TargetPlatform
 from runner.logging import LogCapture
@@ -37,6 +44,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
   def _execute(
       self,
       platform: TargetPlatform | None,
+      virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
       dry_run: bool = True,
   ) -> None:
     with mock.patch.object(
@@ -52,6 +60,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
           results_path=self.results_path,
           log_buffer=self.log_buffer,
           platform=platform,
+          virtual_devices=virtual_devices,
       )
 
   def test_android_enables_audio_muted(self) -> None:
@@ -68,6 +77,34 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       with self.subTest(platform=platform):
         self._execute(platform=platform)
         self.assertNotIn("--env", self.cmd)
+
+  def test_virtual_devices_passed_via_action_runner_config(self) -> None:
+    devices = (
+        DEFAULT_VIRTUAL_DEVICES[InputSource.KEYBOARD],
+        DEFAULT_VIRTUAL_DEVICES[InputSource.TOUCH],
+        DEFAULT_VIRTUAL_DEVICES[InputSource.MOUSE],
+    )
+    self._execute(platform=TargetPlatform.ANDROID, virtual_devices=devices)
+    idx = self.cmd.index("--action-runner-config")
+    raw_config = self.cmd[idx + 1]
+    self.assertEqual(
+        json.loads(raw_config),
+        {
+            "virtual_devices": [
+                {"name": "default_keyboard", "type": "keyboard"},
+                {"name": "default_touchscreen", "type": "touchscreen"},
+                {"name": "default_mouse", "type": "mouse"},
+            ]
+        },
+    )
+    self.assertEqual(
+        ActionRunnerConfig.parse(raw_config),
+        ActionRunnerConfig(virtual_devices=devices),
+    )
+
+  def test_empty_virtual_devices_omits_action_runner_config(self) -> None:
+    self._execute(platform=TargetPlatform.ANDROID, virtual_devices=())
+    self.assertNotIn("--action-runner-config", self.cmd)
 
   def test_env_validation_defaults_to_warn(self) -> None:
     self._execute(platform=TargetPlatform.ANDROID, dry_run=False)

@@ -21,6 +21,10 @@ from pathlib import Path
 from typing import Any
 
 from crossbench import hjson as cb_hjson
+from crossbench.action_runner.config import (
+    ActionRunnerConfig,
+    VirtualDeviceConfig,
+)
 from crossbench.helper.cwd import change_cwd
 
 from runner.config import (
@@ -87,6 +91,7 @@ def execute_crossbench(
     startup_delay: str | None = None,
     stories: str | None = None,
     wpr_path: str | None = None,
+    virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
 ) -> None:
   # Close the browser config file before handing it to crossbench and delete
   # it explicitly afterwards: on Windows a delete-on-close NamedTemporaryFile
@@ -134,6 +139,12 @@ def execute_crossbench(
     crossbench_args.append("--viewport=maximized")
 
     extra_cb_args = shlex.split(additional_crossbench_args)
+
+    if virtual_devices:
+      crossbench_args.append("--action-runner-config")
+      crossbench_args.append(
+          json.dumps(
+              ActionRunnerConfig(virtual_devices=virtual_devices).to_json()))
 
     if not clear_browser_cache and not any(
         arg.startswith((
@@ -506,6 +517,7 @@ def run_test(
             stories=inv_state.config.stories,
             secrets_file=run_config.secrets,
             wpr_path=run_config.wpr,
+            virtual_devices=inv_state.config.test.virtual_devices,
             log_buffer=log_buffer,
         )
         if current_results_path.is_dir():

@@ -79,9 +79,10 @@ only runs the tests listed in the index.
 - `variants` lists the variants by name. The `default` variant runs as
   `<test_name>`, any other one as `<test_name>_<variant_name>`.
 - Each variant can set `page_config` (CUJs), `browser_flags` (required),
-  `extensions`, `cb_args`, `important_metrics`, and either probe settings (CUJs,
-  see [Probes and Metrics](#probes-and-metrics)) or `probe_config` (benchmarks).
-  A key set in a variant replaces the same key in `defaults` (`description` must
+  `extensions`, `cb_args`, `important_metrics`, `virtual_devices` (CUJs using
+  native input), and either probe settings (CUJs, see
+  [Probes and Metrics](#probes-and-metrics)) or `probe_config` (benchmarks). A
+  key set in a variant replaces the same key in `defaults` (`description` must
   be set on each variant, not `defaults`). Setting `important_metrics: []` on a
   variant clears inherited `defaults.important_metrics`.
 - Paths are relative to `web-tests-config.hjson`.
@@ -200,6 +201,31 @@ performance.mark('navigate_to_page');
 // After page navigation
 performance.mark('navigate_to_page_end');
 ```
+
+### `virtual_devices` (Optional)
+
+CUJs that use native input injection (`touch`, `mouse`, `keyboard`, or `google`
+login) should declare `virtual_devices` in `defaults` of their
+`web-tests-config.hjson` so Crossbench pre-initializes virtual `uinput` devices
+during setup instead of lazily during measured actions. Benchmarks and CUJs
+without native input should omit `virtual_devices`.
+
+```hjson
+defaults: {
+  virtual_devices: [
+    keyboard
+    touchscreen
+    mouse
+  ]
+}
+```
+
+Shorthand device type strings (`keyboard`, `touchscreen`, `mouse`) expand to
+Crossbench's default virtual devices (`default_keyboard`, `default_touchscreen`,
+`default_mouse` with standard polling rates and display dimensions). Full
+Crossbench `VirtualDeviceConfig` maps (e.g.
+`{ type: mouse, polling_rate_hz: 1000 }`) are also accepted when custom device
+parameters are needed.
 
 ### `cb_args` (Optional)
 

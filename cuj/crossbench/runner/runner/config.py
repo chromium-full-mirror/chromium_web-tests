@@ -12,6 +12,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Self
 
+from crossbench.action_runner.config import VirtualDeviceConfig
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.config import ConfigEnum, ConfigObject, ConfigParser
 from crossbench.parse import NumberParser, ObjectParser
@@ -80,6 +81,7 @@ class Test:
   metrics: tuple[Path, ...] = ()
   extra_probes: tuple[ProbeConfig, ...] = ()
   chrome_triggers: tuple[ChromeTriggerConfig, ...] = ()
+  virtual_devices: tuple[VirtualDeviceConfig, ...] = ()
 
   @property
   def full_name(self) -> str:

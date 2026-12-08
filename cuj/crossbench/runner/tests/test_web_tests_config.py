@@ -12,6 +12,12 @@ import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from crossbench.action_runner.config import DEFAULT_VIRTUAL_DEVICES
+from crossbench.action_runner.virtual_device.mouse import (
+    MouseVirtualDeviceConfig,
+)
+from crossbench.benchmarks.loading.input_source import InputSource
+
 from runner import test_discovery
 from runner.config import Benchmark, Cuj
 from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
@@ -120,6 +126,39 @@ class WebTestsConfigTestCase(unittest.TestCase):
         """)
     self.assertEqual(tests[""].crossbench_args, "")
     self.assertIsNone(tests[""].page_config)
+    self.assertEqual(tests[""].virtual_devices, ())
+
+  def test_virtual_devices(self) -> None:
+    tests = self._load(f"""
+        {{
+          {SAMPLE_DOCS}
+          defaults: {{
+            browser_flags: "./browser-flags.hjson"
+            virtual_devices: [
+              keyboard
+              touchscreen
+              {{ type: "mouse", polling_rate_hz: 1000 }}
+            ]
+          }}
+          variants: {{
+            default: {{ description: "Default run." }}
+            disabled: {{
+              description: "Disabled virtual devices."
+              virtual_devices: []
+            }}
+          }}
+        }}
+        """)
+    self.assertEqual(
+        tests[""].virtual_devices,
+        (
+            DEFAULT_VIRTUAL_DEVICES[InputSource.KEYBOARD],
+            DEFAULT_VIRTUAL_DEVICES[InputSource.TOUCH],
+            MouseVirtualDeviceConfig(
+                name="default_mouse", polling_rate_hz=1000),
+        ),
+    )
+    self.assertEqual(tests["disabled"].virtual_devices, ())
 
   def test_documentation_fields(self) -> None:
     self._write_config("""
@@ -306,6 +345,14 @@ class WebTestsConfigTestCase(unittest.TestCase):
         "Unexpected duplicates in important_metrics":
             f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
             'important_metrics: ["m1", "m1"] }, '
+            f"variants: {{ default: {{ {vdesc} }} }} }}",
+        "Unknown VirtualDeviceType: 'gamepad'":
+            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+            'virtual_devices: ["gamepad"] }, '
+            f"variants: {{ default: {{ {vdesc} }} }} }}",
+        "Unexpected duplicates in virtual_devices":
+            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+            'virtual_devices: ["touchscreen", "touchscreen"] }, '
             f"variants: {{ default: {{ {vdesc} }} }} }}",
     }
     for message, content in cases.items():
