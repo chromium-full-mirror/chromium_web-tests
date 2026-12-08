@@ -9,7 +9,9 @@ import copy
 import dataclasses
 import json
 import logging
+import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -45,7 +47,13 @@ from runner.logging import (
     setup_logging,
 )
 from runner.paths import RESULTS
-from runner.runner import run_test
+from runner.runner import (
+    build_browser_config,
+    build_crossbench_args,
+    crossbench_command,
+    probe_config_file_for,
+    run_test,
+)
 from runner.test_discovery import enumerate_all_tests
 from runner.upload import do_upload
 
@@ -159,14 +167,17 @@ def generate_run_config(argv: list[str]) -> RunConfig:
                       if cli_config.results_prefix else "")
 
     out_dir = cli_config.out_dir if cli_config.out_dir else RESULTS
+    # Configs printed by --print-config are not results: their own name keeps
+    # them apart from runs.
+    config_prefix = "cb-config_" if cli_config.print_config else ""
     results_root = out_dir / dt.now().strftime(
-        f"{results_prefix}{tag_prefix}%Y-%m-%d_%H%M%S")
+        f"{config_prefix}{results_prefix}{tag_prefix}%Y-%m-%d_%H%M%S")
 
     if not cli_config.list_tests:
       results_root.mkdir(parents=True, exist_ok=True)
 
       latest_results = out_dir / "latest"
-      if not cli_config.no_symlinks:
+      if not cli_config.no_symlinks and not cli_config.print_config:
         _update_latest_symlink(latest_results, results_root)
 
     groups: list[TestGroup] = []
@@ -242,7 +253,8 @@ def generate_run_config(argv: list[str]) -> RunConfig:
       no_symlinks=cli_config.no_symlinks,
       list_tests=cli_config.list_tests,
       tests=tests,
-      variations_seed=cli_config.variations_seed)
+      variations_seed=cli_config.variations_seed,
+      print_config=cli_config.print_config)
 
 
 def check_submodules_status():
@@ -290,6 +302,9 @@ def runner_cli(argv: list[str]) -> None:
     _print_selected_tests(run_config)
     sys.exit(0)
 
+  if run_config.print_config:
+    sys.exit(print_config(run_config))
+
   all_passed = _run_scheduled_tests(run_config)
   sys.exit(0 if all_passed else 1)
 
@@ -306,6 +321,67 @@ def _print_selected_tests(run_config: RunConfig) -> None:
     table.add_row(benchmark, variant)
 
   console.print(table)
+
+
+def print_config(run_config: RunConfig) -> int:
+  """Prints the configs and the crossbench command line of the selected test
+  variants. Returns the exit code."""
+  for index, config in enumerate(run_config.tests):
+    if index:
+      print()
+    print(describe_test_config(config, run_config), end="")
+  return 0
+
+
+def describe_test_config(config: TestInvocationConfig,
+                         run_config: RunConfig) -> str:
+  """Writes the configs crossbench gets for a test to the results directory,
+  and returns them with the crossbench command line, without running it.
+
+  Config files are shown as written: crossbench fills in their templates."""
+  test = config.test
+  out_dir = run_config.results_root / test.full_name
+  out_dir.mkdir(parents=True, exist_ok=True)
+  browser_config_file = out_dir / "browser-config.json"
+  browser_config = json.loads(build_browser_config(config, run_config))
+  browser_config_file.write_text(
+      json.dumps(browser_config, indent=2) + "\n", encoding="utf-8")
+  probe_config_file = probe_config_file_for(test, run_config.platform,
+                                            out_dir / "probe-config.json")
+  crossbench_args = build_crossbench_args(
+      config,
+      run_config,
+      probe_config_file=probe_config_file,
+      browser_config_file=browser_config_file,
+      results_path=out_dir / "results",
+      log_buffer=NullLogCapture())
+  sections = [
+      f"=== {test.full_name}",
+      *_file_section("Browser config", browser_config_file),
+      *_file_section("Browser flags", test.browser_flags),
+  ]
+  if probe_config_file:
+    sections += _file_section("Probe config", probe_config_file)
+  else:
+    sections.append("--- Probe config: none")
+  if config.page_config:
+    sections += [
+        "--- Page config: inline",
+        json.dumps(dict(config.page_config), indent=2)
+    ]
+  elif test.page_config:
+    sections += _file_section("Page config", test.page_config)
+  command = crossbench_command(crossbench_args)
+  sections += [
+      "--- Crossbench command",
+      subprocess.list2cmdline(command)
+      if os.name == "nt" else shlex.join(command),
+  ]
+  return "\n".join(section.rstrip("\n") for section in sections) + "\n"
+
+
+def _file_section(title: str, path: Path) -> list[str]:
+  return [f"--- {title}: {path}", path.read_text(encoding="utf-8")]
 
 
 def _run_scheduled_tests(run_config: RunConfig) -> bool:

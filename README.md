@@ -99,6 +99,15 @@ vpython3 run.py --platform adb --device <DEVICE ID> --tests local-conference --v
 ### Specifying Browsers
 By default the runner will use 'Chrome' if the `--browser` flag is not specified. The format accepted by the `--browser` flag depends on the platform. For Android, use the package name of the installed browser. For ChromeOS or local, use the path to the browser executable.
 
+### Configs of a Test
+To see what the runner passes to Crossbench, or to run a test with `cb.py`
+directly, print the configs instead of running the selected test variants:
+```bash
+vpython3 run.py --platform adb --tests open --variants new-tab-page-tab --print-config
+```
+For each variant, the runner writes the browser and probe configs to the results
+directory and prints them with the page config and the Crossbench command line.
+
 ### Secrets
 Some CUJs require secrets to perform privileged actions (such as a test account username/password, or auth tokens for the Google Meet Bond API). Place your secrets in `secrets.hjson` and pass the file to the runner:
 

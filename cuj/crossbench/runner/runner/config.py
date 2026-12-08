@@ -308,6 +308,7 @@ class CliConfig:
   bypass_oobe: bool | None = None
   clear_browser_cache: bool | None = None
   variations_seed: Path | None = None
+  print_config: bool = False
 
   @classmethod
   def from_cmdline(cls, argv: list[str]) -> CliConfig:
@@ -372,6 +373,17 @@ class CliConfig:
               "(default: True)."))
     parser.add_argument("--list", action="store_true", default=False)
     parser.add_argument(
+        "--print-config",
+        action="store_true",
+        default=False,
+        help=("Instead of running the selected test variants, write the "
+              "browser and probe configs Crossbench would get for --platform "
+              "to a cb-config_<time> results directory, and print them with "
+              "the browser flags, the page config and the Crossbench command "
+              "line, e.g. to run a test with cb.py directly. Config files are "
+              "printed as written: Crossbench fills in their templates. On "
+              "Windows, the command line is quoted for cmd.exe."))
+    parser.add_argument(
         "--variations-seed",
         help=("Run with a variations (Finch) test seed: 'new' "
               "(single_group_per_study_prefer_new_behavior), 'existing' "
@@ -408,6 +420,11 @@ class CliConfig:
 
     if parsed.list and not tests_variants:
       tests_variants.append((".*", ".*"))
+    if parsed.print_config:
+      if not tests_variants:
+        parser.error("--print-config needs --tests")
+      if parsed.list or parsed.upload:
+        parser.error("--print-config can't be combined with --list or --upload")
 
     secrets_file: Path | None = parsed.secrets.resolve(
     ) if parsed.secrets else None
@@ -470,6 +487,7 @@ class CliConfig:
         bypass_oobe=parsed.bypass_oobe,
         clear_browser_cache=parsed.clear_browser_cache,
         variations_seed=variations_seed,
+        print_config=parsed.print_config,
     )
 
 
@@ -490,3 +508,4 @@ class RunConfig:
   list_tests: bool
   tests: list[TestInvocationConfig]
   variations_seed: Path | None = None
+  print_config: bool = False

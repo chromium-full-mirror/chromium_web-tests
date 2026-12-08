@@ -150,6 +150,9 @@ defaults: {
 }
 ```
 
+To see the probe config the runner builds for a test, with the other configs
+and the Crossbench command line, use `run.py --print-config`.
+
 ### Perfetto Traces (`tracing_preset`)
 
 Perfetto traces are the primary source of metrics. All tests should enable
