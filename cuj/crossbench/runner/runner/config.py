@@ -78,13 +78,13 @@ class Test:
   name: str
   variant: str
   path: Path
-  probe_config: Path | None
   browser_flags: Path
   extensions: Path | None
   crossbench_args: str
   page_config: Path | None = None
   # With a tracing preset, the runner builds the probe config from these
-  # fields instead of using probe_config (see runner/probe_config.py).
+  # fields (see runner/probe_config.py). Without one, Crossbench uses the
+  # benchmark's own default probes.
   tracing_preset: TracingPreset | None = None
   metrics: tuple[Path, ...] = ()
   extra_probes: tuple[ProbeConfig, ...] = ()

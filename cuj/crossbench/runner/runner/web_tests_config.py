@@ -53,7 +53,7 @@ web-tests-config.hjson documents the test and lists its variants:
     ]
     defaults: {
       browser_flags: ./browser-flags.hjson
-      probe_config: ./probe-config.hjson
+      tracing_preset: DETAILED
       important_metrics: [
         cuj.docs.comment_opened
       ]
@@ -73,9 +73,10 @@ web-tests-config.hjson documents the test and lists its variants:
 A key set in a variant replaces the same key in `defaults`. The variant named
 `default` maps to the test name without a variant suffix.
 
-Instead of probe_config, a variant can set tracing_preset, and optionally
-metrics, extra_probes and chrome_triggers: the runner then builds the probe
-config (see runner/probe_config.py).
+A variant can set tracing_preset, and optionally metrics, extra_probes and
+chrome_triggers: the runner then builds the probe config (see
+runner/probe_config.py). Without tracing_preset, Crossbench uses the
+benchmark's own default probes.
 - tracing_preset: a TracingPreset (runner/config.py), e.g. DETAILED.
   NO_TRACING (screenshots and HTML dumps only) is for benchmarks whose score
   tracing would change.
@@ -171,7 +172,6 @@ class TestSettings(ConfigObject):
   page_config: Path | None = None
   browser_flags: Path | None = None
   extensions: Path | None = None
-  probe_config: Path | None = None
   cb_args: tuple[str, ...] | None = None
   tracing_preset: TracingPreset | None = None
   metrics: tuple[Path, ...] | None = None
@@ -187,7 +187,7 @@ class TestSettings(ConfigObject):
         cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
     parser.add_argument(
         "description", type=ObjectParser.non_empty_str, required=False)
-    for key in ("page_config", "browser_flags", "extensions", "probe_config"):
+    for key in ("page_config", "browser_flags", "extensions"):
       parser.add_argument(
           key, type=PathParser.existing_file_path, required=False)
     parser.add_argument("cb_args", type=_parse_cb_args, required=False)
@@ -240,8 +240,7 @@ class TestSettings(ConfigObject):
         })
 
   def check_probe_settings(self) -> None:
-    """The runner builds the probe config from the tracing preset and the
-    settings that extend it; probe_config is used as is."""
+    """Checks that the settings extending the tracing preset fit it."""
     used = [
         key for key, value in (
             ("tracing_preset", self.tracing_preset),
@@ -250,8 +249,6 @@ class TestSettings(ConfigObject):
             ("chrome_triggers", self.chrome_triggers),
         ) if value is not None
     ]
-    if used and self.probe_config is not None:
-      raise ValueError(f"probe_config can't be combined with {used}")
     if used and self.tracing_preset is None:
       raise ValueError(f"{used} need a tracing_preset")
     if self.tracing_preset == TracingPreset.NO_TRACING and len(used) > 1:
@@ -334,7 +331,6 @@ class WebTestsConfig(ConfigObject):
               name=name,
               variant="" if variant == DEFAULT_VARIANT else variant,
               path=test_path,
-              probe_config=settings.probe_config,
               browser_flags=settings.browser_flags,
               extensions=settings.extensions,
               crossbench_args=shlex.join(settings.cb_args or ()),

@@ -41,13 +41,12 @@ class PrintConfigTestCase(unittest.TestCase):
   def _config(
       self,
       variant: str = "",
-      tracing_preset: TracingPreset = TracingPreset.DETAILED
+      tracing_preset: TracingPreset | None = TracingPreset.DETAILED
   ) -> InvocationConfig:
     return InvocationConfig(
         Cuj(name="sample",
             variant=variant,
             path=self.test_path,
-            probe_config=None,
             browser_flags=self.test_path / "browser-flags.hjson",
             extensions=None,
             crossbench_args="--fast",
@@ -108,6 +107,14 @@ class PrintConfigTestCase(unittest.TestCase):
                         ("--out-dir", out_dir / "results")):
       self.assertEqual(command[command.index(flag) + 1], str(value))
     self.assertIn("--fast", command)
+
+  def test_no_tracing_preset(self) -> None:
+    config = self._config(tracing_preset=None)
+    text = describe_test_config(config, self._run_config(config))
+    self.assertIn(
+        "--- Probe config: none (Crossbench uses the benchmark's default "
+        "probes)", text)
+    self.assertNotIn("--probe-config", self._command(text))
 
   def test_no_tracing(self) -> None:
     config = self._config(tracing_preset=TracingPreset.NO_TRACING)

@@ -30,7 +30,6 @@ def _crossbench_args(platform: TargetPlatform,
       Cuj(name="sample",
           variant="",
           path=results_path.parent,
-          probe_config=None,
           browser_flags=results_path.parent / "browser-flags.hjson",
           extensions=None,
           crossbench_args=crossbench_args))

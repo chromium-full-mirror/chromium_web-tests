@@ -19,7 +19,7 @@ from crossbench.action_runner.virtual_device.mouse import (
 from crossbench.benchmarks.loading.config.pages import PagesConfig
 from crossbench.benchmarks.loading.input_source import InputSource
 from runner import test_discovery
-from runner.config import Benchmark, Cuj
+from runner.config import Benchmark, Cuj, TracingPreset
 from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
 from runner.web_tests_config import (
     WEB_TESTS_CONFIG_FILE,
@@ -67,7 +67,7 @@ class WebTestsConfigTestCase(unittest.TestCase):
           {SAMPLE_DOCS}
           defaults: {{
             browser_flags: "./browser-flags.hjson"
-            probe_config: "./probe-config.hjson"
+            tracing_preset: DETAILED
           }}
           variants: {{
             default: {{
@@ -94,8 +94,7 @@ class WebTestsConfigTestCase(unittest.TestCase):
     self.assertIsNone(default.extensions)
     self.assertEqual(mobile.browser_flags,
                      (self.test_path / "mobile.browser-flags.hjson").resolve())
-    self.assertEqual(mobile.probe_config,
-                     (self.test_path / "probe-config.hjson").resolve())
+    self.assertEqual(mobile.tracing_preset, TracingPreset.DETAILED)
     self.assertEqual(mobile.extensions,
                      (self.test_path / "extensions.hjson").resolve())
 

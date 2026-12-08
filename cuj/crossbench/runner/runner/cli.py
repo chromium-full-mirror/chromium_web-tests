@@ -47,11 +47,11 @@ from runner.logging import (
     setup_logging,
 )
 from runner.paths import RESULTS
+from runner.probe_config import write_probe_config
 from runner.runner import (
     build_browser_config,
     build_crossbench_args,
     crossbench_command,
-    probe_config_file_for,
     run_test,
 )
 from runner.test_discovery import enumerate_all_tests
@@ -346,8 +346,8 @@ def describe_test_config(config: TestInvocationConfig,
   browser_config = json.loads(build_browser_config(config, run_config))
   browser_config_file.write_text(
       json.dumps(browser_config, indent=2) + "\n", encoding="utf-8")
-  probe_config_file = probe_config_file_for(test, run_config.platform,
-                                            out_dir / "probe-config.json")
+  probe_config_file = write_probe_config(test, run_config.platform,
+                                         out_dir / "probe-config.json")
   crossbench_args = build_crossbench_args(
       config,
       run_config,
@@ -363,7 +363,8 @@ def describe_test_config(config: TestInvocationConfig,
   if probe_config_file:
     sections += _file_section("Probe config", probe_config_file)
   else:
-    sections.append("--- Probe config: none")
+    sections.append("--- Probe config: none (Crossbench uses the benchmark's "
+                    "default probes)")
   if config.page_config:
     sections += [
         "--- Page config: inline",

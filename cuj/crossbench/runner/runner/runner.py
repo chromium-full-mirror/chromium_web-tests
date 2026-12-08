@@ -31,7 +31,6 @@ from crossbench.helper.cwd import change_cwd
 from runner.config import (
     RunConfig,
     TargetPlatform,
-    Test,
     TestInvocationConfig,
     TestInvocationState,
     TestStatus,
@@ -440,15 +439,6 @@ def _read_failure_log_tail(fail_dir: Path | None) -> str | None:
   return text[-_MAX_ERROR_LOG_CHARS:] if text else None
 
 
-def probe_config_file_for(test: Test, platform: TargetPlatform,
-                          path: Path) -> Path | None:
-  """Returns the probe config file crossbench gets for test, which is written
-  to path if the runner builds it."""
-  if test.tracing_preset:
-    return write_probe_config(test, platform, path)
-  return test.probe_config
-
-
 def build_browser_config(config: TestInvocationConfig,
                          run_config: RunConfig) -> str:
   """Returns the crossbench browser config JSON of a test."""
@@ -515,7 +505,7 @@ def run_test(
       log_buffer.write(f"Executing crossbench for Test: {full_name}\n")
 
       # Kept next to the results as a record of the probes used.
-      probe_config_file = probe_config_file_for(
+      probe_config_file = write_probe_config(
           inv_state.config.test, run_config.platform,
           test_results_root / f"{timestamp}_probe-config.json")
 

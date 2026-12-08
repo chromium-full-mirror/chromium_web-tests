@@ -159,7 +159,11 @@ def _trace_config(preset: TracingPreset,
 
 
 def write_probe_config(test: Test, platform: TargetPlatform,
-                       path: Path) -> Path:
+                       path: Path) -> Path | None:
+  """Writes the probe config of test to path. Without a tracing preset there
+  is none: Crossbench uses the benchmark's own default probes."""
+  if not test.tracing_preset:
+    return None
   path.parent.mkdir(parents=True, exist_ok=True)
   path.write_text(
       json.dumps(build_probe_config(test, platform), indent=2) + "\n",

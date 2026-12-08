@@ -28,7 +28,6 @@ def _make_benchmark(
       name=name,
       variant=variant,
       path=bench_dir,
-      probe_config=None,
       browser_flags=flags_file,
       extensions=None,
       crossbench_args="",

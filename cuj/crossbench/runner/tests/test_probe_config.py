@@ -37,7 +37,6 @@ def _cuj(**probe_fields: Any) -> Cuj:
       name="sample",
       variant="",
       path=Path("."),
-      probe_config=None,
       browser_flags=Path("browser-flags.hjson"),
       extensions=None,
       crossbench_args="",
@@ -62,16 +61,6 @@ class ProbeConfigTestCase(unittest.TestCase):
     tmp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
     self.addCleanup(tmp_dir.cleanup)
     self.tmp_path = Path(tmp_dir.name)
-
-  def test_cujs_use_probe_settings(self) -> None:
-    # The runner builds the probe config of every CUJ, so that the platform
-    # rules apply to all of them.
-    cujs = [test for test in enumerate_all_tests() if isinstance(test, Cuj)]
-    self.assertGreater(len(cujs), 0)
-    for test in cujs:
-      with self.subTest(test=test.full_name):
-        self.assertIsNone(test.probe_config)
-        self.assertIsNotNone(test.tracing_preset)
 
   def test_every_test_builds_a_valid_probe_config(self) -> None:
     # Crossbench accepts the probe config of every test variant on every
@@ -229,7 +218,6 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
           screenshot
         ]
         """)
-    self.assertIsNone(test.probe_config)
     self.assertEqual(test.tracing_preset, TracingPreset.LONG_RUNNING)
     self.assertEqual(test.metrics,
                      ((self.test_path / "metric.textproto").resolve(),))
@@ -250,10 +238,11 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
     }),))
 
   def test_no_tracing_preset(self) -> None:
-    test = self._load('probe_config: "./probe-config.hjson"')
+    test = self._load("")
     self.assertIsNone(test.tracing_preset)
-    self.assertEqual(test.probe_config,
-                     (self.test_path / "probe-config.hjson").resolve())
+    self.assertIsNone(
+        write_probe_config(test, TargetPlatform.LOCAL,
+                           self.test_path / "probe-config.json"))
 
   def test_no_tracing(self) -> None:
     test = self._load("tracing_preset: NO_TRACING")
@@ -265,7 +254,7 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
             "tracing_preset: FAST",
         "\\['extra_probes'\\] need a tracing_preset":
             "extra_probes: []",
-        "probe_config can't be combined with \\['tracing_preset'\\]":
+        "unused properties: 'probe_config'":
             ('probe_config: "./probe-config.hjson"\n'
              "tracing_preset: DETAILED"),
         "NO_TRACING can't be combined with \\['metrics', 'extra_probes'\\]":
