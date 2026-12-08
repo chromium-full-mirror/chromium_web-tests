@@ -47,7 +47,8 @@ class TargetPlatform(ConfigEnum):
 
 @enum.unique
 class TracingPreset(ConfigEnum):
-  """The Perfetto trace config of a test, one of the files in trace-config/.
+  """The Perfetto trace config of a test, one of the files in trace-config/,
+  or no tracing.
 
   Written in web-tests-config.hjson as e.g. `tracing_preset: DETAILED`."""
   DETAILED = ("detailed", "highly detailed traces, for most tests")
@@ -55,9 +56,16 @@ class TracingPreset(ConfigEnum):
   LONG_RUNNING = ("long_running",
                   "for tests longer than a few minutes, smaller traces")
   RING_BUFFER = ("ring_buffer", "ring buffer, without write_into_file")
+  # For benchmarks whose score tracing would change.
+  NO_TRACING = ("no_tracing", "only screenshots and HTML dumps, no tracing")
+
+  @property
+  def has_trace_config(self) -> bool:
+    return self != TracingPreset.NO_TRACING
 
   @property
   def trace_config(self) -> Path:
+    assert self.has_trace_config, self
     file_name = self.value.replace("_", "-") + TRACE_CONFIG_SUFFIX
     return TRACE_CONFIG_DIR / file_name
 

@@ -4,18 +4,18 @@
 {
   description: Measures real-world HTML5, JavaScript, WebAssembly, and AI browser performance across seven workloads using Crossbench's built-in `webxprt5` (WebXPRT 5) benchmark.
   workflow: {
-    prerequisites: Requires network access to `https://www.principledtechnologies.com/wx5/index.html` (or a local/custom URL via Crossbench), the shared flags in `browser-flags.hjson`, and `probe-config.hjson`.
+    prerequisites: Requires network access to `https://www.principledtechnologies.com/wx5/index.html` (or a local/custom URL via Crossbench) and the shared flags in `browser-flags.hjson`.
     main_actions: Loads WebXPRT 5, verifies all seven workloads (`video-effects`, `face-detection`, `image-classification`, `document-scanning`, `photo-effects`, `school-science-project`, and `homework-spellcheck`) are selected, clicks `#startBtn`, waits for navigation to `results.html`, and captures detailed Perfetto traces alongside per-workload durations and overall `Score`, `Geomean`, and `Variance` via Crossbench's `webxprt5` probe.
     teardown: Waits for `#resultsContent #results-details` to render on `results.html` before extracting probe results.
   }
   invariants: [
     Keep all seven workloads enabled together on default runs because WebXPRT 5 only computes summary `Score`, `Geomean`, and `Variance` when all workloads run.
-    Keep `probe-config.hjson` configured with `detailed-trace-config.pbtxt` and common trace processor metrics.
+    Keep the `DETAILED` tracing preset (`detailed-trace-config.pbtxt`) and the common trace processor metrics.
     Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
   ]
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: DETAILED
     important_metrics: [
       Score
     ]

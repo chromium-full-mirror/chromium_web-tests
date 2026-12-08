@@ -8,13 +8,13 @@
     main_actions: Loads JetStream 2.2, invokes `JetStream.start()` to execute all 64 JavaScript and WebAssembly subtests, waits for `#result-summary` to reach the `done` state, and collects per-subtest timings and geometric-mean `Total` scores via Crossbench's `jetstream_2.2` probe.
   }
   invariants: [
-    Keep the `default` variant on `minimal-overhead-probe-config.hjson` so score runs avoid Perfetto tracing overhead.
-    Keep the `perfetto-enabled` variant on `long-running-trace-config.pbtxt` so full benchmark runs fit within trace buffers.
+    Keep the `default` variant on the `NO_TRACING` tracing preset so score runs avoid Perfetto tracing overhead.
+    Keep the `perfetto-enabled` variant on the `LONG_RUNNING` tracing preset (`long-running-trace-config.pbtxt`) so full benchmark runs fit within trace buffers.
     Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
   ]
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: NO_TRACING
     important_metrics: [
       Total/Score
       Total/FirstIteration
@@ -24,11 +24,11 @@
   }
   variants: {
     default: {
-      description: Score-focused run using `minimal-overhead-probe-config.hjson` (`screenshot` and `dump_html` only, without Perfetto tracing).
+      description: Score-focused run using the `NO_TRACING` tracing preset (`screenshot` and `dump_html` only, without Perfetto tracing).
     }
     perfetto-enabled: {
       description: Diagnostic run capturing Perfetto traces with `long-running-trace-config.pbtxt` and common trace processor metrics.
-      probe_config: ./perfetto-enabled.probe-config.hjson
+      tracing_preset: LONG_RUNNING
     }
   }
 }

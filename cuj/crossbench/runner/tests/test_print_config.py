@@ -109,6 +109,17 @@ class PrintConfigTestCase(unittest.TestCase):
       self.assertEqual(command[command.index(flag) + 1], str(value))
     self.assertIn("--fast", command)
 
+  def test_no_tracing(self) -> None:
+    config = self._config(tracing_preset=TracingPreset.NO_TRACING)
+    describe_test_config(config, self._run_config(config))
+    probe_config = self.results_root / "sample" / "probe-config.json"
+    names = [
+        probe["name"]
+        for probe in json.loads(probe_config.read_text(
+            encoding="utf-8"))["probes"]
+    ]
+    self.assertEqual(names, ["screenshot", "dump_html"])
+
   def test_inline_page_config(self) -> None:
     config = InvocationConfig(
         self._config().test, page_config={"pages": ["about:blank"]})

@@ -8,24 +8,24 @@
     main_actions: Loads Speedometer 3.1, hooks `window.benchmarkClient`, starts execution (via `adb` tap on Android when possible, otherwise JS), runs all 20 default suites for 10 iterations with `requestAnimationFrame`-based async timing, waits for `window.testDone`, and collects per-suite means and overall `Score` from `window.benchmarkClient.metrics` via Crossbench's `speedometer_3.1` probe.
   }
   invariants: [
-    Keep the `default` variant on `minimal-overhead-probe-config.hjson` so score runs avoid Perfetto tracing overhead.
-    Keep the `perfetto-enabled` variant on `detailed-trace-config.pbtxt` for deep responsiveness profiling.
+    Keep the `default` variant on the `NO_TRACING` tracing preset so score runs avoid Perfetto tracing overhead.
+    Keep the `perfetto-enabled` variant on the `DETAILED` tracing preset (`detailed-trace-config.pbtxt`) for deep responsiveness profiling.
     Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
   ]
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: NO_TRACING
     important_metrics: [
       Score
     ]
   }
   variants: {
     default: {
-      description: Score-focused run using `minimal-overhead-probe-config.hjson` (`screenshot` and `dump_html` only, without Perfetto tracing).
+      description: Score-focused run using the `NO_TRACING` tracing preset (`screenshot` and `dump_html` only, without Perfetto tracing).
     }
     perfetto-enabled: {
       description: Diagnostic run capturing Perfetto traces with `detailed-trace-config.pbtxt` and common trace processor metrics.
-      probe_config: ./perfetto-enabled.probe-config.hjson
+      tracing_preset: DETAILED
     }
   }
 }

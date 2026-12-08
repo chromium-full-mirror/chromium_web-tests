@@ -77,6 +77,8 @@ Instead of probe_config, a variant can set tracing_preset, and optionally
 metrics, extra_probes and chrome_triggers: the runner then builds the probe
 config (see runner/probe_config.py).
 - tracing_preset: a TracingPreset (runner/config.py), e.g. DETAILED.
+  NO_TRACING (screenshots and HTML dumps only) is for benchmarks whose score
+  tracing would change.
 - metrics: metric definition files added to the common metrics.
 - extra_probes: probes added to the common probes, parsed like Crossbench's
   --probe: an inline probe config, e.g. { name: "dump_heap" }, a probe name,
@@ -252,6 +254,9 @@ class TestSettings(ConfigObject):
       raise ValueError(f"probe_config can't be combined with {used}")
     if used and self.tracing_preset is None:
       raise ValueError(f"{used} need a tracing_preset")
+    if self.tracing_preset == TracingPreset.NO_TRACING and len(used) > 1:
+      raise ValueError(
+          f"tracing_preset NO_TRACING can't be combined with {used[1:]}")
 
 
 def _parse_variants(value: object) -> dict[str, TestSettings]:

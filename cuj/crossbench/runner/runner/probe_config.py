@@ -18,6 +18,9 @@ The runner starts from the common probes listed in build_probe_config(), adds
 the test's metrics, extra probes and Chrome triggers, applies the platform
 rules and writes a probe config JSON with absolute paths, which is passed to
 Crossbench.
+
+Benchmarks whose score tracing would change use the NO_TRACING preset, which
+only has the screenshot and HTML dump probes.
 """
 
 from __future__ import annotations
@@ -61,6 +64,11 @@ CAPTURE_PROBES: Final[tuple[ProbeConfig, ...]] = (
     ProbeConfig(cb_probes.DumpHtmlProbe),
     ProbeConfig(cb_probes.DumpUiTreeProbe),
 )
+# The probes of the NO_TRACING preset.
+NO_TRACING_PROBES: Final[tuple[ProbeConfig, ...]] = (
+    ProbeConfig(cb_probes.ScreenshotProbe),
+    ProbeConfig(cb_probes.DumpHtmlProbe),
+)
 DOWNLOADS_PROBE: Final[ProbeConfig] = ProbeConfig(cb_probes.DownloadsProbe)
 MEMINFO_PROBE: Final[ProbeConfig] = ProbeConfig(cb_probes.MeminfoProbe)
 
@@ -84,6 +92,8 @@ def is_windows_target(platform: TargetPlatform) -> bool:
 def build_probe_config(test: Test, platform: TargetPlatform) -> dict[str, Any]:
   """Returns the probe config of a test with a tracing preset."""
   assert test.tracing_preset, test.full_name
+  if test.tracing_preset == TracingPreset.NO_TRACING:
+    return {"probes": [_to_json(probe) for probe in NO_TRACING_PROBES]}
   probes = [
       *CAPTURE_PROBES,
       ProbeConfig(

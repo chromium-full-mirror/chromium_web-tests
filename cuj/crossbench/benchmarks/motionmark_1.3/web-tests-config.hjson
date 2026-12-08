@@ -8,24 +8,24 @@
     main_actions: Loads MotionMark 1.3, waits for frame-rate detection (`#frame-rate-label`), calls `window.benchmarkController.startBenchmark()` to run the eight default suites (`Multiply`, `Canvas Arcs`, `Leaves`, `Paths`, `Canvas Lines`, `Images`, `Design`, and `Suits`), waits for `window.benchmarkRunnerClient.results._results`, and collects per-suite and composite `Score` metrics via Crossbench's `motionmark_1.3` probe.
   }
   invariants: [
-    Keep the `default` variant on `minimal-overhead-probe-config.hjson` so graphics score runs avoid Perfetto tracing overhead.
-    Keep the `perfetto-enabled` variant on `long-running-trace-config.pbtxt` so full animation runs fit within trace buffers.
+    Keep the `default` variant on the `NO_TRACING` tracing preset so graphics score runs avoid Perfetto tracing overhead.
+    Keep the `perfetto-enabled` variant on the `LONG_RUNNING` tracing preset (`long-running-trace-config.pbtxt`) so full animation runs fit within trace buffers.
     Preserve the shared Chromium flags inherited from `../../browser-flags/common-flags.hjson`.
   ]
   defaults: {
     browser_flags: ./browser-flags.hjson
-    probe_config: ./probe-config.hjson
+    tracing_preset: NO_TRACING
     important_metrics: [
       score
     ]
   }
   variants: {
     default: {
-      description: Score-focused run using `minimal-overhead-probe-config.hjson` (`screenshot` and `dump_html` only, without Perfetto tracing).
+      description: Score-focused run using the `NO_TRACING` tracing preset (`screenshot` and `dump_html` only, without Perfetto tracing).
     }
     perfetto-enabled: {
       description: Diagnostic run capturing Perfetto traces with `long-running-trace-config.pbtxt` and common trace processor metrics.
-      probe_config: ./perfetto-enabled.probe-config.hjson
+      tracing_preset: LONG_RUNNING
     }
   }
 }

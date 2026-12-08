@@ -80,11 +80,11 @@ only runs the tests listed in the index.
   `<test_name>`, any other one as `<test_name>_<variant_name>`.
 - Each variant can set `page_config` (CUJs), `browser_flags` (required),
   `extensions`, `cb_args`, `important_metrics`, `virtual_devices` (CUJs using
-  native input), and either probe settings (CUJs, see
-  [Probes and Metrics](#probes-and-metrics)) or `probe_config` (benchmarks). A
-  key set in a variant replaces the same key in `defaults` (`description` must
-  be set on each variant, not `defaults`). Setting `important_metrics: []` on a
-  variant clears inherited `defaults.important_metrics`.
+  native input) and the probe settings (`tracing_preset`, see
+  [Probes and Metrics](#probes-and-metrics)). A key set in a variant replaces
+  the same key in `defaults` (`description` must be set on each variant, not
+  `defaults`). Setting `important_metrics: []` on a variant clears inherited
+  `defaults.important_metrics`.
 - Paths are relative to `web-tests-config.hjson`.
 
 Then add the test to `cuj/crossbench/web-tests-index.hjson`:
@@ -125,9 +125,9 @@ Probes are the crossbench data collectors. For details on the available probes,
 refer to the crossbench probe documentation in
 `third_party/crossbench/config/doc/probe/`.
 
-### CUJs: probe settings in `web-tests-config.hjson`
+### Probe settings in `web-tests-config.hjson`
 
-A CUJ states what it adds to the common probes, in its
+A test states what it adds to the common probes, in its
 `web-tests-config.hjson`. The runner builds the crossbench probe config from the
 common probes in `cuj/crossbench/runner/runner/probe_config.py` and applies the
 platform rules (for example, the trace config fields Chrome can't use on
@@ -164,27 +164,14 @@ main ones are:
 - **`LONG_RUNNING`** (`long-running-trace-config.pbtxt`): Use for tests that run
   longer than a few minutes to manage trace size.
 
-### Benchmarks: `probe-config.hjson`
+Benchmarks whose score tracing would change use **`NO_TRACING`**: only the
+screenshot and HTML dump probes, without `metrics`, `extra_probes` or
+`chrome_triggers`.
 
-Benchmarks point `probe_config` in their `web-tests-config.hjson` at a crossbench
-probe config file, which can be a template of the shared probe config:
-
-#### **Example**: `cuj/crossbench/benchmarks/MyTest/probe-config.hjson`
-
-```hjson
-{
-  template: ../../probe-config.hjson
-  args: {
-    TRACE_PROCESSOR_QUERIES: []
-    METRIC_DEFINITIONS: []
-    TRACE_CONFIG: ../../trace-config/detailed-trace-config.pbtxt
-    ADDITIONAL_PROBES: []
-  }
-}
-```
-
-`TRACE_PROCESSOR_QUERIES` and `METRIC_DEFINITIONS` are used to define and
-extract metrics which is discussed in [metrics.md](./metrics.md).
+Without a `tracing_preset`, the runner passes no probe config, and Crossbench
+uses the benchmark's own default probes, if it has any (for example the
+`memory` benchmark). CUJs run on Crossbench's `loading` benchmark, which has
+none: a CUJ without a `tracing_preset` gets no trace and no metrics.
 
 Perfetto traces are also useful for diagnosing performance issues. For
 long-running or complex tests, you can annotate the trace to mark specific

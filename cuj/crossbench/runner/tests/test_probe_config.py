@@ -25,15 +25,11 @@ from runner.config import (
     TargetPlatform,
     TracingPreset,
 )
-from runner.paths import COMMON_METRICS_DIR, CUJS, TRACE_CONFIG_DIR
+from runner.config import Test as WebTest
+from runner.paths import TRACE_CONFIG_DIR
 from runner.probe_config import build_probe_config, write_probe_config
 from runner.test_discovery import enumerate_all_tests
 from runner.web_tests_config import WEB_TESTS_CONFIG_FILE, WebTestsConfig
-
-# The common probes as a Crossbench template, which the benchmark probe
-# configs fill in through the shared probe-config.hjson. It must list the same
-# probes as probe_config.build_probe_config().
-BASE_PROBE_CONFIG = CUJS.parent / "base-probe-config.hjson"
 
 
 def _cuj(**probe_fields: Any) -> Cuj:
@@ -77,12 +73,12 @@ class ProbeConfigTestCase(unittest.TestCase):
         self.assertIsNone(test.probe_config)
         self.assertIsNotNone(test.tracing_preset)
 
-  def test_every_cuj_builds_a_valid_probe_config(self) -> None:
-    # Crossbench accepts the probe config of every CUJ variant on every
+  def test_every_test_builds_a_valid_probe_config(self) -> None:
+    # Crossbench accepts the probe config of every test variant on every
     # platform. Variants often share their settings: each is checked once.
-    tests: dict[str, Cuj] = {}
+    tests: dict[str, WebTest] = {}
     for test in enumerate_all_tests():
-      if isinstance(test, Cuj) and test.tracing_preset:
+      if test.tracing_preset:
         key = json.dumps([
             test.tracing_preset.value, test.metrics, test.extra_probes,
             test.chrome_triggers
@@ -97,39 +93,8 @@ class ProbeConfigTestCase(unittest.TestCase):
           generated = write_probe_config(
               test, platform,
               self.tmp_path / f"probe-config-{index}-{platform.value}.json")
+          assert generated
           self.assertTrue(_probe_summary(generated))
-
-  def test_matches_base_probe_config_template(self) -> None:
-    # The benchmark probe configs get the common probes from
-    # base-probe-config.hjson: it must create the same probes.
-    metric = COMMON_METRICS_DIR / "scroll_distance.textproto"
-    trigger = {
-        "name": "laggy_key_press",
-        "histogram_name": "EventLatency.KeyPressed.TotalLatency",
-        "min_value": 300000,
-    }
-    template = self.tmp_path / "template.hjson"
-    template.write_text(
-        json.dumps({
-            "template": str(BASE_PROBE_CONFIG),
-            "args": {
-                "METRIC_DEFINITIONS": [str(metric)],
-                "TRACE_CONFIG": str(TracingPreset.RING_BUFFER.trace_config),
-                "CHROME_TRIGGERS": [trigger],
-                "ADDITIONAL_PROBES": [{
-                    "name": "dump_heap"
-                }],
-            },
-        }),
-        encoding="utf-8")
-    test = _cuj(
-        tracing_preset=TracingPreset.RING_BUFFER,
-        metrics=(metric,),
-        extra_probes=(ProbeConfig.parse("dump_heap"),),
-        chrome_triggers=(ChromeTriggerConfig.parse(trigger),))
-    generated = write_probe_config(test, TargetPlatform.ANDROID,
-                                   self.tmp_path / "generated.json")
-    self.assertEqual(_probe_summary(generated), _probe_summary(template))
 
   def _probes(self,
               platform: TargetPlatform,
@@ -208,7 +173,11 @@ class ProbeConfigTestCase(unittest.TestCase):
     files = {
         path.name for path in TRACE_CONFIG_DIR.glob(f"*{TRACE_CONFIG_SUFFIX}")
     }
-    presets = {preset.trace_config.name for preset in TracingPreset}
+    presets = {
+        preset.trace_config.name
+        for preset in TracingPreset
+        if preset.has_trace_config
+    }
     self.assertEqual(presets, files)
 
 
@@ -286,6 +255,10 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
     self.assertEqual(test.probe_config,
                      (self.test_path / "probe-config.hjson").resolve())
 
+  def test_no_tracing(self) -> None:
+    test = self._load("tracing_preset: NO_TRACING")
+    self.assertEqual(test.tracing_preset, TracingPreset.NO_TRACING)
+
   def test_errors(self) -> None:
     cases = {
         "Unknown TracingPreset: 'FAST'":
@@ -295,6 +268,10 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
         "probe_config can't be combined with \\['tracing_preset'\\]":
             ('probe_config: "./probe-config.hjson"\n'
              "tracing_preset: DETAILED"),
+        "NO_TRACING can't be combined with \\['metrics', 'extra_probes'\\]":
+            ("tracing_preset: NO_TRACING\n"
+             'metrics: [ "./metric.textproto" ]\n'
+             "extra_probes: []"),
         "metrics: Expected sequence": ("tracing_preset: DETAILED\n"
                                        "metrics: 5"),
         "Invalid Probe name: 'no_such_probe'":
