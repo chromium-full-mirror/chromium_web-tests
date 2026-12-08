@@ -85,7 +85,7 @@ def test_run_tests_writes_grouped_per_test_verdicts_and_retries(
     return current if tz is not None else current.replace(tzinfo=None)
 
   def fake_execute_crossbench(**kwargs):
-    cb_name = kwargs["cb_benchmark_name"]
+    cb_name = kwargs["crossbench_args"][0]
     results_path: Path = kwargs["results_path"]
     results_path.mkdir(parents=True, exist_ok=True)
     attempt = attempt_counts.get(cb_name, 0) + 1

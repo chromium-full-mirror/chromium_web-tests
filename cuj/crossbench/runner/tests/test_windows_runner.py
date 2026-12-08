@@ -14,9 +14,48 @@ from typing import Any
 from unittest import mock
 
 from runner import runner as runner_module
+from runner.config import Cuj, RunConfig, TargetPlatform
+from runner.config import TestInvocationConfig as InvocationConfig
 from runner.logging import LogCapture
 
 SYMLINK_WARNING = "Symlinks are not supported on Windows"
+
+
+def _crossbench_args(platform: TargetPlatform,
+                     results_path: Path,
+                     log_buffer: LogCapture,
+                     crossbench_args: str = "",
+                     no_symlinks: bool = False) -> list[str]:
+  config = InvocationConfig(
+      Cuj(name="sample",
+          variant="",
+          path=results_path.parent,
+          probe_config=None,
+          browser_flags=results_path.parent / "browser-flags.hjson",
+          extensions=None,
+          crossbench_args=crossbench_args))
+  run_config = RunConfig(
+      platform=platform,
+      device=None,
+      adb_bin=None,
+      browser=None,
+      secrets=None,
+      wpr=None,
+      upload=False,
+      results_root=results_path.parent,
+      tag=None,
+      debug=False,
+      dry_run=True,
+      no_symlinks=no_symlinks,
+      list_tests=False,
+      tests=[config])
+  return runner_module.build_crossbench_args(
+      config,
+      run_config,
+      probe_config_file=None,
+      browser_config_file=results_path.parent / "browser-config.json",
+      results_path=results_path,
+      log_buffer=log_buffer)
 
 
 class ExecuteCrossbenchSymlinksTestCase(unittest.TestCase):
@@ -46,16 +85,13 @@ class ExecuteCrossbenchSymlinksTestCase(unittest.TestCase):
     with mock.patch.object(runner_module, "os", fake_os), \
         mock.patch.object(runner_module.subprocess, "Popen",
                           side_effect=self._fake_popen):
-      runner_module.execute_crossbench(
-          cb_benchmark_name="loading",
-          probe_config_file=None,
-          browser_config="{}",
-          additional_crossbench_args="",
-          debug=False,
-          dry_run=True,
-          no_symlinks=no_symlinks,
-          results_path=self.results_path,
-          log_buffer=self.log_buffer)
+      crossbench_args = _crossbench_args(
+          TargetPlatform.LOCAL,
+          self.results_path,
+          self.log_buffer,
+          no_symlinks=no_symlinks)
+      runner_module.execute_crossbench(crossbench_args, self.results_path,
+                                       self.log_buffer)
 
   def test_windows_forces_no_symlinks_with_warning(self) -> None:
     self._execute(host_os_name="nt", no_symlinks=False)

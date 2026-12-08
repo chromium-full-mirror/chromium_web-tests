@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import codecs
+import contextlib
 import io
 import json
 import os
@@ -14,7 +15,7 @@ import sys
 import tempfile
 import time
 import urllib
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from datetime import datetime as dt
 from datetime import timezone
 from pathlib import Path
@@ -30,6 +31,8 @@ from crossbench.helper.cwd import change_cwd
 from runner.config import (
     RunConfig,
     TargetPlatform,
+    Test,
+    TestInvocationConfig,
     TestInvocationState,
     TestStatus,
 )
@@ -69,212 +72,206 @@ class CrlfNormalizer:
     return ""
 
 
-def execute_crossbench(
-    cb_benchmark_name: str,
+def build_crossbench_args(
+    config: TestInvocationConfig,
+    run_config: RunConfig,
     probe_config_file: Path | None,
-    browser_config: str,
-    additional_crossbench_args: str,
-    debug: bool,
-    dry_run: bool,
-    no_symlinks: bool,
+    browser_config_file: Path,
     results_path: Path,
     log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
-    platform: TargetPlatform | None = None,
-    playback: str | None = None,
-    page_config_file: Path | None = None,
-    inline_page_config: Mapping[str, Any] | None = None,
-    record_video: bool = False,
-    bypass_oobe: bool = True,
-    clear_browser_cache: bool = True,
-    secrets_file: Path | None = None,
-    setup_delay: str | None = None,
-    startup_delay: str | None = None,
-    stories: str | None = None,
-    wpr_path: str | None = None,
-    virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
-) -> None:
-  # Close the browser config file before handing it to crossbench and delete
-  # it explicitly afterwards: on Windows a delete-on-close NamedTemporaryFile
-  # cannot be opened by another process.
-  with tempfile.NamedTemporaryFile(
-      suffix=".json", delete=False) as browser_config_file:
-    browser_config_file.write(browser_config.encode("utf-8"))
+) -> list[str]:
+  """Returns the crossbench arguments of a run of a test."""
+  test = config.test
+  platform = run_config.platform
+  extra_cb_args = shlex.split(test.crossbench_args)
+  return [
+      test.crossbench_command,
+      "--out-dir",
+      str(results_path),
+      *_config_args(test.page_config, config.page_config, probe_config_file),
+      *_platform_probe_args(platform, config.record_video),
+      "--browser-config",
+      str(browser_config_file),
+      "--viewport=maximized",
+      *_action_runner_args(test.virtual_devices),
+      *_browser_state_args(platform, config.clear_browser_cache,
+                           config.bypass_oobe),
+      *_run_option_args(run_config.secrets, config.playback, config.setup_delay,
+                        config.startup_delay, config.stories, run_config.debug,
+                        run_config.dry_run),
+      *_host_args(platform, run_config.no_symlinks, log_buffer),
+      "--throw",
+      *_test_args(platform, extra_cb_args, run_config.wpr),
+  ]
 
-  try:
-    crossbench_args: list[str] = []
 
-    crossbench_args.append(cb_benchmark_name)
+def _config_args(page_config_file: Path | None,
+                 inline_page_config: Mapping[str, Any] | None,
+                 probe_config_file: Path | None) -> list[str]:
+  args: list[str] = []
+  if inline_page_config:
+    args += ["--page-config", json.dumps(dict(inline_page_config))]
+  elif page_config_file:
+    args += ["--page-config", str(page_config_file)]
+  if probe_config_file:
+    args += ["--probe-config", str(probe_config_file)]
+  return args
 
-    crossbench_args.append("--out-dir")
-    crossbench_args.append(str(results_path))
 
-    if inline_page_config:
-      crossbench_args.append("--page-config")
-      crossbench_args.append(json.dumps(dict(inline_page_config)))
-    elif page_config_file:
-      crossbench_args.append("--page-config")
-      crossbench_args.append(str(page_config_file))
-
-    if probe_config_file:
-      crossbench_args.append("--probe-config")
-      crossbench_args.append(str(probe_config_file))
-
+def _platform_probe_args(platform: TargetPlatform | None,
+                         record_video: bool) -> list[str]:
+  args: list[str] = []
+  if platform == TargetPlatform.ANDROID:
+    args += ["--probe", "logcat", "--env", "{audio_muted:true}"]
+  if record_video:
+    video_opts = ("generate_timestrip:false,merge_runs:false,"
+                  "max_height:480,bit_rate:1000000,time_limit:0")
     if platform == TargetPlatform.ANDROID:
-      crossbench_args.append("--probe")
-      crossbench_args.append("logcat")
-      crossbench_args.append("--env")
-      crossbench_args.append("{audio_muted:true}")
+      video_opts += ",codec_name:'c2.android.avc.encoder'"
+    args += ["--probe", f"video:{{{video_opts}}}"]
+  return args
 
-    if record_video:
-      video_opts = ("generate_timestrip:false,merge_runs:false,"
-                    "max_height:480,bit_rate:1000000,time_limit:0")
-      if platform == TargetPlatform.ANDROID:
-        video_opts += ",codec_name:'c2.android.avc.encoder'"
-      crossbench_args.append("--probe")
-      crossbench_args.append(f"video:{{{video_opts}}}")
 
-    crossbench_args.append("--browser-config")
-    crossbench_args.append(str(browser_config_file.name))
+def _action_runner_args(
+    virtual_devices: tuple[VirtualDeviceConfig, ...]) -> list[str]:
+  if not virtual_devices:
+    return []
+  return [
+      "--action-runner-config",
+      json.dumps(ActionRunnerConfig(virtual_devices=virtual_devices).to_json()),
+  ]
 
-    crossbench_args.append("--viewport=maximized")
 
-    extra_cb_args = shlex.split(additional_crossbench_args)
+def _browser_state_args(platform: TargetPlatform | None,
+                        clear_browser_cache: bool,
+                        bypass_oobe: bool) -> list[str]:
+  args: list[str] = []
+  if not clear_browser_cache:
+    args.append("--keep-browser-cache")
+  if platform == TargetPlatform.ANDROID and not bypass_oobe:
+    args += ["--no-start-browser", "--no-splash"]
+  return args
 
-    if virtual_devices:
-      crossbench_args.append("--action-runner-config")
-      crossbench_args.append(
-          json.dumps(
-              ActionRunnerConfig(virtual_devices=virtual_devices).to_json()))
 
-    if not clear_browser_cache and not any(
-        arg.startswith((
-            "--keep-browser-cache",
-            "--no-clear-browser-cache",
-            "--clear-browser-cache",
-        )) for arg in extra_cb_args):
-      crossbench_args.append("--keep-browser-cache")
+def _run_option_args(secrets_file: Path | None, playback: str | None,
+                     setup_delay: str | None, startup_delay: str | None,
+                     stories: str | None, debug: bool,
+                     dry_run: bool) -> list[str]:
+  args: list[str] = []
+  for flag, value in (
+      ("--secrets", secrets_file),
+      ("--playback", playback),
+      ("--setup-delay", setup_delay),
+      ("--startup-delay", startup_delay),
+      ("--stories", stories),
+  ):
+    if value:
+      args += [flag, str(value)]
+  if debug:
+    args.append("--debug")
+  if dry_run:
+    args += ["--dry-run", "--env-validation", "skip"]
+  else:
+    args += ["--env-validation", "warn"]
+  return args
 
-    if platform == TargetPlatform.ANDROID and not bypass_oobe:
-      if not any(
-          arg.startswith(("--start-browser", "--no-start-browser"))
-          for arg in extra_cb_args):
-        crossbench_args.append("--no-start-browser")
-        if not any(
-            arg.startswith(("--no-splash", "--nosplash", "--splash"))
-            for arg in extra_cb_args):
-          crossbench_args.append("--no-splash")
 
-    if secrets_file:
-      crossbench_args.append("--secrets")
-      crossbench_args.append(str(secrets_file))
+def _host_args(
+    platform: TargetPlatform | None, no_symlinks: bool,
+    log_buffer: LogCapture | DirectLogCapture | NullLogCapture) -> list[str]:
+  args: list[str] = []
+  if platform in (None, TargetPlatform.LOCAL):
+    # DownloadsProbe only supports Android and ChromeOS.
+    args.append("--no-probe=downloads")
+  if os.name == "nt" and not no_symlinks:
+    log_buffer.write("WARNING: Symlinks are not supported on Windows, "
+                     "passing --no-symlinks to crossbench.\n")
+    no_symlinks = True
+  if no_symlinks:
+    args.append("--no-symlinks")
+  return args
 
-    if playback:
-      crossbench_args.append("--playback")
-      crossbench_args.append(playback)
 
-    if setup_delay:
-      crossbench_args.append("--setup-delay")
-      crossbench_args.append(str(setup_delay))
-
-    if startup_delay:
-      crossbench_args.append("--startup-delay")
-      crossbench_args.append(str(startup_delay))
-
-    if stories:
-      crossbench_args.append("--stories")
-      crossbench_args.append(str(stories))
-
-    if debug:
-      crossbench_args.append("--debug")
-
-    if dry_run:
-      crossbench_args.append("--dry-run")
-      crossbench_args.append("--env-validation")
-      crossbench_args.append("skip")
-    else:
-      crossbench_args.append("--env-validation")
-      crossbench_args.append("warn")
-
-    if platform in (None, TargetPlatform.LOCAL):
-      # DownloadsProbe only supports Android and ChromeOS.
-      crossbench_args.append("--no-probe=downloads")
-
-    if os.name == "nt" and not no_symlinks:
-      log_buffer.write("WARNING: Symlinks are not supported on Windows, "
-                       "passing --no-symlinks to crossbench.\n")
-      no_symlinks = True
-    if no_symlinks:
-      crossbench_args.append("--no-symlinks")
-
-    crossbench_args.append("--throw")
-
-    skip_next = False
-    for arg in extra_cb_args:
-      if skip_next:
-        skip_next = False
+def _test_args(platform: TargetPlatform | None, extra_cb_args: list[str],
+               wpr_path: str | None) -> list[str]:
+  """Returns the test's own crossbench args, without the ones the platform
+  doesn't support, and --wpr."""
+  args: list[str] = []
+  skip_next = False
+  for arg in extra_cb_args:
+    if skip_next:
+      skip_next = False
+      continue
+    # Thermal cooldown thresholds are only supported on Android.
+    if platform != TargetPlatform.ANDROID:
+      if arg == "--cool-down-threshold":
+        skip_next = True
         continue
-      # Thermal cooldown thresholds are only supported on Android.
-      if platform != TargetPlatform.ANDROID:
-        if arg == "--cool-down-threshold":
-          skip_next = True
-          continue
-        if arg.startswith("--cool-down-threshold="):
-          continue
-      crossbench_args.append(arg)
+      if arg.startswith("--cool-down-threshold="):
+        continue
+    args.append(arg)
+  # The command-line value of wpr takes precedence over any --wpr from cb-args
+  if wpr_path:
+    args += ["--wpr", wpr_path]
+  return args
 
-    # The command-line value of wpr takes precedence over any --wpr from cb-args
-    if wpr_path:
-      crossbench_args.append("--wpr")
-      crossbench_args.append(wpr_path)
 
-    log_buffer.write(f"Running crossbench with args: {crossbench_args}\n")
+def crossbench_command(crossbench_args: list[str]) -> list[str]:
+  cb_script = WEB_TESTS_ROOT / "third_party" / "crossbench" / "cb.py"
+  return [sys.executable, str(cb_script)] + crossbench_args
 
-    cb_script = WEB_TESTS_ROOT / "third_party" / "crossbench" / "cb.py"
-    cmd = [sys.executable, str(cb_script)] + crossbench_args
 
-    env = dict(os.environ)
-    env["PYTHONUNBUFFERED"] = "1"
-    # Windows pipes default to the ANSI code page (e.g. cp1252), which cannot
-    # encode crossbench's banner and fails the run.
-    env["PYTHONIOENCODING"] = "utf-8"
-    if (isinstance(log_buffer, LogCapture) or
-        sys.stdout.isatty()) and not env.get("NO_COLOR"):
-      env.setdefault("FORCE_COLOR", "1")
+def execute_crossbench(
+    crossbench_args: list[str],
+    results_path: Path,
+    log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
+) -> None:
+  """Runs crossbench and saves its output in results_path."""
+  log_buffer.write(f"Running crossbench with args: {crossbench_args}\n")
 
-    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
-    newlines = CrlfNormalizer(enabled=os.name == "nt")
-    log_file_tmp = results_path.with_name(results_path.name +
-                                          "_raw_crossbench_logs.txt")
-    with (
-        log_file_tmp.open("w", encoding="utf-8", newline="") as raw_log_file,
-        subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            env=env,
-        ) as process,
-    ):
-      if isinstance(process.stdout, io.BufferedReader):
-        while data := process.stdout.read1(4096):
-          chunk = newlines.feed(decoder.decode(data, final=False))
-          if chunk:
-            log_buffer.write(chunk)
-            raw_log_file.write(chunk)
-        tail = newlines.feed(decoder.decode(b"", final=True)) + newlines.flush()
-        if tail:
-          log_buffer.write(tail)
-          raw_log_file.write(tail)
-      returncode = process.wait()
+  cmd = crossbench_command(crossbench_args)
 
-    # Close raw_log_file before moving it: on Windows, an open file handle
-    # prevents renaming/replacing the file (WinError 32).
-    results_path.mkdir(parents=True, exist_ok=True)
-    log_file_tmp.replace(results_path / "raw_crossbench_logs.txt")
+  env = dict(os.environ)
+  env["PYTHONUNBUFFERED"] = "1"
+  # Windows pipes default to the ANSI code page (e.g. cp1252), which cannot
+  # encode crossbench's banner and fails the run.
+  env["PYTHONIOENCODING"] = "utf-8"
+  if (isinstance(log_buffer, LogCapture) or
+      sys.stdout.isatty()) and not env.get("NO_COLOR"):
+    env.setdefault("FORCE_COLOR", "1")
 
-    if returncode != 0:
-      raise RuntimeError(f"Crossbench failed with exit code {returncode}")
-  finally:
-    Path(browser_config_file.name).unlink(missing_ok=True)
+  decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+  newlines = CrlfNormalizer(enabled=os.name == "nt")
+  log_file_tmp = results_path.with_name(results_path.name +
+                                        "_raw_crossbench_logs.txt")
+  with (
+      log_file_tmp.open("w", encoding="utf-8", newline="") as raw_log_file,
+      subprocess.Popen(
+          cmd,
+          stdout=subprocess.PIPE,
+          stderr=subprocess.STDOUT,
+          env=env,
+      ) as process,
+  ):
+    if isinstance(process.stdout, io.BufferedReader):
+      while data := process.stdout.read1(4096):
+        chunk = newlines.feed(decoder.decode(data, final=False))
+        if chunk:
+          log_buffer.write(chunk)
+          raw_log_file.write(chunk)
+      tail = newlines.feed(decoder.decode(b"", final=True)) + newlines.flush()
+      if tail:
+        log_buffer.write(tail)
+        raw_log_file.write(tail)
+    returncode = process.wait()
+
+  # Close raw_log_file before moving it: on Windows, an open file handle
+  # prevents renaming/replacing the file (WinError 32).
+  results_path.mkdir(parents=True, exist_ok=True)
+  log_file_tmp.replace(results_path / "raw_crossbench_logs.txt")
+
+  if returncode != 0:
+    raise RuntimeError(f"Crossbench failed with exit code {returncode}")
 
 
 def get_android_browser_config(
@@ -443,6 +440,42 @@ def _read_failure_log_tail(fail_dir: Path | None) -> str | None:
   return text[-_MAX_ERROR_LOG_CHARS:] if text else None
 
 
+def probe_config_file_for(test: Test, platform: TargetPlatform,
+                          path: Path) -> Path | None:
+  """Returns the probe config file crossbench gets for test, which is written
+  to path if the runner builds it."""
+  if test.tracing_preset:
+    return write_probe_config(test, platform, path)
+  return test.probe_config
+
+
+def build_browser_config(config: TestInvocationConfig,
+                         run_config: RunConfig) -> str:
+  """Returns the crossbench browser config JSON of a test."""
+  test = config.test
+  with change_cwd(test.path):
+    return get_browser_config(
+        run_config,
+        test.browser_flags,
+        load_extensions(test.extensions),
+        bypass_oobe=config.bypass_oobe,
+        clear_browser_cache=config.clear_browser_cache,
+    )
+
+
+@contextlib.contextmanager
+def _temporary_file(content: str) -> Iterator[Path]:
+  # Close the file before handing it to crossbench and delete it explicitly
+  # afterwards: on Windows a delete-on-close NamedTemporaryFile cannot be
+  # opened by another process.
+  with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as file:
+    file.write(content.encode("utf-8"))
+  try:
+    yield Path(file.name)
+  finally:
+    Path(file.name).unlink(missing_ok=True)
+
+
 def run_test(
     inv_state: TestInvocationState,
     run_config: RunConfig,
@@ -469,15 +502,8 @@ def run_test(
   fail_path = test_results_root / "fail"
   fail_path.mkdir(parents=True, exist_ok=True)
 
+  browser_config = build_browser_config(inv_state.config, run_config)
   with change_cwd(inv_state.config.test.path):
-    extensions = load_extensions(inv_state.config.test.extensions)
-    browser_config = get_browser_config(
-        run_config,
-        inv_state.config.test.browser_flags,
-        extensions,
-        bypass_oobe=inv_state.config.bypass_oobe,
-        clear_browser_cache=inv_state.config.clear_browser_cache,
-    )
 
     while True:
       # Include microseconds so that quick retries within the same second
@@ -488,38 +514,24 @@ def run_test(
       full_name = inv_state.config.test.full_name
       log_buffer.write(f"Executing crossbench for Test: {full_name}\n")
 
-      probe_config_file = inv_state.config.test.probe_config
-      if inv_state.config.test.tracing_preset:
-        # Kept next to the results as a record of the probes used.
-        probe_config_file = write_probe_config(
-            inv_state.config.test, run_config.platform,
-            test_results_root / f"{timestamp}_probe-config.json")
+      # Kept next to the results as a record of the probes used.
+      probe_config_file = probe_config_file_for(
+          inv_state.config.test, run_config.platform,
+          test_results_root / f"{timestamp}_probe-config.json")
 
       try:
-        execute_crossbench(
-            cb_benchmark_name=inv_state.config.test.crossbench_command,
-            probe_config_file=probe_config_file,
-            browser_config=browser_config,
-            additional_crossbench_args=inv_state.config.test.crossbench_args,
-            debug=run_config.debug,
-            dry_run=run_config.dry_run,
-            no_symlinks=run_config.no_symlinks,
-            results_path=current_results_path,
-            platform=run_config.platform,
-            playback=inv_state.config.playback,
-            page_config_file=inv_state.config.test.page_config,
-            inline_page_config=inv_state.config.page_config,
-            record_video=inv_state.config.record_video,
-            bypass_oobe=inv_state.config.bypass_oobe,
-            clear_browser_cache=inv_state.config.clear_browser_cache,
-            setup_delay=inv_state.config.setup_delay,
-            startup_delay=inv_state.config.startup_delay,
-            stories=inv_state.config.stories,
-            secrets_file=run_config.secrets,
-            wpr_path=run_config.wpr,
-            virtual_devices=inv_state.config.test.virtual_devices,
-            log_buffer=log_buffer,
-        )
+        with _temporary_file(browser_config) as browser_config_file:
+          crossbench_args = build_crossbench_args(
+              inv_state.config,
+              run_config,
+              probe_config_file=probe_config_file,
+              browser_config_file=browser_config_file,
+              results_path=current_results_path,
+              log_buffer=log_buffer)
+          execute_crossbench(
+              crossbench_args=crossbench_args,
+              results_path=current_results_path,
+              log_buffer=log_buffer)
         if current_results_path.is_dir():
           success_results_dest = success_path / timestamp
           current_results_path.replace(success_results_dest)

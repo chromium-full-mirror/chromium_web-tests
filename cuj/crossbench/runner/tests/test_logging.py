@@ -95,17 +95,7 @@ def test_execute_crossbench_sets_force_color_and_handles_utf8(
   ):
     os.environ.pop("NO_COLOR", None)
     os.environ.pop("FORCE_COLOR", None)
-    execute_crossbench(
-        cb_benchmark_name="loading",
-        probe_config_file=None,
-        browser_config="{}",
-        additional_crossbench_args="",
-        debug=False,
-        dry_run=False,
-        no_symlinks=True,
-        results_path=results_dir,
-        log_buffer=capture,
-    )
+    execute_crossbench(["loading"], results_dir, capture)
 
   expected_banner = "▞▀▖" * 1500
   assert "\ufffd" not in capture.get_text()
@@ -138,17 +128,7 @@ def test_execute_crossbench_non_tty_omits_force_color(tmp_path: Path) -> None:
       mock.patch.dict(os.environ, {}, clear=False),
   ):
     os.environ.pop("FORCE_COLOR", None)
-    execute_crossbench(
-        cb_benchmark_name="loading",
-        probe_config_file=None,
-        browser_config="{}",
-        additional_crossbench_args="",
-        debug=False,
-        dry_run=False,
-        no_symlinks=True,
-        results_path=results_dir,
-        log_buffer=DirectLogCapture(),
-    )
+    execute_crossbench(["loading"], results_dir, DirectLogCapture())
 
   saved_log = (results_dir / "raw_crossbench_logs.txt").read_bytes().decode(
       "utf-8")
@@ -170,17 +150,7 @@ def test_execute_crossbench_writes_raw_log_on_failure(tmp_path: Path) -> None:
 
   with mock.patch("runner.runner.WEB_TESTS_ROOT", tmp_path):
     with pytest.raises(RuntimeError, match="exit code 2"):
-      execute_crossbench(
-          cb_benchmark_name="loading",
-          probe_config_file=None,
-          browser_config="{}",
-          additional_crossbench_args="",
-          debug=False,
-          dry_run=False,
-          no_symlinks=True,
-          results_path=results_dir,
-          log_buffer=capture,
-      )
+      execute_crossbench(["loading"], results_dir, capture)
 
   saved_log = (results_dir / "raw_crossbench_logs.txt").read_bytes().decode(
       "utf-8")
