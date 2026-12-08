@@ -180,6 +180,9 @@ def execute_crossbench(
       crossbench_args.append("--dry-run")
       crossbench_args.append("--env-validation")
       crossbench_args.append("skip")
+    else:
+      crossbench_args.append("--env-validation")
+      crossbench_args.append("warn")
 
     if platform in (None, TargetPlatform.LOCAL):
       # DownloadsProbe only supports Android and ChromeOS.

@@ -34,7 +34,11 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     process.__enter__.return_value = process
     return process
 
-  def _execute(self, platform: TargetPlatform | None) -> None:
+  def _execute(
+      self,
+      platform: TargetPlatform | None,
+      dry_run: bool = True,
+  ) -> None:
     with mock.patch.object(
         runner_module.subprocess, "Popen", side_effect=self._fake_popen):
       runner_module.execute_crossbench(
@@ -43,7 +47,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
           browser_config="{}",
           additional_crossbench_args="",
           debug=False,
-          dry_run=True,
+          dry_run=dry_run,
           no_symlinks=False,
           results_path=self.results_path,
           log_buffer=self.log_buffer,
@@ -64,6 +68,16 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       with self.subTest(platform=platform):
         self._execute(platform=platform)
         self.assertNotIn("--env", self.cmd)
+
+  def test_env_validation_defaults_to_warn(self) -> None:
+    self._execute(platform=TargetPlatform.ANDROID, dry_run=False)
+    idx = self.cmd.index("--env-validation")
+    self.assertEqual(self.cmd[idx + 1], "warn")
+
+  def test_dry_run_sets_env_validation_skip(self) -> None:
+    self._execute(platform=TargetPlatform.ANDROID, dry_run=True)
+    idx = self.cmd.index("--env-validation")
+    self.assertEqual(self.cmd[idx + 1], "skip")
 
 
 if __name__ == "__main__":
