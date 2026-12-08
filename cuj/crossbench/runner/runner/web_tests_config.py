@@ -99,18 +99,17 @@ import dataclasses
 import re
 import shlex
 from pathlib import Path
-from typing import Self, TypeVar
+from typing import Self, TypeVar, override
 
 from crossbench import exception
 from crossbench.action_runner.config import (
-    ActionRunnerConfig,
-    VirtualDeviceConfig,
+  ActionRunnerConfig,
+  VirtualDeviceConfig,
 )
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.config import ConfigObject, ConfigParser, UnusedPropertiesMode
 from crossbench.parse import ObjectParser, PathParser
 from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
-from typing_extensions import override
 
 from runner.config import Benchmark, Cuj, Test, TracingPreset
 from runner.paths import WEB_TESTS_ROOT

@@ -11,8 +11,7 @@ from runner.paths import THIRD_PARTY_CROSSBENCH
 # Try to import some simple crossbench package here to
 # check that crossbench is setup properly.
 try:
-  # pylint: disable=unused-import
-  from crossbench.types import Json
+  from crossbench.types import Json  # noqa: F401
 except ImportError:
   # Manually add crossbench to the path.
   # This is necessary when running under vpython within web-tests

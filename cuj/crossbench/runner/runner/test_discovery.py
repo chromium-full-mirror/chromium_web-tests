@@ -4,11 +4,15 @@
 
 from __future__ import annotations
 
-from typing import Iterable
+from typing import TYPE_CHECKING
 
-from runner.config import Test
 from runner.paths import WEB_TESTS_INDEX
 from runner.web_tests_config import load_index
+
+if TYPE_CHECKING:
+  from collections.abc import Iterable
+
+  from runner.config import Test
 
 
 def enumerate_all_tests() -> list[Test]:

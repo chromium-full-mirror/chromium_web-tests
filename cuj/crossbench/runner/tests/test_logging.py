@@ -7,12 +7,15 @@ from __future__ import annotations
 import io
 import os
 import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest import mock
 
 import pytest
 from runner.logging import DirectLogCapture, LogCapture
 from runner.runner import execute_crossbench
+
+if TYPE_CHECKING:
+  from pathlib import Path
 
 
 def test_log_capture_collapses_carriage_returns_and_keeps_colors() -> None:

@@ -435,9 +435,9 @@ class IndexTestCase(unittest.TestCase):
         "unused properties: 'test'":
             "{ test: {} }",
         "test 'a'(?s:.*)config file not found: ./missing.hjson":
-            "{ cujs: { a: \"./missing.hjson\" } }",
+            '{ cujs: { a: "./missing.hjson" } }',
         "invalid test name 'a b'":
-            "{ cujs: { \"a b\": \"./cujs/sample/web-tests-config.hjson\" } }",
+            '{ cujs: { "a b": "./cujs/sample/web-tests-config.hjson" } }',
         "test 'a': expected a config file path or a map":
             "{ cujs: { a: [] } }",
         "test 'a'(?s:.*)required config option 'variants'":

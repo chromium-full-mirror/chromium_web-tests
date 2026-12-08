@@ -22,3 +22,45 @@ ignore-missing-imports = [
     "presubmit_support",
     "presubmit_thread_pool",
 ]
+
+[tool.ruff]
+extend = "third_party/crossbench/pyproject.toml"
+extend-exclude = [
+    "buildtools/*",
+    "cuj/crossbench/runner/results/*",
+    "third_party/*",
+]
+
+[tool.ruff.lint]
+extend-ignore = [
+    "INP",    # web-tests tools/ cannot have __init__.py (collides with crossbench)
+    "PTH",    # Allow os.path where used in web-tests
+    "S607",   # Partial executable paths (git, gclient, etc.)
+    "TID251", # Allow pathlib, __future__.annotations, and typing.Any
+]
+
+[tool.ruff.lint.extend-per-file-ignores]
+"PRESUBMIT.py" = [
+    "ANN401",  # depot_tools input_api and output_api are untyped
+    "N",       # Presubmit functions in depot_tools are CamelCase
+    "PLC0415", # Inline imports inside CheckChange for tools path
+]
+"tools/presubmit/*" = [
+    "ANN401",  # depot_tools input_api and output_api are untyped
+    "N",       # Presubmit functions in depot_tools are CamelCase
+]
+"cuj/crossbench/runner/run.py" = [
+    "E402",   # Executable script modifies sys.path before importing runner
+]
+"tools/update_trace_config_histograms.py" = [
+    "E402",   # Executable script modifies sys.path before importing protoc
+]
+"cuj/crossbench/runner/tests/*" = [
+    "ANN", "PGH003", "S", "B018", "BLE", "SLF001", "ARG",
+]
+"tools/*_test.py" = [
+    "ANN", "PGH003", "S", "B018", "BLE", "SLF001", "ARG",
+]
+"tools/presubmit/*_test.py" = [
+    "ANN", "PGH003", "S", "B018", "BLE", "SLF001", "ARG",
+]

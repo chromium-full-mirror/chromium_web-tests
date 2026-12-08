@@ -28,11 +28,14 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Sequence
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+  from collections.abc import Sequence
 
 DEFAULT_CACHE_DIR = Path.home() / ".cache" / "web-tests"
-DEFAULT_RESULTS_DIR = Path("/tmp/web-tests/results")
-DEFAULT_WORK_DIR = Path("/tmp/web-tests/work")
+DEFAULT_RESULTS_DIR = Path("/tmp/web-tests/results")  # noqa: S108
+DEFAULT_WORK_DIR = Path("/tmp/web-tests/work")  # noqa: S108
 DEFAULT_EXTRACT_FILES = (
     "web_tests_results.json",
     "metrics.json",
@@ -69,8 +72,7 @@ def validate_git_ref(git_ref: str) -> str:
       not SAFE_GIT_REF_RE.match(ref)
       or ".." in ref
       or "//" in ref
-      or ref.endswith("/")
-      or ref.endswith(".lock")
+      or ref.endswith(("/", ".lock"))
   ):
     raise ValueError(f"Invalid git_ref: {git_ref!r}")
   if ref.startswith("origin/"):

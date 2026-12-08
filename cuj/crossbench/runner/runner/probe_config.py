@@ -27,20 +27,20 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.probes import all as cb_probes
-from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
 from google.protobuf import json_format, text_format
 from third_party.protoc import trace_config_pb2
 
-# pylint: disable=wrong-import-order
 from runner.config import TargetPlatform, Test, TracingPreset
 from runner.paths import COMMON_METRICS_DIR, SQL_PACKAGES
 
-# pylint: enable=wrong-import-order
+if TYPE_CHECKING:
+  from pathlib import Path
+
+  from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
 
 # The metrics every test gets, in cuj/crossbench/common-metrics/.
 COMMON_METRICS: Final[tuple[Path, ...]] = tuple(

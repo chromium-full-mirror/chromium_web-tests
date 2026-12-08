@@ -6,13 +6,16 @@ from __future__ import annotations
 
 import itertools
 import json
+from datetime import UTC, timedelta
 from datetime import datetime as dt
-from datetime import timedelta, timezone
-from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest import mock
 
 from runner import config as runner_config
 from runner.cli import run_tests
+
+if TYPE_CHECKING:
+  from pathlib import Path
 
 
 def _make_benchmark(
@@ -77,7 +80,7 @@ def test_run_tests_writes_grouped_per_test_verdicts_and_retries(
 
   attempt_counts: dict[str, int] = {}
   tick = itertools.count()
-  base_dt = dt(2026, 11, 25, 1, 0, 0, tzinfo=timezone.utc)
+  base_dt = dt(2026, 11, 25, 1, 0, 0, tzinfo=UTC)
 
   def fake_now(tz=None):
     current = base_dt + timedelta(seconds=next(tick))

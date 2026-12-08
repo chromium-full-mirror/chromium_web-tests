@@ -10,14 +10,25 @@ import importlib.util
 import platform
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, Final
 
-USE_PYTHON3 = True
+if TYPE_CHECKING:
+  from collections.abc import Sequence
 
-SOURCE_SKIP_RE = [r"^buildtools/.*", r"^third_party/.*"]
+  from presubmit_support import InputApi, OutputApi
+
+USE_PYTHON3: Final[bool] = True
+
+SOURCE_SKIP_RE: Final[tuple[str, ...]] = (
+    r"^buildtools/.*",
+    r"^third_party/.*",
+)
+
+FORMATTED_EXTENSIONS: Final[frozenset[str]] = frozenset(
+    {".hjson", ".textproto", ".pbtxt"})
 
 
-def GlobalSkipChecks(input_api, file_path: str):
+def GlobalSkipChecks(input_api: InputApi, file_path: str) -> bool:
   if input_api.fnmatch.fnmatch(file_path, "*buildtools/*"):
     return True
   if input_api.fnmatch.fnmatch(file_path, "*third_party/*"):
@@ -25,7 +36,7 @@ def GlobalSkipChecks(input_api, file_path: str):
   return False
 
 
-def GetNodeExecutable(input_api) -> str:
+def GetNodeExecutable(input_api: InputApi) -> str:
   node_base = (
       Path(input_api.change.RepositoryRoot()) / "third_party" / "crossbench" /
       "third_party" / "node")
@@ -34,7 +45,14 @@ def GetNodeExecutable(input_api) -> str:
   return str(node_base / "bin" / "node")
 
 
-FORMATTED_EXTENSIONS = frozenset({".hjson", ".textproto", ".pbtxt"})
+def GetUntrackedFiles(input_api: InputApi) -> list[str]:
+  try:
+    return input_api.subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard"],
+        encoding="utf-8",
+    ).splitlines()
+  except input_api.subprocess.CalledProcessError:
+    return []
 
 
 def _LoadCrossbenchPyreflyParser(repo_root: Path) -> Any:
@@ -49,13 +67,56 @@ def _LoadCrossbenchPyreflyParser(repo_root: Path) -> Any:
   return module.ParsePyreflyOutput
 
 
-def CheckChange(input_api, output_api, on_commit: bool):
+def RunRuff(
+    input_api: InputApi,
+    output_api: OutputApi,
+    repo_root: Path,
+    on_commit: bool,
+) -> list[object]:
+  ruff_cmd = [
+      input_api.python3_executable,
+      "-m",
+      "ruff",
+      "check",
+  ]
+  if not on_commit:
+    ruff_cmd.extend(["--fix", "--exit-non-zero-on-fix"])
+  for untracked_file in GetUntrackedFiles(input_api):
+    if untracked_file.endswith(".py"):
+      ruff_cmd.extend(["--extend-exclude", untracked_file])
+  ruff_cmd.append(str(repo_root))
+
+  proc = subprocess.run(ruff_cmd, check=False, capture_output=True, text=True)
+  if proc.returncode == 0:
+    return []
+  hint = (
+      "Run 'vpython3 -m ruff check --fix .' and amend your commit."
+      if on_commit else
+      "Some files may have been auto-fixed; please update your commit.")
+  return [
+      output_api.PresubmitError(
+          f"Ruff check failed. {hint}\n{proc.stdout}\n{proc.stderr}".strip())
+  ]
+
+
+def CheckChange(
+    input_api: InputApi,
+    output_api: OutputApi,
+    on_commit: bool,
+) -> list[object]:
   repo_root = Path(input_api.PresubmitLocalPath())
 
-  tests = []
-  results = []
+  # ---------------------------------------------------------------------------
+  # Ruff (runs first because upload mode auto-fixes files):
+  # ---------------------------------------------------------------------------
+  if ruff_errors := RunRuff(input_api, output_api, repo_root, on_commit):
+    return ruff_errors
+
+  tests: list[object] = []
+  results: list[object] = []
   modified_py_files: list[str] = ModifiedFiles(
       input_api, filename_pattern="*.py")
+
   # ---------------------------------------------------------------------------
   # Validate the vpython spec:
   # ---------------------------------------------------------------------------
@@ -92,17 +153,6 @@ def CheckChange(input_api, output_api, on_commit: bool):
   results += input_api.canned_checks.CheckSkillFiles(input_api, output_api)
 
   # ---------------------------------------------------------------------------
-  # Pylint:
-  # ---------------------------------------------------------------------------
-  tests += input_api.canned_checks.GetPylint(
-      input_api,
-      output_api,
-      files_to_check=[r"^[^\.]+\.py$"],
-      files_to_skip=SOURCE_SKIP_RE,
-      pylintrc=".pylintrc",
-      version="3.2")
-
-  # ---------------------------------------------------------------------------
   # Pyrefly:
   # ---------------------------------------------------------------------------
   typer_files_to_check: list[str] = TyperFilesToCheck(
@@ -137,9 +187,9 @@ def CheckChange(input_api, output_api, on_commit: bool):
   results += input_api.canned_checks.CheckPatchFormatted(
       input_api, output_api, check_js=True)
   node_bin = GetNodeExecutable(input_api)
-  modified_js_files: list[str] | None = ModifiedFiles(
+  modified_js_files: list[str] = ModifiedFiles(
       input_api, filename_pattern="*.js")
-  for js_file in (modified_js_files or []):
+  for js_file in modified_js_files:
     tests.append(
         input_api.Command(
             name=f"node --check {js_file}",
@@ -183,11 +233,6 @@ def CheckChange(input_api, output_api, on_commit: bool):
           kwargs={},
           python3=True,
       ))
-
-  # ---------------------------------------------------------------------------
-  # Sort Python imports (ruff I):
-  # ---------------------------------------------------------------------------
-  SortImports(input_api, output_api, results, modified_py_files, on_commit)
 
   # ---------------------------------------------------------------------------
   # Format all supported files:
@@ -234,7 +279,7 @@ def CheckChange(input_api, output_api, on_commit: bool):
               "--platform=local",
               "--dry-run",
               "--out-dir",
-              "/tmp",
+              "/tmp",  # noqa: S108
               # TODO(b/531933642): Loadline and Web power are incompatible with
               # --dry-run, as they run with multiple browser sessions.
               # alice has no page-config.hjson and requires --page-config.
@@ -247,15 +292,15 @@ def CheckChange(input_api, output_api, on_commit: bool):
       ))
 
   # ---------------------------------------------------------------------------
-  # Run all test
+  # Run all tests:
   # ---------------------------------------------------------------------------
   results += input_api.RunTests(tests)
   return results
 
 
-def ModifiedFiles(input_api, filename_pattern: str) -> list[str]:
+def ModifiedFiles(input_api: InputApi, filename_pattern: str) -> list[str]:
   files = [file.AbsoluteLocalPath() for file in input_api.AffectedFiles()]
-  files_to_check = []
+  files_to_check: list[str] = []
   for file_path in files:
     if not input_api.fnmatch.fnmatch(file_path, filename_pattern):
       continue
@@ -269,8 +314,11 @@ def ModifiedFiles(input_api, filename_pattern: str) -> list[str]:
   return files_to_check
 
 
-def TyperFilesToCheck(input_api, on_commit: bool,
-                      modified_py_files: list[str] | None) -> list[str]:
+def TyperFilesToCheck(
+    input_api: InputApi,
+    on_commit: bool,
+    modified_py_files: Sequence[str],
+) -> list[str]:
   repo_root = Path(input_api.PresubmitLocalPath())
   typer_files_to_check = {"PRESUBMIT.py"}
   if on_commit:
@@ -282,7 +330,7 @@ def TyperFilesToCheck(input_api, on_commit: bool,
   elif modified_py_files:
     typer_files_to_check.update(modified_py_files)
 
-  result = []
+  result: list[str] = []
   for file in typer_files_to_check:
     if GlobalSkipChecks(input_api, file):
       continue
@@ -290,46 +338,17 @@ def TyperFilesToCheck(input_api, on_commit: bool,
   return result
 
 
-def SortImports(input_api, output_api, results, modified_py_files,
-                on_commit: bool):
-  if not modified_py_files:
-    return
-  repo_root = Path(input_api.change.RepositoryRoot())
-  full_paths = [str(repo_root / py_file) for py_file in modified_py_files]
-  cmd = [
-      input_api.python3_executable,
-      "-m",
-      "ruff",
-      "check",
-      "--select=I",
-      "--line-length=80",
-  ]
-  if not on_commit:
-    cmd.extend(["--fix", "--exit-non-zero-on-fix"])
-  cmd.extend(full_paths)
-
-  proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
-  if proc.returncode != 0:
-    result_cls = (
-        output_api.PresubmitError
-        if on_commit else output_api.PresubmitPromptWarning)
-    hint = (
-        "Run 'vpython3 -m ruff check --select=I --line-length=80 --fix' "
-        "and amend your commit." if on_commit else
-        "Files were auto-fixed; please update your commit.")
-    results.append(
-        result_cls(
-            "Unsorted python imports detected:",
-            long_text=f"{proc.stdout}\n{proc.stderr}\n{hint}".strip(),
-        ))
-
-
-def FormatFiles(input_api, output_api, results, modified_files,
-                on_commit: bool):
+def FormatFiles(
+    input_api: InputApi,
+    output_api: OutputApi,
+    results: list[object],
+    modified_files: Sequence[str],
+    on_commit: bool,
+) -> None:
   repo_root = Path(input_api.change.RepositoryRoot())
   target_files = [
       str(repo_root / file)
-      for file in (modified_files or [])
+      for file in modified_files
       if Path(file).suffix in FORMATTED_EXTENSIONS
   ]
   if not target_files:
@@ -369,9 +388,15 @@ def FormatFiles(input_api, output_api, results, modified_files,
         ))
 
 
-def CheckChangeOnUpload(input_api, output_api):
+def CheckChangeOnUpload(
+    input_api: InputApi,
+    output_api: OutputApi,
+) -> list[object]:
   return CheckChange(input_api, output_api, on_commit=False)
 
 
-def CheckChangeOnCommit(input_api, output_api):
+def CheckChangeOnCommit(
+    input_api: InputApi,
+    output_api: OutputApi,
+) -> list[object]:
   return CheckChange(input_api, output_api, on_commit=True)

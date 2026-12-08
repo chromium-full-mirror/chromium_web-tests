@@ -10,10 +10,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from immutabledict import immutabledict
+
+if TYPE_CHECKING:
+  from collections.abc import Callable, Sequence
 
 WEB_TESTS_ROOT = Path(__file__).resolve().parent.parent
 CROSSBENCH_THIRD_PARTY = WEB_TESTS_ROOT / "third_party" / "crossbench" / "third_party"

@@ -7,9 +7,12 @@ from __future__ import annotations
 import getpass
 import logging
 import subprocess
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from runner.gather_metrics import generate_metrics_json
+
+if TYPE_CHECKING:
+  from pathlib import Path
 
 
 def do_upload(results_dir: Path, tag: str | None = None) -> None:

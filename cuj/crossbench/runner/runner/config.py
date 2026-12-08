@@ -10,17 +10,18 @@ import enum
 import logging
 from concurrent.futures import Future
 from pathlib import Path
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self, override
 
-from crossbench.action_runner.config import VirtualDeviceConfig
-from crossbench.cli.config.probe import ProbeConfig
 from crossbench.config import ConfigEnum, ConfigObject, ConfigParser
 from crossbench.parse import NumberParser, ObjectParser
-from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
 from rich.spinner import Spinner
-from typing_extensions import override
 
 from runner.paths import TRACE_CONFIG_DIR, VARIATIONS_SEED
+
+if TYPE_CHECKING:
+  from crossbench.action_runner.config import VirtualDeviceConfig
+  from crossbench.cli.config.probe import ProbeConfig
+  from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
 
 
 def parse_inline_page_config(value: object) -> dict[str, Any]:
@@ -31,7 +32,14 @@ def parse_inline_page_config(value: object) -> dict[str, Any]:
 
 class TestVariantAction(argparse.Action):
 
-  def __call__(self, parser, namespace, values, option_string=None):
+  def __call__(
+      self,
+      parser: argparse.ArgumentParser,
+      namespace: argparse.Namespace,
+      values: object,
+      option_string: str | None = None,
+  ) -> None:
+    del parser
     if "ordered_tests_variants" not in vars(namespace):
       namespace.ordered_tests_variants = []
     namespace.ordered_tests_variants.append((option_string, values))
@@ -136,7 +144,7 @@ class TestInvocationConfig:
 class TestStatus(enum.StrEnum):
   NOT_RUN = "NOT_RUN"
   RUNNING = "RUNNING"
-  PASS = "PASS"
+  PASS = "PASS"  # noqa: S105
   FAIL = "FAIL"
 
 
@@ -319,7 +327,7 @@ class CliConfig:
   print_config: bool = False
 
   @classmethod
-  def from_cmdline(cls, argv: list[str]) -> CliConfig:
+  def from_cmdline(cls, argv: list[str]) -> CliConfig:  # noqa: C901
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--platform", type=TargetPlatform.parse, default=TargetPlatform.LOCAL)
@@ -462,7 +470,7 @@ class CliConfig:
         if not variations_seed.is_file():
           parser.error(
               f"--variations-seed not found: {variations_seed}. Set "
-              "\"checkout_variations_seed\": True in the custom_vars of your "
+              '"checkout_variations_seed": True in the custom_vars of your '
               ".gclient file and run 'gclient sync'.")
       else:
         variations_seed = Path(parsed.variations_seed).expanduser().resolve()

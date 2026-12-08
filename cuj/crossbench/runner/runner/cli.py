@@ -20,7 +20,7 @@ from datetime import datetime as dt
 from pathlib import Path
 from typing import Any, NoReturn
 
-import debugpy
+import debugpy  # noqa: T100
 from crossbench.benchmarks.loading.config.pages import PagesConfig
 from crossbench.helper.cwd import change_cwd
 from rich.console import Console, Group
@@ -148,9 +148,9 @@ def generate_run_config(argv: list[str]) -> RunConfig:
 
   if cli_config.wait_for_debugger:
     debug_port = 5678
-    debugpy.listen(("localhost", debug_port))
+    debugpy.listen(("localhost", debug_port))  # noqa: T100
     logging.info("Waiting for python debugger on port %d...", debug_port)
-    debugpy.wait_for_client()
+    debugpy.wait_for_client()  # noqa: T100
 
   tests: list[TestInvocationConfig] = []
 
@@ -257,7 +257,7 @@ def generate_run_config(argv: list[str]) -> RunConfig:
       print_config=cli_config.print_config)
 
 
-def check_submodules_status():
+def check_submodules_status() -> None:
   try:
     # Fetch the status of all submodules (including nested ones)
     result = subprocess.run(["git", "submodule", "status"],

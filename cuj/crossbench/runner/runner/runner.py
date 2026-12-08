@@ -15,25 +15,27 @@ import sys
 import tempfile
 import time
 import urllib
-from collections.abc import Iterator, Mapping
+from datetime import UTC
 from datetime import datetime as dt
-from datetime import timezone
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+  from collections.abc import Iterator, Mapping
 
 from crossbench import hjson as cb_hjson
 from crossbench.action_runner.config import (
-    ActionRunnerConfig,
-    VirtualDeviceConfig,
+  ActionRunnerConfig,
+  VirtualDeviceConfig,
 )
 from crossbench.helper.cwd import change_cwd
 
 from runner.config import (
-    RunConfig,
-    TargetPlatform,
-    TestInvocationConfig,
-    TestInvocationState,
-    TestStatus,
+  RunConfig,
+  TargetPlatform,
+  TestInvocationConfig,
+  TestInvocationState,
+  TestStatus,
 )
 from runner.logging import DirectLogCapture, LogCapture, NullLogCapture
 from runner.paths import WEB_TESTS_ROOT
@@ -276,7 +278,7 @@ def execute_crossbench(
 def get_android_browser_config(
     run_config: RunConfig,
     browser_flags_file: Path,
-    extensions: Any,
+    extensions: object,
     bypass_oobe: bool = True,
     clear_browser_cache: bool = True,
 ) -> dict[str, Any]:
@@ -313,7 +315,7 @@ def get_android_browser_config(
 def get_chromeos_browser_config(
     run_config: RunConfig,
     browser_flags_file: Path,
-    extensions: Any,
+    extensions: object,
     clear_browser_cache: bool = True,
 ) -> dict[str, Any]:
   # Default to normal chrome for ChromeOS
@@ -348,7 +350,7 @@ def get_chromeos_browser_config(
 def get_local_browser_config(
     run_config: RunConfig,
     browser_flags_file: Path,
-    extensions: Any,
+    extensions: object,
     clear_browser_cache: bool = True,
 ) -> dict[str, Any]:
 
@@ -374,7 +376,7 @@ def get_local_browser_config(
 def get_browser_config(
     run_config: RunConfig,
     browser_flags_file: Path,
-    extensions: Any,
+    extensions: object,
     bypass_oobe: bool = True,
     clear_browser_cache: bool = True,
 ) -> str:
@@ -416,7 +418,7 @@ def get_browser_config(
   return json.dumps(config_dict)
 
 
-def load_extensions(extension_config_file: Path | None) -> Any:
+def load_extensions(extension_config_file: Path | None) -> object:
   if not extension_config_file:
     return None
 
@@ -473,7 +475,7 @@ def run_test(
 ) -> bool:
   started_mono = time.monotonic()
   inv_state.status = TestStatus.RUNNING
-  inv_state.start_time = dt.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+  inv_state.start_time = dt.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
   inv_state.duration_sec = None
   inv_state.error_message = None
   inv_state.error_trace = None
@@ -528,8 +530,7 @@ def run_test(
           current_results_path = success_results_dest
         inv_state.successes += 1
         consecutive_failures = 0
-      # pylint: disable=broad-exception-caught
-      except Exception as e:
+      except Exception as e:  # noqa: BLE001
         last_exception = e
         log_buffer.write(f"Crossbench invocation for Test: {full_name} "
                          f"failed\nFailure exception: {e}\n")
@@ -541,7 +542,7 @@ def run_test(
           current_results_path.replace(fail_results_dest)
           current_results_path = fail_results_dest
           last_fail_dir = fail_results_dest
-        except Exception:
+        except Exception:  # noqa: BLE001
           if current_results_path.is_dir():
             last_fail_dir = current_results_path
 

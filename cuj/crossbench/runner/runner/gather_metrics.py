@@ -66,7 +66,6 @@ import datetime as dt
 import json
 import math
 import subprocess
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from protos.perfetto.trace_summary import file_pb2, v2_metric_pb2
@@ -75,6 +74,8 @@ from runner.paths import THIRD_PARTY_CROSSBENCH, WEB_TESTS_ROOT
 from runner.test_discovery import enumerate_all_tests
 
 if TYPE_CHECKING:
+  from pathlib import Path
+
   from runner.config import RunConfig
 
 _ANDROID_PKG_CHANNELS: dict[str, str] = {
@@ -284,8 +285,9 @@ def _parse_score_value(raw: str) -> float | None:
   return val if math.isfinite(val) else None
 
 
-def _parse_benchmark_score_csv(csv_file: Path, test_name: str,
-                               variant: str) -> list[dict]:
+def _parse_benchmark_score_csv(  # noqa: C901
+    csv_file: Path, test_name: str, variant: str
+) -> list[dict]:
   """Parses Crossbench LoadLine 1/2 benchmark_score.csv files."""
   metrics: list[dict] = []
   with csv_file.open("r", encoding="utf-8", newline="") as f:
@@ -304,7 +306,7 @@ def _parse_benchmark_score_csv(csv_file: Path, test_name: str,
       metric_name = row[0].strip()
       if not metric_name:
         continue
-      for browser, cell in zip(browsers, row[1:]):
+      for browser, cell in zip(browsers, row[1:], strict=False):
         if not browser:
           continue
         val = _parse_score_value(cell)
@@ -327,7 +329,7 @@ def _parse_benchmark_score_csv(csv_file: Path, test_name: str,
       browser = row[0].strip()
       if not browser:
         continue
-      for metric_name, cell in zip(metric_names, row[1:]):
+      for metric_name, cell in zip(metric_names, row[1:], strict=False):
         if not metric_name:
           continue
         val = _parse_score_value(cell)
@@ -352,7 +354,7 @@ def generate_metrics_json(results_dir: Path,
       "run_id":
           results_dir.name,
       "generated_at_utc":
-          dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+          dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
       "cr_version":
           "",
       "cr_channel":
