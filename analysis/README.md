@@ -46,7 +46,7 @@ To enable the `web-tests-analyzer` MCP server, you need to configure your agent'
 {
   "mcpServers": {
     "web-tests-analyzer": {
-      "command": "/path/to/web-tests/third_party/crossbench/third_party/node/linux/node-linux-x64/bin/node",
+      "command": "/path/to/web-tests/third_party/crossbench/third_party/node/bin/node",
       "args": [
         "--max-old-space-size=8192",
         "/path/to/web-tests/web-tests/analysis/mcp/mcp.js"

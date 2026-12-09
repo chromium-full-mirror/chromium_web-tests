@@ -66,12 +66,23 @@ describe('MCP Server', () => {
     writeFileSync(mockDataset1Path, JSON.stringify(mockDataset1));
     writeFileSync(mockDataset2Path, JSON.stringify(mockDataset2));
 
-    const nodeBin = join(
-        __dirname,
-        '../../../third_party/crossbench/third_party/node/linux/node-linux-x64/bin/node',
-    );
-    mcpProcess = spawn(nodeBin, [mcpPath], {
+    mcpProcess = spawn(process.execPath, [mcpPath], {
       stdio: ['pipe', 'pipe', 'inherit'],
+    });
+
+    const rejectPending = (err) => {
+      for (const {reject} of pendingRequests.values()) {
+        reject(err);
+      }
+      pendingRequests.clear();
+    };
+    mcpProcess.on('error', rejectPending);
+    mcpProcess.on('exit', (code, signal) => {
+      rejectPending(
+          new Error(
+              `MCP server exited unexpectedly (code=${code}, signal=${signal})`,
+              ),
+      );
     });
 
     let buffer = '';
