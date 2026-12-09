@@ -20,6 +20,15 @@ def GlobalSkipChecks(input_api, file_path: str):
   return False
 
 
+def GetNodeExecutable(input_api) -> str:
+  node_base = (
+      Path(input_api.change.RepositoryRoot()) / "third_party" / "crossbench" /
+      "third_party" / "node")
+  if input_api.platform == "win32":
+    return str(node_base / "node.exe")
+  return str(node_base / "bin" / "node")
+
+
 def CheckChange(input_api, output_api):
   tests = []
   results = []
@@ -107,14 +116,12 @@ def CheckChange(input_api, output_api):
   # ---------------------------------------------------------------------------
   # Web Tests Analyzer Unit Tests:
   # ---------------------------------------------------------------------------
+  node_bin = GetNodeExecutable(input_api)
   tests.append(
       input_api.Command(
           name="analysis-tool tests",
           cmd=[
-              str(
-                  Path(input_api.change.RepositoryRoot()) / "third_party" /
-                  "crossbench" / "third_party" / "node" / "linux" /
-                  "node-linux-x64" / "bin" / "node"),
+              node_bin,
               "--test",
               "analysis/**/*.test.js",
           ],
