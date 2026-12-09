@@ -15,7 +15,7 @@ import shlex
 import subprocess
 import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import datetime as dt
 from pathlib import Path
 from typing import Any, NoReturn
@@ -39,6 +39,7 @@ from runner.config import (
   TestInvocationConfig,
   TestInvocationState,
 )
+from runner.dry_run_worker import create_dry_run_pool
 from runner.gather_metrics import generate_metrics_json
 from runner.logging import (
   DirectLogCapture,
@@ -566,12 +567,21 @@ def run_tests(
     )
     live_ctx = contextlib.nullcontext()
 
-  with live_ctx as live:
+  dry_run_ctx: contextlib.AbstractContextManager[ProcessPoolExecutor | None] = (
+    create_dry_run_pool(len(tests))
+    if (run_config.dry_run and tests)
+    else contextlib.nullcontext(None)
+  )
+  with dry_run_ctx as dry_run_executor, live_ctx as live:
     max_workers = None if run_config.dry_run else 1
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
       for inv in tests:
         inv.invocation_result = executor.submit(
-          run_test, inv, run_config, log_buffer=log_capture
+          run_test,
+          inv,
+          run_config,
+          log_buffer=log_capture,
+          dry_run_executor=dry_run_executor,
         )
 
       while any(not inv.invocation_result.done() for inv in tests):

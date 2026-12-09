@@ -176,11 +176,11 @@ def CheckChange(
   )
 
   # ---------------------------------------------------------------------------
-  # Runner Unit Tests:
+  # Python unit tests:
   # ---------------------------------------------------------------------------
   tests.append(
     input_api.Command(
-      name="runner unit tests",
+      name="python unit tests",
       cmd=[
         input_api.python3_executable,
         "-m",
@@ -208,22 +208,12 @@ def CheckChange(
   # ---------------------------------------------------------------------------
   # Crossbench dry run:
   # ---------------------------------------------------------------------------
-  runner_path = str(repo_root / "cuj" / "crossbench" / "runner" / "run.py")
   tests.append(
     input_api.Command(
       name="crossbench dry run",
       cmd=[
         input_api.python3_executable,
-        runner_path,
-        "--platform=local",
-        "--dry-run",
-        "--out-dir",
-        "/tmp",  # noqa: S108
-        # TODO(b/531933642): Loadline and Web power are incompatible with
-        # --dry-run, as they run with multiple browser sessions.
-        # alice has no page-config.hjson and requires --page-config.
-        "--tests",
-        "^(?!.*loadline|web-power|alice).*$",
+        str(repo_root / "tools" / "presubmit" / "dry_run.py"),
       ],
       message=output_api.PresubmitError,
       kwargs={},

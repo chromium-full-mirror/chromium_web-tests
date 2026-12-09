@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
   from collections.abc import Iterator, Mapping
+  from concurrent.futures import ProcessPoolExecutor
 
 from crossbench import hjson as cb_hjson
 from crossbench.action_runner.config import (
@@ -37,6 +38,7 @@ from runner.config import (
   TestInvocationState,
   TestStatus,
 )
+from runner.dry_run_worker import run_crossbench_dry_run
 from runner.logging import DirectLogCapture, LogCapture, NullLogCapture
 from runner.paths import WEB_TESTS_ROOT
 from runner.probe_config import write_probe_config
@@ -302,6 +304,24 @@ def execute_crossbench(
     raise RuntimeError(f"Crossbench failed with exit code {returncode}")
 
 
+def execute_crossbench_in_pool(
+  crossbench_args: list[str],
+  cwd: Path,
+  results_path: Path,
+  log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
+  executor: ProcessPoolExecutor,
+) -> None:
+  """Runs a Crossbench dry-run inside a persistent worker pool."""
+  log_buffer.write(f"Running crossbench with args: {crossbench_args}\n")
+  output, error_message = executor.submit(
+    run_crossbench_dry_run, crossbench_args, cwd, results_path
+  ).result()
+  if output:
+    log_buffer.write(output)
+  if error_message is not None:
+    raise RuntimeError(error_message)
+
+
 def get_android_browser_config(
   run_config: RunConfig,
   browser_flags_file: Path,
@@ -387,15 +407,21 @@ def get_local_browser_config(
   if run_config.browser:
     browser_string = run_config.browser
 
+  browser_entry: dict[str, Any] = {
+    "browser": browser_string,
+    "flags": ["flags"],
+    "extensions": extensions,
+    "clear_cache": clear_browser_cache,
+  }
+  if run_config.dry_run and browser_string == "dry-run":
+    # Avoid downloading private GCS WPR archives or building wpr during
+    # hermetic dry-run validation.
+    browser_entry["network"] = "live"
+
   return {
     "flags": str(browser_flags_file),
     "browsers": {
-      browser_string: {
-        "browser": browser_string,
-        "flags": ["flags"],
-        "extensions": extensions,
-        "clear_cache": clear_browser_cache,
-      }
+      browser_string: browser_entry,
     },
   }
 
@@ -451,10 +477,9 @@ def load_extensions(extension_config_file: Path | None) -> object:
 
   with extension_config_file.open(encoding="utf-8") as f:
     extensions = cb_hjson.load_unique_keys(f)
-  # Allow exentions config files to be a reference to another file.
+  # Allow extensions config files to be a reference to another file.
   if isinstance(extensions, str):
-    with change_cwd(extension_config_file.parent):
-      extensions = load_extensions(Path(extensions))
+    extensions = load_extensions(extension_config_file.parent / extensions)
   return extensions
 
 
@@ -473,14 +498,13 @@ def build_browser_config(
 ) -> str:
   """Returns the crossbench browser config JSON of a test."""
   test = config.test
-  with change_cwd(test.path):
-    return get_browser_config(
-      run_config,
-      test.browser_flags,
-      load_extensions(test.extensions),
-      bypass_oobe=config.bypass_oobe,
-      clear_browser_cache=config.clear_browser_cache,
-    )
+  return get_browser_config(
+    run_config,
+    test.browser_flags,
+    load_extensions(test.extensions),
+    bypass_oobe=config.bypass_oobe,
+    clear_browser_cache=config.clear_browser_cache,
+  )
 
 
 @contextlib.contextmanager
@@ -500,6 +524,7 @@ def run_test(
   inv_state: TestInvocationState,
   run_config: RunConfig,
   log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
+  dry_run_executor: ProcessPoolExecutor | None = None,
 ) -> bool:
   started_mono = time.monotonic()
   inv_state.status = TestStatus.RUNNING
@@ -523,7 +548,12 @@ def run_test(
   fail_path.mkdir(parents=True, exist_ok=True)
 
   browser_config = build_browser_config(inv_state.config, run_config)
-  with change_cwd(inv_state.config.test.path):
+  cwd_ctx: contextlib.AbstractContextManager[Any] = (
+    contextlib.nullcontext()
+    if (run_config.dry_run and dry_run_executor is not None)
+    else change_cwd(inv_state.config.test.path)
+  )
+  with cwd_ctx:
     while True:
       # Include microseconds so that quick retries within the same second
       # do not reuse an existing output directory.
@@ -550,11 +580,20 @@ def run_test(
             results_path=current_results_path,
             log_buffer=log_buffer,
           )
-          execute_crossbench(
-            crossbench_args=crossbench_args,
-            results_path=current_results_path,
-            log_buffer=log_buffer,
-          )
+          if run_config.dry_run and dry_run_executor is not None:
+            execute_crossbench_in_pool(
+              crossbench_args=crossbench_args,
+              cwd=inv_state.config.test.path,
+              results_path=current_results_path,
+              log_buffer=log_buffer,
+              executor=dry_run_executor,
+            )
+          else:
+            execute_crossbench(
+              crossbench_args=crossbench_args,
+              results_path=current_results_path,
+              log_buffer=log_buffer,
+            )
         if current_results_path.is_dir():
           success_results_dest = success_path / timestamp
           current_results_path.replace(success_results_dest)

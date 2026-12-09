@@ -153,6 +153,50 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     idx = self.cmd.index("--env-validation")
     self.assertEqual(self.cmd[idx + 1], "skip")
 
+  def test_local_browser_config_uses_live_network_for_dry_run_browser(
+    self,
+  ) -> None:
+    flags = self.results_path.parent / "browser-flags.hjson"
+    dry_run_cfg = RunConfig(
+      platform=TargetPlatform.LOCAL,
+      device=None,
+      adb_bin=None,
+      browser="dry-run",
+      secrets=None,
+      wpr=None,
+      upload=False,
+      results_root=self.results_path.parent,
+      tag=None,
+      debug=False,
+      dry_run=True,
+      no_symlinks=True,
+      list_tests=False,
+      tests=[],
+    )
+    config = runner_module.get_local_browser_config(dry_run_cfg, flags, None)
+    self.assertEqual(config["browsers"]["dry-run"]["network"], "live")
+
+    chrome_cfg = RunConfig(
+      platform=TargetPlatform.LOCAL,
+      device=None,
+      adb_bin=None,
+      browser="chrome",
+      secrets=None,
+      wpr=None,
+      upload=False,
+      results_root=self.results_path.parent,
+      tag=None,
+      debug=False,
+      dry_run=True,
+      no_symlinks=True,
+      list_tests=False,
+      tests=[],
+    )
+    chrome_config = runner_module.get_local_browser_config(
+      chrome_cfg, flags, None
+    )
+    self.assertNotIn("network", chrome_config["browsers"]["chrome"])
+
 
 if __name__ == "__main__":
   unittest.main()
