@@ -97,28 +97,26 @@ def CheckChange(input_api, output_api):
         ))
 
   # ---------------------------------------------------------------------------
-  # JS eslint:
+  # JS formatting & syntax check:
   # ---------------------------------------------------------------------------
+  results += input_api.canned_checks.CheckPatchFormatted(
+      input_api, output_api, check_js=True)
+  node_bin = GetNodeExecutable(input_api)
   modified_js_files: list[str] | None = ModifiedFiles(
       input_api, filename_pattern="*.js")
-  tests.append(
-      input_api.Command(
-          name="eslint",
-          cmd=[
-              input_api.python3_executable,
-              str(
-                  Path(input_api.change.RepositoryRoot()) / "tools" /
-                  "eslint.py"),
-          ] + (modified_js_files if modified_js_files else []),
-          message=output_api.PresubmitError,
-          kwargs={},
-          python3=True,
-      ))
+  for js_file in (modified_js_files or []):
+    tests.append(
+        input_api.Command(
+            name=f"node --check {js_file}",
+            cmd=[node_bin, "--check", js_file],
+            message=output_api.PresubmitError,
+            kwargs={},
+            python3=False,
+        ))
 
   # ---------------------------------------------------------------------------
   # Web Tests Analyzer Unit Tests:
   # ---------------------------------------------------------------------------
-  node_bin = GetNodeExecutable(input_api)
   tests.append(
       input_api.Command(
           name="analysis-tool tests",

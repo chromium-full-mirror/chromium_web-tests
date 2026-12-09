@@ -10,9 +10,10 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-from eslint import PERFETTO, PERFETTO_UI, WEB_TESTS_ROOT, eslint
 from immutabledict import immutabledict
 
+WEB_TESTS_ROOT = Path(__file__).resolve().parent.parent
+PERFETTO = WEB_TESTS_ROOT / "third_party" / "perfetto"
 NODE_BASE = WEB_TESTS_ROOT / "third_party" / "crossbench" / "third_party" / "node"
 NODE_BIN = (
     NODE_BASE / "node.exe" if sys.platform == "win32" else NODE_BASE / "bin" / "node"
@@ -67,26 +68,9 @@ def format_hjson_file(hjson_file: Path) -> None:
   hjson_file.write_text(formatted_file, encoding="utf-8")
 
 
-def format_js_file(js_file: Path) -> None:
-
-  subprocess.run([str(PERFETTO_UI / "prettier"), "--write",
-                  str(js_file)],
-                 check=True,
-                 capture_output=True)
-
-  try:
-    eslint(js_files=[str(js_file)], fix=True)
-  except subprocess.CalledProcessError:
-    # eslint formatting is best effort here.
-    # If there are additional errors beyond automatically fixable
-    # formatting errors, they will be caught by presubmit later.
-    pass
-
-
 FORMATTERS: immutabledict[str, Callable] = immutabledict({
     ".sql": format_sql_file,
     ".hjson": format_hjson_file,
-    ".js": format_js_file,
     ".textproto": format_textproto_file,
     ".pbtxt": format_textproto_file,
 })
