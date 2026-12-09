@@ -31,7 +31,10 @@ def GetNodeExecutable(input_api) -> str:
   return str(node_base / "bin" / "node")
 
 
-def CheckChange(input_api, output_api):
+FORMATTED_EXTENSIONS = frozenset({".hjson", ".textproto", ".pbtxt"})
+
+
+def CheckChange(input_api, output_api, on_commit: bool):
   tests = []
   results = []
   modified_py_files: list[str] | None = ModifiedFiles(
@@ -152,13 +155,18 @@ def CheckChange(input_api, output_api):
   # ---------------------------------------------------------------------------
   # Sort Python imports (ruff I):
   # ---------------------------------------------------------------------------
-  SortImports(input_api, output_api, results, modified_py_files)
+  SortImports(input_api, output_api, results, modified_py_files, on_commit)
 
   # ---------------------------------------------------------------------------
-  # format all supported files:
+  # Format all supported files:
   # ---------------------------------------------------------------------------
-  FormatFiles(input_api, output_api, results,
-              ModifiedFiles(input_api, filename_pattern="*"))
+  FormatFiles(
+      input_api,
+      output_api,
+      results,
+      ModifiedFiles(input_api, filename_pattern="*"),
+      on_commit,
+  )
 
   # ---------------------------------------------------------------------------
   # Cached runner unit tests:
@@ -213,17 +221,19 @@ def CheckChange(input_api, output_api):
   return results
 
 
-def ModifiedFiles(input_api, filename_pattern: str) -> list[str] | None:
+def ModifiedFiles(input_api, filename_pattern: str) -> list[str]:
   files = [file.AbsoluteLocalPath() for file in input_api.AffectedFiles()]
   files_to_check = []
   for file_path in files:
     if not input_api.fnmatch.fnmatch(file_path, filename_pattern):
       continue
-    if not input_api.os_path.exists(file_path):
+    if not input_api.os_path.isfile(file_path):
       continue
-    file_path = input_api.os_path.relpath(file_path,
-                                          input_api.PresubmitLocalPath())
-    files_to_check.append(file_path)
+    rel_path = input_api.os_path.relpath(file_path,
+                                         input_api.PresubmitLocalPath())
+    if GlobalSkipChecks(input_api, rel_path):
+      continue
+    files_to_check.append(rel_path)
   return files_to_check
 
 
@@ -241,68 +251,88 @@ def TyperFilesToCheck(input_api,
   return result
 
 
-def SortImports(input_api, output_api, results, modified_py_files):
-  for py_file in (modified_py_files or []):
-    full_py_path = Path(input_api.change.RepositoryRoot()) / py_file
-    original_contents = input_api.ReadFile(str(full_py_path), "r")
-    subprocess.run(
-        [
-            input_api.python3_executable,
-            "-m",
-            "ruff",
-            "check",
-            "--select=I",
-            "--line-length=80",
-            "--fix",
-            str(full_py_path),
-        ],
-        check=True,
-        capture_output=True,
-    )
-    formatted_contents = input_api.ReadFile(str(full_py_path), "r")
-    if original_contents != formatted_contents:
-      results.append(
-          output_api.PresubmitPromptWarning(
-              "Unsorted python imports in file:",
-              items=[str(full_py_path)],
-              long_text="Please update your commit with the formatted file."))
-
-
-def FormatFiles(input_api, output_api, results, modified_files):
+def SortImports(input_api, output_api, results, modified_py_files,
+                on_commit: bool):
+  if not modified_py_files:
+    return
   repo_root = Path(input_api.change.RepositoryRoot())
+  full_paths = [str(repo_root / py_file) for py_file in modified_py_files]
+  cmd = [
+      input_api.python3_executable,
+      "-m",
+      "ruff",
+      "check",
+      "--select=I",
+      "--line-length=80",
+  ]
+  if not on_commit:
+    cmd.extend(["--fix", "--exit-non-zero-on-fix"])
+  cmd.extend(full_paths)
+
+  proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
+  if proc.returncode != 0:
+    result_cls = (
+        output_api.PresubmitError
+        if on_commit else output_api.PresubmitPromptWarning)
+    hint = (
+        "Run 'vpython3 -m ruff check --select=I --line-length=80 --fix' "
+        "and amend your commit." if on_commit else
+        "Files were auto-fixed; please update your commit.")
+    results.append(
+        result_cls(
+            "Unsorted python imports detected:",
+            long_text=f"{proc.stdout}\n{proc.stderr}\n{hint}".strip(),
+        ))
+
+
+def FormatFiles(input_api, output_api, results, modified_files,
+                on_commit: bool):
+  repo_root = Path(input_api.change.RepositoryRoot())
+  target_files = [
+      str(repo_root / file)
+      for file in (modified_files or [])
+      if Path(file).suffix in FORMATTED_EXTENSIONS
+  ]
+  if not target_files:
+    return
+
   formatter = repo_root / "tools" / "format_files.py"
+  cmd = [input_api.python3_executable, str(formatter)]
+  if on_commit:
+    cmd.append("--check")
+  cmd.extend(target_files)
 
-  for file in (modified_files or []):
-    full_path = repo_root / file
-    original_contents = input_api.ReadFile(str(full_path), "r")
+  proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
+  if proc.returncode == 0:
+    return
 
-    try:
-      subprocess.run(
-          [input_api.python_executable,
-           str(formatter),
-           str(full_path)],
-          check=True,
-          capture_output=True)
-      formatted_contents = input_api.ReadFile(str(full_path), "r")
-    except subprocess.CalledProcessError as e:
-      results.append(
-          output_api.PresubmitPromptWarning(
-              "Failed to format file:",
-              items=[str(full_path)],
-              long_text=str(e)))
-      continue
-
-    if original_contents != formatted_contents:
-      results.append(
-          output_api.PresubmitPromptWarning(
-              "Unformatted file:",
-              items=[str(full_path)],
-              long_text="Please update your commit with the formatted file."))
+  result_cls = (
+      output_api.PresubmitError
+      if on_commit else output_api.PresubmitPromptWarning)
+  if proc.returncode == 1:
+    items = [line for line in proc.stdout.splitlines() if line.strip()]
+    hint = (
+        "Run 'vpython3 tools/format_files.py <files>' and amend your commit."
+        if on_commit else
+        "Files were auto-formatted; please update your commit.")
+    results.append(
+        result_cls(
+            "Unformatted files:",
+            items=items,
+            long_text=hint,
+        ))
+  else:
+    results.append(
+        result_cls(
+            "Failed to format files:",
+            items=target_files,
+            long_text=f"{proc.stdout}\n{proc.stderr}".strip(),
+        ))
 
 
 def CheckChangeOnUpload(input_api, output_api):
-  return CheckChange(input_api, output_api)
+  return CheckChange(input_api, output_api, on_commit=False)
 
 
 def CheckChangeOnCommit(input_api, output_api):
-  return CheckChange(input_api, output_api)
+  return CheckChange(input_api, output_api, on_commit=True)
