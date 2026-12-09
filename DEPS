@@ -39,17 +39,27 @@ git_dependencies = 'SYNC'
 use_relative_paths = True
 
 vars = {
+  'buildtools_git': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
+  'clang_format_git': 'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git',
   'crossbench_git': 'https://chromium.googlesource.com/crossbench',
   'perfetto_git': 'https://chromium.googlesource.com/external/github.com/google/perfetto.git',
   # This variable is overridden in Chromium's DEPS file.
   'build_with_chromium': False,
 
   # Three lines of non-changing comments so that
-  # the commit queue can handle CLs rolling tsproxy
+  # the commit queue can handle CLs rolling buildtools
+  # and whatever else without interference from each other.
+  'buildtools_revision': '1ca6a1cbdd1d2f3b47469756602e03a089fcff8d',
+  # Three lines of non-changing comments so that
+  # the commit queue can handle CLs rolling clang-format
+  # and whatever else without interference from each other.
+  'clang_format_revision': '65b9a76faeba5f10c1f331ad729b3bae89defbbb',
+  # Three lines of non-changing comments so that
+  # the commit queue can handle CLs rolling crossbench
   # and whatever else without interference from each other.
   'crossbench_revision': 'f05a4bc4fc8ff796cb675846403d29c7776125a7',
 
-  # Set to False to skip development-only hooks
+  # Set to False to skip development-only dependencies
   'checkout_web_tests_dev': True,
 
   # Check out the variations (Finch) test seeds used by --variations-seed.
@@ -68,6 +78,14 @@ allowed_hosts = [
 ]
 
 deps = {
+  'buildtools': {
+    'url': Var('buildtools_git') + '@' + Var('buildtools_revision'),
+    'condition': 'checkout_web_tests_dev and not build_with_chromium',
+  },
+  'third_party/clang-format/script': {
+    'url': Var('clang_format_git') + '@' + Var('clang_format_revision'),
+    'condition': 'checkout_web_tests_dev and not build_with_chromium',
+  },
   'third_party/crossbench': Var('crossbench_git') + '@' + Var('crossbench_revision'),
   'third_party/perfetto': {
     'url': Var('perfetto_git') + '@' + '72997b8161af6c848de5336d506ccaa631ac60cc',
@@ -107,5 +125,7 @@ hooks = [
 ]
 
 recursedeps = [
+  # Required to get the clang-format binaries via buildtools/DEPS.
+  'buildtools',
   'third_party/crossbench',
 ]

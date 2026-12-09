@@ -1,0 +1,3 @@
+# Void parent level config to enable formatting.
+buildtools/**
+third_party/**

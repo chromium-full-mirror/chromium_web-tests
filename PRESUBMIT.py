@@ -11,10 +11,12 @@ from pathlib import Path
 
 USE_PYTHON3 = True
 
-SOURCE_SKIP_RE = [r"^third_party/.*"]
+SOURCE_SKIP_RE = [r"^buildtools/.*", r"^third_party/.*"]
 
 
 def GlobalSkipChecks(input_api, file_path: str):
+  if input_api.fnmatch.fnmatch(file_path, "*buildtools/*"):
+    return True
   if input_api.fnmatch.fnmatch(file_path, "*third_party/*"):
     return True
   return False
