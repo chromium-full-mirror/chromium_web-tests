@@ -6,27 +6,43 @@
   args: {
     SCREEN_SETTINGS: [
       {
+        action: wait_for_element
+        selector: "#media-card-0"
+      }
+      {
+        action: js
+        script:
+          '''
+          window.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const target = document.querySelector('#media-card-0')
+              || document.querySelector('video');
+            if (target) {
+              target.requestFullscreen();
+            }
+          }, { capture: true, once: true });
+          '''
+      }
+      {
         action: click
         source: touch
         pos: {
-          selector: "[data-e2e='more-menu-icon']"
-          wait: true
-        }
-        verify: "[data-e2e='more-menu-popover_full-screen']"
-      }
-      // Wait for menu animation to finish
-      {
-        action: wait
-        duration: 1s
-      }
-      {
-        action: click
-        source: touch
-        pos: {
-          selector: "[data-e2e='more-menu-popover_full-screen']"
+          selector: "#media-card-0"
           wait: true
         }
         verify: ":fullscreen"
+      }
+      {
+        action: click
+        source: touch
+        pos: {
+          pkg: com.android.systemui
+          res: com.android.systemui:id/ok
+          text: Got it
+          required: false
+        }
+        timeout: 3s
       }
     ]
   }

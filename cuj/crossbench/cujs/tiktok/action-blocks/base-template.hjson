@@ -31,6 +31,96 @@
             }
             timeout: 5s
           }
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: xpath///*[@data-e2e='login-modal']//*[@role='button' and text()='Skip']
+              wait: true
+              required: false
+            }
+            timeout: 5s
+          }
+          {
+            action: wait
+            duration: 1s
+          }
+          // Handle "When's your birthday?" age gate if shown after clicking Skip.
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: "[data-e2e='login-modal'] [role='combobox'][aria-label^='Month']"
+              wait: true
+              required: false
+            }
+            verify: "#Month-options-list-container"
+            timeout: 5s
+          }
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: "#Month-options-item-0"
+              wait: true
+              required: false
+            }
+            timeout: 5s
+          }
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: "[data-e2e='login-modal'] [role='combobox'][aria-label^='Day']"
+              wait: true
+              required: false
+            }
+            verify: "#Day-options-list-container"
+            timeout: 5s
+          }
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: "#Day-options-item-0"
+              wait: true
+              required: false
+            }
+            timeout: 5s
+          }
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: "[data-e2e='login-modal'] [role='combobox'][aria-label^='Year']"
+              wait: true
+              required: false
+            }
+            verify: "#Year-options-list-container"
+            timeout: 5s
+          }
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: xpath///div[@id='Year-options-list-container']//div[@role='option' and text()='2000']
+              scroll_into_view: true
+              wait: true
+              required: false
+            }
+            timeout: 5s
+          }
+          {
+            action: click
+            source: touch
+            pos: {
+              selector: "[data-e2e='login-modal'] button[data-e2e='next-button']:not([disabled])"
+              wait: true
+              required: false
+            }
+            verify: body:not(:has([data-e2e='login-modal']))
+            timeout: 10s
+          }
           $[...SCREEN_SETTINGS]
         ]
         watch-video: [

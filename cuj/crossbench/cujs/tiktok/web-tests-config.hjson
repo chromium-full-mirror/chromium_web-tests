@@ -5,11 +5,11 @@
   description: Benchmarks online social video streaming playback on TikTok Web. Across 4 variants, it evaluates steady-state 720p video decoding efficiency, rendered resolution, and dropped video frames across default in-page and fullscreen player views at 30fps and 60fps.
   variants_overview: Variants span two axes: player view mode (default in-page desktop web player vs. browser fullscreen) × frame rate & playback window (720p @ 30fps for 50 seconds vs. 720p @ 60fps for 120 seconds, using dedicated public test videos).
   workflow: {
-    prerequisites: Requires live internet access to `tiktok.com` (no WPR archive). Runs unauthenticated as a guest without a TikTok login; guest sessions may encounter an optional dismissible prompt/verification overlay on initial load. Launches the browser in desktop-site mode with autoplay allowed and notifications suppressed.
+    prerequisites: Requires live internet access to `tiktok.com` (no WPR archive). Runs unauthenticated as a guest without a TikTok login; guest sessions may encounter optional dismissible overlays (verification close button, login modal with Skip, or a birthday age gate) on initial load. Launches the browser in desktop-site mode with autoplay allowed and notifications suppressed.
     main_actions:
       '''
-      1. Navigates directly to the dedicated 720p 30fps or 60fps TikTok test video and dismisses any optional closeable guest overlay if present.
-      2. Leaves the player in its default in-page web layout (`default-*` variants) or opens the player's more-options menu to enter and verify browser fullscreen mode (`fullscreen-*` variants).
+      1. Navigates directly to the dedicated 720p 30fps or 60fps TikTok test video, closes any optional verification overlay, and optionally skips the login modal and completes the birthday age gate if shown.
+      2. Leaves the player in its default in-page web layout (`default-*` variants) or waits for the media card, requests and verifies browser fullscreen mode on touch click, and optionally dismisses the Android immersive-mode `"Got it"` prompt (`fullscreen-*` variants).
       3. Confirms active video playback, streams for the variant's full playback window (50s for 30fps; 120s for 60fps), and records HTML5 video playback quality statistics (elapsed time, decoded dimensions, total frames, and dropped frames).
       '''
   }
