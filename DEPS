@@ -65,6 +65,11 @@ vars = {
   'checkout_variations_seed': False,
 
   # Three lines of non-changing comments so that
+  # the commit queue can handle CLs rolling txtpbfmt
+  # and whatever else without interference from each other.
+  'txtpbfmt_version': 'c14cacc311d3414a9d8549b2cc894afbbe55a6e9',
+
+  # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling the variations test seed
   # and whatever else without interference from each other.
   'variations_seed_version': '434JdIE9rUJVUk7oJtgjpFyci6LTsnp1qz6yB3NPKQkC',
@@ -86,6 +91,16 @@ deps = {
     'condition': 'checkout_web_tests_dev and not build_with_chromium',
   },
   'third_party/crossbench': Var('crossbench_git') + '@' + Var('crossbench_revision'),
+  'third_party/txtpbfmt': {
+    'packages': [
+      {
+        'package': 'infra/3pp/tools/txtpbfmt/${{platform}}',
+        'version': 'version:3@{txtpbfmt_version}',
+      },
+    ],
+    'condition': 'host_os == "linux" and checkout_web_tests_dev and not build_with_chromium',
+    'dep_type': 'cipd',
+  },
   'third_party/variations_seed': {
     'packages': [
       {
