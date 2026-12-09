@@ -507,6 +507,7 @@ def run_tests(tests_config: list[TestInvocationConfig],
   use_live_ui = sys.stdout.isatty() and not run_config.debug
 
   log_capture: LogCapture | DirectLogCapture | NullLogCapture
+  console: Console | None = None
   live_ctx: Any
 
   if use_live_ui:
@@ -530,7 +531,7 @@ def run_tests(tests_config: list[TestInvocationConfig],
 
       while any(not inv.invocation_result.done() for inv in tests):
         time.sleep(0.1)
-        if use_live_ui:
+        if live is not None and console is not None:
           assert isinstance(log_capture, LogCapture)
           live.update(_generate_table_layout(tests, log_capture, console))
 

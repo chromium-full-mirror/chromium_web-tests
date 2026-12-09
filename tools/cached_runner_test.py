@@ -70,10 +70,12 @@ class CachedCheckoutTests(unittest.TestCase):
       def fake_run_cmd(cmd, *, cwd=None, **_kwargs):
         seen_cmds.append(list(cmd))
         if cmd[:2] == ["gclient", "sync"]:
+          assert cwd is not None
           wt = Path(cwd) / "web-tests"
           wt.mkdir(parents=True, exist_ok=True)
           (wt / "DEPS").write_text("deps = {}\n", encoding="utf-8")
         elif cmd[:2] == ["git", "checkout"]:
+          assert cwd is not None
           # Simulate a CL that modified DEPS to verify conditional re-sync.
           (Path(cwd) / "DEPS").write_text(
               "deps = {'a': 'b'}\n", encoding="utf-8"

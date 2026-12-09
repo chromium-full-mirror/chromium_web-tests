@@ -1,0 +1,24 @@
+[tool.pyrefly]
+project-includes = [
+    "PRESUBMIT.py",
+    "cuj/crossbench/runner/run.py",
+    "cuj/crossbench/runner/runner",
+    "cuj/crossbench/runner/tests",
+    "tools",
+]
+project-excludes = [
+    "buildtools/**",
+    "cuj/crossbench/runner/results/**",
+    "third_party/**",
+]
+search-path = [
+    "tools",
+    "cuj/crossbench/runner",
+    "third_party/crossbench",
+    "third_party/crossbench/third_party/protoc/gen",
+]
+ignore-missing-imports = [
+    # Provided at runtime by depot_tools when running PRESUBMIT.py.
+    "presubmit_support",
+    "presubmit_thread_pool",
+]

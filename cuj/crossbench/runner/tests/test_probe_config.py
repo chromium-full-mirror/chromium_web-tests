@@ -154,6 +154,7 @@ class ProbeConfigTestCase(unittest.TestCase):
     with mock.patch.object(probe_config_module, "os", fake_os):
       generated = write_probe_config(test, TargetPlatform.LOCAL,
                                      self.tmp_path / "probe-config.json")
+    assert generated is not None
     names = [name for name, _ in _probe_summary(generated)]
     self.assertIn("PerfettoProbe", names)
     self.assertNotIn("DownloadsProbe", names)

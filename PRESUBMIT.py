@@ -5,9 +5,12 @@
 
 from __future__ import annotations
 
+import functools
+import importlib.util
 import platform
 import subprocess
 from pathlib import Path
+from typing import Any
 
 USE_PYTHON3 = True
 
@@ -34,10 +37,24 @@ def GetNodeExecutable(input_api) -> str:
 FORMATTED_EXTENSIONS = frozenset({".hjson", ".textproto", ".pbtxt"})
 
 
+def _LoadCrossbenchPyreflyParser(repo_root: Path) -> Any:
+  pyrefly_check_path = (
+      repo_root / "third_party" / "crossbench" / "tools" / "presubmit" /
+      "pyrefly_check.py")
+  spec = importlib.util.spec_from_file_location(
+      "crossbench_pyrefly_check", pyrefly_check_path)
+  assert spec is not None and spec.loader is not None
+  module = importlib.util.module_from_spec(spec)
+  spec.loader.exec_module(module)
+  return module.ParsePyreflyOutput
+
+
 def CheckChange(input_api, output_api, on_commit: bool):
+  repo_root = Path(input_api.PresubmitLocalPath())
+
   tests = []
   results = []
-  modified_py_files: list[str] | None = ModifiedFiles(
+  modified_py_files: list[str] = ModifiedFiles(
       input_api, filename_pattern="*.py")
   # ---------------------------------------------------------------------------
   # Validate the vpython spec:
@@ -46,20 +63,33 @@ def CheckChange(input_api, output_api, on_commit: bool):
     tests += input_api.canned_checks.CheckVPythonSpec(input_api, output_api)
 
   # ---------------------------------------------------------------------------
-  # License header checks:
+  # PanProject & License Checks:
   # ---------------------------------------------------------------------------
-  files_to_check = list(input_api.DEFAULT_FILES_TO_CHECK) + [
+  results += input_api.canned_checks.PanProjectChecks(
+      input_api,
+      output_api,
+      excluded_paths=SOURCE_SKIP_RE,
+      owners_check=False,
+  )
+  extra_license_files = [
       r".+\.hjson$",
       r".+\.sql$",
       r".+\.css$",
       r".+\.html$",
   ]
-
   results += input_api.canned_checks.CheckLicense(
       input_api,
       output_api,
       source_file_filter=lambda x: input_api.FilterSourceFile(
-          x, files_to_check=files_to_check))
+          x,
+          files_to_check=extra_license_files,
+          files_to_skip=SOURCE_SKIP_RE,
+      ))
+
+  # ---------------------------------------------------------------------------
+  # Skills:
+  # ---------------------------------------------------------------------------
+  results += input_api.canned_checks.CheckSkillFiles(input_api, output_api)
 
   # ---------------------------------------------------------------------------
   # Pylint:
@@ -75,13 +105,12 @@ def CheckChange(input_api, output_api, on_commit: bool):
   # ---------------------------------------------------------------------------
   # Pyrefly:
   # ---------------------------------------------------------------------------
-  typer_files_to_check: list[str] = TyperFilesToCheck(input_api,
-                                                      modified_py_files)
+  typer_files_to_check: list[str] = TyperFilesToCheck(
+      input_api, on_commit, modified_py_files)
   if typer_files_to_check and (platform.system() != "Linux" or
                                platform.machine() == "x86_64"):
-    repo_root = Path(input_api.change.RepositoryRoot())
-    crossbench_dir = repo_root / "third_party" / "crossbench"
-    crossbench_protoc_gen = crossbench_dir / "third_party" / "protoc" / "gen"
+    parse_pyrefly_output = _LoadCrossbenchPyreflyParser(repo_root)
+
     tests.append(
         input_api.Command(
             name="pyrefly",
@@ -91,12 +120,15 @@ def CheckChange(input_api, output_api, on_commit: bool):
                 "pyrefly",
                 "check",
                 f"--python-interpreter-path={input_api.python3_executable}",
-                f"--search-path={crossbench_dir}",
-                f"--search-path={crossbench_protoc_gen}",
+                "--output-format=json",
+                "-c",
+                str(repo_root / "pyproject.toml"),
             ] + typer_files_to_check,
             message=output_api.PresubmitError,
             kwargs={},
             python3=True,
+            output_parser=functools.partial(
+                parse_pyrefly_output, output_api, repo_root),
         ))
 
   # ---------------------------------------------------------------------------
@@ -143,9 +175,9 @@ def CheckChange(input_api, output_api, on_commit: bool):
               input_api.python3_executable,
               "-m",
               "pytest",
-              str(
-                  Path(input_api.change.RepositoryRoot()) / "cuj" /
-                  "crossbench" / "runner" / "tests"),
+              "-q",
+              str(repo_root / "cuj" / "crossbench" / "runner" / "tests"),
+              str(repo_root / "tools" / "format_files_test.py"),
           ],
           message=output_api.PresubmitError,
           kwargs={},
@@ -237,10 +269,17 @@ def ModifiedFiles(input_api, filename_pattern: str) -> list[str]:
   return files_to_check
 
 
-def TyperFilesToCheck(input_api,
+def TyperFilesToCheck(input_api, on_commit: bool,
                       modified_py_files: list[str] | None) -> list[str]:
+  repo_root = Path(input_api.PresubmitLocalPath())
   typer_files_to_check = {"PRESUBMIT.py"}
-  if modified_py_files:
+  if on_commit:
+    runner_dir = repo_root / "cuj" / "crossbench" / "runner"
+    typer_files_to_check.add(str(runner_dir / "run.py"))
+    typer_files_to_check.add(str(runner_dir / "runner"))
+    typer_files_to_check.add(str(runner_dir / "tests"))
+    typer_files_to_check.add(str(repo_root / "tools"))
+  elif modified_py_files:
     typer_files_to_check.update(modified_py_files)
 
   result = []

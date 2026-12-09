@@ -99,7 +99,7 @@ import dataclasses
 import re
 import shlex
 from pathlib import Path
-from typing import Self, Type
+from typing import Self, TypeVar
 
 from crossbench import exception
 from crossbench.action_runner.config import (
@@ -118,6 +118,7 @@ from runner.paths import WEB_TESTS_ROOT
 WEB_TESTS_CONFIG_FILE = "web-tests-config.hjson"
 DEFAULT_VARIANT = "default"
 NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+TestT = TypeVar("TestT", bound=Test)
 
 
 def load_index(index_file: Path) -> list[Test]:
@@ -316,8 +317,8 @@ class WebTestsConfig(ConfigObject):
         settings.check_probe_settings()
 
   def tests(self, name: str, test_path: Path,
-            test_class: Type[Test]) -> list[Test]:
-    tests: list[Test] = []
+            test_class: type[TestT]) -> list[TestT]:
+    tests: list[TestT] = []
     for variant, variant_settings in self.variants.items():
       settings = self.defaults.merge(variant_settings)
       assert settings.browser_flags, "checked by validate()"
