@@ -9,7 +9,3 @@
 [submodule "third_party/crossbench"]
 	path = third_party/crossbench
 	url = https://chromium.googlesource.com/crossbench
-[submodule "third_party/perfetto"]
-	path = third_party/perfetto
-	url = https://chromium.googlesource.com/external/github.com/google/perfetto
-	gclient-condition = checkout_web_tests_dev

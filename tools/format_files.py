@@ -13,7 +13,6 @@ from typing import Callable
 from immutabledict import immutabledict
 
 WEB_TESTS_ROOT = Path(__file__).resolve().parent.parent
-PERFETTO = WEB_TESTS_ROOT / "third_party" / "perfetto"
 NODE_BASE = WEB_TESTS_ROOT / "third_party" / "crossbench" / "third_party" / "node"
 NODE_BIN = (
     NODE_BASE / "node.exe" if sys.platform == "win32" else NODE_BASE / "bin" / "node"
@@ -48,15 +47,6 @@ def format_textproto_file(textproto_file: Path) -> None:
                  capture_output=True)
 
 
-def format_sql_file(sql_file: Path) -> None:
-  subprocess.run(
-      [str(PERFETTO / "tools" / "format-sql-sources"),
-       str(sql_file)],
-      check=True,
-      cwd=PERFETTO,
-      capture_output=True)
-
-
 def format_hjson_file(hjson_file: Path) -> None:
   formatted_file = subprocess.run(
       [
@@ -68,8 +58,9 @@ def format_hjson_file(hjson_file: Path) -> None:
   hjson_file.write_text(formatted_file, encoding="utf-8")
 
 
+# TODO(b/594596782): Add standalone PerfettoSQL formatting once available
+# without pulling full third_party/perfetto.
 FORMATTERS: immutabledict[str, Callable] = immutabledict({
-    ".sql": format_sql_file,
     ".hjson": format_hjson_file,
     ".textproto": format_textproto_file,
     ".pbtxt": format_textproto_file,

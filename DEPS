@@ -42,7 +42,6 @@ vars = {
   'buildtools_git': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'clang_format_git': 'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git',
   'crossbench_git': 'https://chromium.googlesource.com/crossbench',
-  'perfetto_git': 'https://chromium.googlesource.com/external/github.com/google/perfetto.git',
   # This variable is overridden in Chromium's DEPS file.
   'build_with_chromium': False,
 
@@ -87,10 +86,6 @@ deps = {
     'condition': 'checkout_web_tests_dev and not build_with_chromium',
   },
   'third_party/crossbench': Var('crossbench_git') + '@' + Var('crossbench_revision'),
-  'third_party/perfetto': {
-    'url': Var('perfetto_git') + '@' + '72997b8161af6c848de5336d506ccaa631ac60cc',
-    'condition': 'checkout_web_tests_dev',
-  },
   'third_party/variations_seed': {
     'packages': [
       {
@@ -111,16 +106,6 @@ pre_deps_hooks = [
     'action': [ 'vpython3',
                 '-vpython-tool', 'install',
     ],
-  },
-]
-
-# Contains hooks necessary to develop web-tests
-hooks = [
-  {
-    'name': 'perfetto_venv',
-    'pattern': '.',
-    'condition': 'checkout_web_tests_dev',
-    'action': ['third_party/perfetto/tools/install-build-deps', '--ui']
   },
 ]
 
