@@ -1,6 +1,9 @@
 # Copyright 2025 The Chromium Authors
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
+#
+# TODO(b/595374123): Remove these legacy pre-aggregated UMA summary metrics once
+# downstream dashboards and alerts have migrated to uma_histogram_samples.textproto.
 
 query {
   id: "uma_histogram_summaries_query"

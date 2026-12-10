@@ -32,12 +32,17 @@ the config easier:
    `Event.ScrollJank.*`).
 2. Run [`tools/update_trace_config_histograms.py`](../../../tools/update_trace_config_histograms.py)
    pointing to a local Chromium checkout (which uses Chromium's
-   `tools/metrics/histograms/print_expanded_histograms.py` to expand wildcards
-   and serialize the final protobuf configs):
+   `tools/metrics/histograms/print_expanded_histograms.py` to expand wildcards,
+   serialize the final trace-config protobufs, and regenerate per-histogram v2
+   metric specs in
+   [`cuj/crossbench/common-metrics/uma_histogram_samples.textproto`](../common-metrics/uma_histogram_samples.textproto)
+   with units and polarities):
    ```bash
    vpython3 tools/update_trace_config_histograms.py --chromium-src /path/to/chromium/src
    ```
 3. If any newly added histograms have a known optimization direction
-   (`LOWER_IS_BETTER` or `HIGHER_IS_BETTER`), add their prefix to
-   `histogram_polarities` in
-   [`cuj/crossbench/sql_packages/queries/uma_histogram_constants.sql`](../sql_packages/queries/uma_histogram_constants.sql).
+   (`LOWER_IS_BETTER` or `HIGHER_IS_BETTER`) and do not declare
+   `<improvement direction="..."/>` in Chromium's `histograms.xml`, add their
+   prefix to `HISTOGRAM_POLARITIES` in
+   [`tools/update_trace_config_histograms.py`](../../../tools/update_trace_config_histograms.py)
+   and rerun the script.

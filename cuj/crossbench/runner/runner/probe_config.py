@@ -48,7 +48,10 @@ COMMON_METRICS: Final[tuple[Path, ...]] = tuple(
         "cpu_usage_stat",
         "lmk_kill_list",
         "lmk_kill_count",
+        # TODO(b/595374123): Remove once downstream consumers migrate to
+        # uma_histogram_samples.
         "uma_histogram_summaries",
+        "uma_histogram_samples",
         "battery_start_percent",
         "system_info",
         "browser_info",

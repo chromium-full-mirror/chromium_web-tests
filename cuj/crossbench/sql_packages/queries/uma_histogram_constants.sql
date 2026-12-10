@@ -18,6 +18,8 @@ FROM (
     ('Viz.DisplayCompositor.OverlayStrategy', 'kSingleOnTop', 3)
 );
 
+-- TODO(b/595374123): Remove this SQL table once uma_histogram_summaries.sql is
+-- retired.
 DROP TABLE IF EXISTS histogram_polarities;
 
 CREATE PERFETTO TABLE histogram_polarities(
@@ -28,6 +30,7 @@ AS
 SELECT column1 AS histogram_prefix, column2 AS polarity
 FROM (
   VALUES
+    ('Browser.MainThreadsCongestion', 'LOWER_IS_BETTER'),
     ('Graphics.Smoothness.Jank3.', 'LOWER_IS_BETTER'),
     ('Graphics.Smoothness.PercentDroppedFrames3.', 'LOWER_IS_BETTER'),
     ('Graphics.Smoothness.PercentDroppedFrames4.', 'LOWER_IS_BETTER'),

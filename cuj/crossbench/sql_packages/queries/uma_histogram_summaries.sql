@@ -1,6 +1,8 @@
 -- Copyright 2025 The Chromium Authors
 -- Use of this source code is governed by a BSD-style license that can be
 -- found in the LICENSE file.
+-- TODO(b/595374123): Remove this legacy per-trace summary table once downstream
+-- consumers have migrated to uma_histogram_samples.sql.
 INCLUDE PERFETTO MODULE chrome.histograms;
 
 INCLUDE PERFETTO MODULE sql_packages.queries.uma_histogram_constants;
