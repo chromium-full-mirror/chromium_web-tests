@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 from unittest import mock
 
+from protos.perfetto.trace_summary import file_pb2, v2_metric_pb2
 from runner.config import Benchmark, RunConfig, TargetPlatform
 from runner.gather_metrics import generate_metrics_json
 
@@ -490,3 +491,59 @@ def test_generate_metrics_json_loadline1_csv(tmp_path: Path) -> None:
           "improvement_direction": "up",
       },
   ]
+
+
+def _write_v2_summary(pb_path: Path, samples_by_id: dict[str,
+                                                         list[float]]) -> None:
+  summary = file_pb2.TraceSummary()
+  for metric_id, values in samples_by_id.items():
+    bundle = summary.metric_bundles.add()
+    spec = bundle.specs.add()
+    spec.id = metric_id
+    spec.value = "value"
+    spec.dimension_uniqueness = (
+        v2_metric_pb2.TraceMetricV2Spec.DimensionUniqueness.NOT_UNIQUE)
+    spec.unit = v2_metric_pb2.TraceMetricV2Spec.MetricUnit.TIME_MICROS
+    spec.polarity = (
+        v2_metric_pb2.TraceMetricV2Spec.MetricPolarity.LOWER_IS_BETTER)
+    for val in values:
+      row = bundle.row.add()
+      row.values.add().double_value = val
+  pb_path.parent.mkdir(parents=True, exist_ok=True)
+  pb_path.write_bytes(summary.SerializeToString())
+
+
+def test_generate_metrics_json_deduplicates_symlinked_v2_metrics_pb(
+    tmp_path: Path) -> None:
+  results_dir = tmp_path / "docs_symlink_run"
+  browser_dir = (
+      results_dir / "docs" / "pass" / "2026-11-20_100000" / "chrome_v158")
+  real_pb = (
+      browser_dir / "stories" / "clicks" / "0" / "0_default" /
+      "trace_processor" / "v2_metrics.pb")
+  _write_v2_summary(real_pb, {
+      "uma.EventLatency.KeyPressed.TotalLatency": [10000.0],
+  })
+  # Mimic Crossbench's convenience symlinks under stories/.
+  (browser_dir / "stories" / "clicks" / "v2_metrics.pb").symlink_to(real_pb)
+  (browser_dir / "stories" / "v2_metrics.pb").symlink_to(real_pb)
+
+  with (
+      mock.patch(
+          "runner.gather_metrics.enumerate_all_tests",
+          return_value=[_fake_benchmark("docs")],
+      ),
+      mock.patch("runner.gather_metrics._git_bytes", return_value=None),
+  ):
+    generate_metrics_json(results_dir)
+
+  output = json.loads((results_dir / "metrics.json").read_text("utf-8"))
+  assert output["metrics"] == [{
+      "test_name": "docs",
+      "variant": "",
+      "browser": "chrome_v158",
+      "metric": "uma.EventLatency.KeyPressed.TotalLatency",
+      "values": [10000.0],
+      "units": "TIME_MICROS",
+      "improvement_direction": "down",
+  }]

@@ -423,8 +423,14 @@ def generate_metrics_json(results_dir: Path,
             _parse_benchmark_score_csv(score_csv, test_obj.name,
                                        test_obj.variant))
 
-      # 3. Parse Perfetto v2_metrics.pb
+      # 3. Parse Perfetto v2_metrics.pb (deduplicating Crossbench's convenience
+      # symlinks such as stories/v2_metrics.pb).
+      seen_pb_files: set[Path] = set()
       for pb_file in sorted(pass_dir.rglob("v2_metrics.pb")):
+        resolved = pb_file.resolve()
+        if resolved in seen_pb_files:
+          continue
+        seen_pb_files.add(resolved)
         # Extract browser from path (e.g. <timestamp>/<browser>/...)
         rel_parts = pb_file.relative_to(pass_dir).parts
         if len(rel_parts) > 1:
