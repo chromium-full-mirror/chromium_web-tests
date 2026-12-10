@@ -174,10 +174,10 @@ def _extract_git_metadata(metadata: dict[str, Any], has_cb_patch: bool) -> None:
 
 
 def _parse_v2_metrics(pb_file: Path, test_name: str, variant: str,
-                      browser: str) -> list[dict]:
+                      browser: str) -> list[dict[str, Any]]:
 
   metric_polarity = v2_metric_pb2.TraceMetricV2Spec.MetricPolarity
-  metrics = []
+  grouped: dict[str, dict[str, Any]] = {}
   summary = file_pb2.TraceSummary()
   summary.ParseFromString(pb_file.read_bytes())
   for bundle in summary.metric_bundles:
@@ -223,16 +223,22 @@ def _parse_v2_metrics(pb_file: Path, test_name: str, variant: str,
         else:
           unit = "unknown"
 
-        metrics.append({
-            "test_name": test_name,
-            "variant": variant,
-            "browser": browser,
-            "metric": metric_name,
-            "values": [val],
-            "units": unit,
-            "improvement_direction": imp_dir
-        })
-  return metrics
+        # Group multi-row (NOT_UNIQUE) samples within a single v2_metrics.pb
+        # into one entry so each trace/iteration preserves its sample cluster.
+        entry = grouped.get(metric_name)
+        if entry is None:
+          grouped[metric_name] = {
+              "test_name": test_name,
+              "variant": variant,
+              "browser": browser,
+              "metric": metric_name,
+              "values": [val],
+              "units": unit,
+              "improvement_direction": imp_dir,
+          }
+        else:
+          entry["values"].append(val)
+  return list(grouped.values())
 
 
 def _parse_probe_json(json_file: Path, test_name: str,

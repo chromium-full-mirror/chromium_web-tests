@@ -547,3 +547,72 @@ def test_generate_metrics_json_deduplicates_symlinked_v2_metrics_pb(
       "units": "TIME_MICROS",
       "improvement_direction": "down",
   }]
+
+
+def test_generate_metrics_json_groups_not_unique_v2_samples_per_iteration(
+    tmp_path: Path) -> None:
+  results_dir = tmp_path / "docs_run"
+  pass1_pb = (
+      results_dir / "docs" / "pass" / "2026-11-20_100000" / "chrome_v158" /
+      "first_run" / "trace_processor" / "v2_metrics.pb")
+  pass2_pb = (
+      results_dir / "docs" / "pass" / "2026-11-20_100500" / "chrome_v158" /
+      "first_run" / "trace_processor" / "v2_metrics.pb")
+
+  _write_v2_summary(
+      pass1_pb,
+      {
+          "uma.EventLatency.KeyPressed.TotalLatency": [
+              10000.0,
+              20000.0,
+              50000.0,
+          ],
+          "uma.EventLatency.GestureTap.TotalLatency": [15000.0],
+      },
+  )
+  _write_v2_summary(
+      pass2_pb,
+      {
+          "uma.EventLatency.KeyPressed.TotalLatency": [12000.0, 18000.0],
+      },
+  )
+
+  with (
+      mock.patch(
+          "runner.gather_metrics.enumerate_all_tests",
+          return_value=[_fake_benchmark("docs")],
+      ),
+      mock.patch("runner.gather_metrics._git_bytes", return_value=None),
+  ):
+    generate_metrics_json(results_dir)
+
+  output = json.loads((results_dir / "metrics.json").read_text("utf-8"))
+  assert output["metrics"] == [
+      {
+          "test_name": "docs",
+          "variant": "",
+          "browser": "chrome_v158",
+          "metric": "uma.EventLatency.KeyPressed.TotalLatency",
+          "values": [10000.0, 20000.0, 50000.0],
+          "units": "TIME_MICROS",
+          "improvement_direction": "down",
+      },
+      {
+          "test_name": "docs",
+          "variant": "",
+          "browser": "chrome_v158",
+          "metric": "uma.EventLatency.GestureTap.TotalLatency",
+          "values": [15000.0],
+          "units": "TIME_MICROS",
+          "improvement_direction": "down",
+      },
+      {
+          "test_name": "docs",
+          "variant": "",
+          "browser": "chrome_v158",
+          "metric": "uma.EventLatency.KeyPressed.TotalLatency",
+          "values": [12000.0, 18000.0],
+          "units": "TIME_MICROS",
+          "improvement_direction": "down",
+      },
+  ]
