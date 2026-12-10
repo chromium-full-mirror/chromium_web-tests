@@ -322,13 +322,7 @@ data_sources {
         histogram_name: "Discarding.DiscardLatency"
       }
       histograms {
-        histogram_name: "Discarding.DiscardingFocusedTab"
-      }
-      histograms {
         histogram_name: "Discarding.DiscardingFocusedTab2"
-      }
-      histograms {
-        histogram_name: "Discarding.DiscardingProtectedTab"
       }
       histograms {
         histogram_name: "Discarding.DiscardingProtectedTab2"
@@ -343,22 +337,19 @@ data_sources {
         histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.FixedWindow"
       }
       histograms {
-        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.FixedWindow.MissedVsyncAtStartOfFling"
-      }
-      histograms {
-        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.FixedWindow.MissedVsyncDueToDeceleratingInputFrameDelivery"
-      }
-      histograms {
-        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.FixedWindow.MissedVsyncDuringFastScroll"
-      }
-      histograms {
-        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.FixedWindow.MissedVsyncDuringFling"
-      }
-      histograms {
         histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.PerScroll"
       }
       histograms {
-        histogram_name: "Event.ScrollJank.EmptyGestureScrollUpdateFrame"
+        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.PerScroll.MissedVsyncAtStartOfFling"
+      }
+      histograms {
+        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.PerScroll.MissedVsyncDueToDeceleratingInputFrameDelivery"
+      }
+      histograms {
+        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.PerScroll.MissedVsyncDuringFastScroll"
+      }
+      histograms {
+        histogram_name: "Event.ScrollJank.DelayedFramesPercentage4.PerScroll.MissedVsyncDuringFling"
       }
       histograms {
         histogram_name: "Event.ScrollJank.FrameStageScrollIdBasedCalculationIssues"
@@ -373,7 +364,7 @@ data_sources {
         histogram_name: "Event.ScrollJank.MissedVsyncsMax.PerScroll"
       }
       histograms {
-        histogram_name: "Event.ScrollJank.MissedVsyncsMax4.FixedWindow"
+        histogram_name: "Event.ScrollJank.MissedVsyncsMax4.PerScroll"
       }
       histograms {
         histogram_name: "Event.ScrollJank.MissedVsyncsSum.FixedWindow"
@@ -382,7 +373,7 @@ data_sources {
         histogram_name: "Event.ScrollJank.MissedVsyncsSum.PerScroll"
       }
       histograms {
-        histogram_name: "Event.ScrollJank.MissedVsyncsSum4.FixedWindow"
+        histogram_name: "Event.ScrollJank.MissedVsyncsSum4.PerScroll"
       }
       histograms {
         histogram_name: "EventLatency.FirstGestureScrollUpdate.Autoscroll.TotalLatency2"
@@ -610,51 +601,6 @@ data_sources {
         histogram_name: "EventLatency.TouchReleased.TotalLatency"
       }
       histograms {
-        histogram_name: "EventLatency.TypingSequence.Jitter"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.Jitter.FixedWindow"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.Length"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.MaxStreak.100ms"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.MaxStreak.100ms.FixedWindow"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.MaxStreak.150ms"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.MaxStreak.150ms.FixedWindow"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.MaxStreak.200ms"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.MaxStreak.200ms.FixedWindow"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.StutterScore.100ms"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.StutterScore.100ms.FixedWindow"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.StutterScore.150ms"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.StutterScore.150ms.FixedWindow"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.StutterScore.200ms"
-      }
-      histograms {
-        histogram_name: "EventLatency.TypingSequence.StutterScore.200ms.FixedWindow"
-      }
-      histograms {
         histogram_name: "Graphics.Smoothness.Checkerboarding3.AllSequences"
       }
       histograms {
@@ -692,9 +638,6 @@ data_sources {
       }
       histograms {
         histogram_name: "Memory.Gpu.PrivateMemoryFootprint"
-      }
-      histograms {
-        histogram_name: "Memory.PartitionAlloc.MemoryReclaim"
       }
       histograms {
         histogram_name: "Memory.PartitionAlloc.PeriodicPurge.Subsampled"
@@ -770,12 +713,6 @@ data_sources {
       }
       histograms {
         histogram_name: "WebRTC.Video.RenderFramesPerSecond"
-      }
-      histograms {
-        histogram_name: "WebVitals.FirstContentfulPaint3"
-      }
-      histograms {
-        histogram_name: "WebVitals.InteractionToNextPaint2"
       }
     }
   }

@@ -280,13 +280,7 @@ data_sources: {
         histogram_name: "Discarding.DiscardLatency"
       }
       histograms {
-        histogram_name: "Discarding.DiscardingFocusedTab"
-      }
-      histograms {
         histogram_name: "Discarding.DiscardingFocusedTab2"
-      }
-      histograms {
-        histogram_name: "Discarding.DiscardingProtectedTab"
       }
       histograms {
         histogram_name: "Discarding.DiscardingProtectedTab2"
@@ -335,9 +329,6 @@ data_sources: {
       }
       histograms {
         histogram_name: "Memory.Gpu.PrivateMemoryFootprint"
-      }
-      histograms {
-        histogram_name: "Memory.PartitionAlloc.MemoryReclaim"
       }
       histograms {
         histogram_name: "Memory.PartitionAlloc.PeriodicPurge.Subsampled"
@@ -401,12 +392,6 @@ data_sources: {
       }
       histograms {
         histogram_name: "WebRTC.Video.RenderFramesPerSecond"
-      }
-      histograms {
-        histogram_name: "WebVitals.FirstContentfulPaint3"
-      }
-      histograms {
-        histogram_name: "WebVitals.InteractionToNextPaint2"
       }
     }
   }
