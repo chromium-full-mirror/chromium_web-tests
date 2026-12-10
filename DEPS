@@ -47,7 +47,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling tsproxy
   # and whatever else without interference from each other.
-  'crossbench_revision': '49eaef302c08de37efb844abe955e6e5725bf795',
+  'crossbench_revision': 'f05a4bc4fc8ff796cb675846403d29c7776125a7',
 
   # Set to False to skip development-only hooks
   'checkout_web_tests_dev': True,
