@@ -4,7 +4,14 @@
 
 import {describe, it} from 'node:test';
 import assert from 'node:assert';
-import {mean, permutationTest, holmBonferroni} from '../stats.js';
+import {
+  mean,
+  max,
+  percentile,
+  permutationTest,
+  clusterPermutationTests,
+  holmBonferroni,
+} from '../stats.js';
 
 describe('stats', () => {
   describe('mean()', () => {
@@ -29,6 +36,71 @@ describe('stats', () => {
 
     it('should handle a single element array', () => {
       assert.strictEqual(mean([42]), 42);
+    });
+  });
+
+  describe('max() and percentile()', () => {
+    it('should compute max without mutating input', () => {
+      const arr = [5, 1, 9, 3];
+      assert.strictEqual(max(arr), 9);
+      assert.deepStrictEqual(arr, [5, 1, 9, 3]);
+      assert.strictEqual(max([]), 0);
+    });
+
+    it('should compute linear-interpolated percentiles matching Perfetto', () => {
+      const arr = [40, 10, 30, 20, 50];
+      assert.strictEqual(percentile(arr, 0), 10);
+      assert.strictEqual(percentile(arr, 50), 30);
+      assert.strictEqual(percentile(arr, 75), 40);
+      assert.strictEqual(percentile(arr, 90), 46);
+      assert.strictEqual(percentile(arr, 100), 50);
+      assert.deepStrictEqual(arr, [40, 10, 30, 20, 50]);
+    });
+  });
+
+  describe('clusterPermutationTests()', () => {
+    it('should permute at the iteration (cluster) level, not individual events', () => {
+      // 2 iterations vs 2 iterations has only C(4, 2) = 6 splits, so the lowest
+      // possible exact two-tailed p-value is 2/6 = 1/3 — even when each
+      // iteration has 20 identical samples (avoiding pseudoreplication).
+      const left = [Array(20).fill(10), Array(20).fill(11)];
+      const right = [Array(20).fill(100), Array(20).fill(101)];
+      const pVals = clusterPermutationTests(left, right, [50, 90]);
+      assert.ok(Math.abs(pVals.avg - 2 / 6) < 1e-12);
+      assert.ok(Math.abs(pVals.p50 - 2 / 6) < 1e-12);
+      assert.ok(Math.abs(pVals.p90 - 2 / 6) < 1e-12);
+      assert.ok(Math.abs(pVals.max - 2 / 6) < 1e-12);
+    });
+
+    it('should return exact 2/252 for 5 vs 5 separated iteration clusters', () => {
+      const left = [1, 2, 3, 4, 5].map((base) => [base, base + 0.1, base + 10]);
+      const right = [101, 102, 103, 104, 105].map((base) => [
+        base,
+        base + 0.1,
+        base + 10,
+      ]);
+      const pVals = clusterPermutationTests(left, right, [50, 90, 95]);
+      assert.strictEqual(pVals.avg, 2 / 252);
+      assert.strictEqual(pVals.p50, 2 / 252);
+      assert.strictEqual(pVals.p90, 2 / 252);
+      assert.strictEqual(pVals.p95, 2 / 252);
+      assert.strictEqual(pVals.max, 2 / 252);
+    });
+
+    it('should return 1.0 when pooled statistics are identical', () => {
+      const left = [
+        [10, 20, 30],
+        [40, 50, 60],
+      ];
+      const right = [
+        [60, 50, 40],
+        [30, 20, 10],
+      ];
+      const pVals = clusterPermutationTests(left, right, [50, 90]);
+      assert.strictEqual(pVals.avg, 1.0);
+      assert.strictEqual(pVals.p50, 1.0);
+      assert.strictEqual(pVals.p90, 1.0);
+      assert.strictEqual(pVals.max, 1.0);
     });
   });
 

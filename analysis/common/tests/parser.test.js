@@ -4,7 +4,12 @@
 
 import {describe, it} from 'node:test';
 import assert from 'node:assert';
-import {extractAggMode, parseDataset} from '../parser.js';
+import {
+  extractAggMode,
+  getSampleSeriesDisplayName,
+  isSampleSeriesMetric,
+  parseDataset,
+} from '../parser.js';
 
 describe('parser', () => {
   it('should parse datasets and aggregate values', () => {
@@ -164,5 +169,101 @@ describe('parser', () => {
         extractAggMode('cuj.common-metrics.lmk_kill_count-1'),
         {displayName: 'cuj.common-metrics.lmk_kill_count-1', aggMode: 'raw'},
     );
+    assert.deepStrictEqual(
+        extractAggMode('uma.EventLatency.KeyPressed.TotalLatency-p90'),
+        {displayName: 'EventLatency.KeyPressed.TotalLatency', aggMode: 'p90'},
+    );
+    assert.deepStrictEqual(
+        extractAggMode(
+            'cuj.meet_jank.Graphics.Smoothness.PercentDroppedFrames4.AllSequences-p90',
+        ),
+        {
+          displayName:
+          'cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences',
+          aggMode: 'p90',
+        },
+    );
+    assert.deepStrictEqual(
+        extractAggMode('cuj.docs_tab_switches.tab_switch_latency-p90'),
+        {displayName: 'cuj.docs_tab_switches.tab_switch_latency', aggMode: 'p90'},
+    );
+  });
+
+  it('should identify raw sample-series metrics and preserve iteration clusters', () => {
+    assert.strictEqual(
+        isSampleSeriesMetric('uma.EventLatency.KeyPressed.TotalLatency'),
+        true,
+    );
+    // Value-count metrics include a `-<value_label>` suffix and are scalars.
+    assert.strictEqual(
+        isSampleSeriesMetric(
+            'uma.Viz.DisplayCompositor.OverlayStrategy-kNoStrategyUsed',
+        ),
+        false,
+    );
+    assert.strictEqual(
+        isSampleSeriesMetric(
+            'cuj.uma.lower_is_better-EventLatency.KeyPressed.TotalLatency-p90',
+        ),
+        false,
+    );
+    assert.strictEqual(
+        isSampleSeriesMetric(
+            'cuj.meet_jank.Graphics.Smoothness.PercentDroppedFrames4.AllSequences',
+        ),
+        true,
+    );
+    assert.strictEqual(
+        isSampleSeriesMetric(
+            'cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences-p90',
+        ),
+        false,
+    );
+    assert.strictEqual(
+        isSampleSeriesMetric('cuj.docs_tab_switches.tab_switch_latency'),
+        true,
+    );
+    assert.strictEqual(
+        getSampleSeriesDisplayName('uma.EventLatency.KeyPressed.TotalLatency'),
+        'EventLatency.KeyPressed.TotalLatency',
+    );
+    assert.strictEqual(
+        getSampleSeriesDisplayName(
+            'cuj.meet_jank.Graphics.Smoothness.PercentDroppedFrames4.AllSequences',
+        ),
+        'cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences',
+    );
+    assert.strictEqual(
+        getSampleSeriesDisplayName('cuj.docs_tab_switches.tab_switch_latency'),
+        'cuj.docs_tab_switches.tab_switch_latency',
+    );
+
+    const sampleJson = {
+      metrics: [
+        {
+          test_name: 'docs',
+          metric: 'uma.EventLatency.KeyPressed.TotalLatency',
+          values: [10, 20, 30],
+          units: 'TIME_MICROS',
+          improvement_direction: 'down',
+        },
+        {
+          test_name: 'docs',
+          metric: 'uma.EventLatency.KeyPressed.TotalLatency',
+          values: [40, 50],
+          units: 'TIME_MICROS',
+          improvement_direction: 'down',
+        },
+      ],
+    };
+    const map = parseDataset(JSON.stringify(sampleJson));
+    const entry = map
+        .get('docs')
+        .get('uma.EventLatency.KeyPressed.TotalLatency');
+    assert.deepStrictEqual(entry.values, [10, 20, 30, 40, 50]);
+    assert.deepStrictEqual(entry.iterations, [
+      [10, 20, 30],
+      [40, 50],
+    ]);
   });
 });

@@ -2,10 +2,21 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import {mean, stddev, permutationTest, holmBonferroni} from './stats.js';
+import {
+  mean,
+  max,
+  percentile,
+  percentileFromSorted,
+  stddev,
+  permutationTest,
+  clusterPermutationTests,
+  holmBonferroni,
+} from './stats.js';
 import {
   getDisplayName,
   getAggregationMode,
+  getSampleSeriesDisplayName,
+  isSampleSeriesMetric,
   matchesAggMode,
   parseDataset,
 } from './parser.js';
@@ -67,6 +78,56 @@ export function buildDataModel(dataModel) {
   return dataModel;
 }
 
+const POOLED_SAMPLE_PERCENTILES = [50, 75, 90, 95, 99];
+const POOLED_SAMPLE_AGG_MODES = [
+  'avg',
+  'p50',
+  'p75',
+  'p90',
+  'p95',
+  'p99',
+  'max',
+];
+
+function computeSampleStat(values, aggMode) {
+  if (aggMode === 'avg') return mean(values);
+  if (aggMode === 'max') return max(values);
+  return percentile(values, Number(aggMode.slice(1)));
+}
+
+function computePooledStats(pooledValues) {
+  if (pooledValues.length === 0) return null;
+  const sorted = Float64Array.from(pooledValues);
+  sorted.sort();
+  const stats = {
+    avg: mean(pooledValues),
+    max: sorted[sorted.length - 1],
+  };
+  for (const p of POOLED_SAMPLE_PERCENTILES) {
+    stats[`p${p}`] = percentileFromSorted(sorted, p);
+  }
+  return stats;
+}
+
+function buildComparisonDirection(change, improvementDirection) {
+  let isRegression = false;
+  let isImprovement = false;
+  if (
+    improvementDirection === 'up' ||
+    improvementDirection === 'HIGHER_IS_BETTER'
+  ) {
+    if (change < 0) isRegression = true;
+    if (change > 0) isImprovement = true;
+  } else if (
+    improvementDirection === 'down' ||
+    improvementDirection === 'LOWER_IS_BETTER'
+  ) {
+    if (change > 0) isRegression = true;
+    if (change < 0) isImprovement = true;
+  }
+  return {isRegression, isImprovement};
+}
+
 export function analyzeTestMetrics(testName, dataModel) {
   const groupMetrics = dataModel.groups.map(
       (group) => group.metrics.get(testName) || new Map(),
@@ -80,8 +141,148 @@ export function analyzeTestMetrics(testName, dataModel) {
   }
 
   let results = [];
+  // TODO(b/595374123): Remove supersededAggKeys deduplication once legacy
+  // pre-aggregated UMA summary metrics are retired.
+  // Track (displayName, aggMode) pairs computed from raw per-sample metrics
+  // so legacy pre-aggregated summary rows are not duplicated alongside them.
+  const supersededAggKeys = new Set();
 
+  // First pass: process raw sample-series metrics using pooled quantiles and
+  // iteration-level (cluster) permutation tests.
   for (const metricName of allMetricNames) {
+    if (!isSampleSeriesMetric(metricName)) continue;
+
+    const groupDataList = groupMetrics.map((metrics) =>
+      metrics.get(metricName),
+    );
+    const missingData = groupDataList.some((data) => !data);
+    if (groupDataList.every((data) => !data)) continue;
+
+    const displayName = getSampleSeriesDisplayName(metricName);
+    const groupClustersList = groupDataList.map((data) => {
+      if (!data) return [];
+      if (Array.isArray(data.iterations) && data.iterations.length > 0) {
+        return data.iterations;
+      }
+      return data.values.length > 0 ? [data.values] : [];
+    });
+    const groupValuesList = groupDataList.map((data) =>
+      data ? data.values : [],
+    );
+    const groupCounts = groupClustersList.map((clusters) => clusters.length);
+    const groupPooledStats = groupValuesList.map((vals) =>
+      computePooledStats(vals),
+    );
+
+    const units = groupDataList.find((data) => data != null)?.units || '';
+    const improvementDirection =
+      groupDataList.find((data) => data != null)?.improvement_direction || null;
+
+    // Run one shared cluster permutation pass per variant vs baseline across
+    // all derived aggregations.
+    const clusterPValuesByVariant = [];
+    if (dataModel.groups.length >= 2) {
+      const lClusters = groupClustersList[0];
+      for (let i = 1; i < dataModel.groups.length; i++) {
+        const rClusters = groupClustersList[i];
+        const compMissingData = !groupDataList[0] || !groupDataList[i];
+        const compInsufficientData =
+          compMissingData || lClusters.length < 2 || rClusters.length < 2;
+        if (!compInsufficientData) {
+          clusterPValuesByVariant.push(
+              clusterPermutationTests(
+                  lClusters,
+                  rClusters,
+                  POOLED_SAMPLE_PERCENTILES,
+              ),
+          );
+        } else {
+          clusterPValuesByVariant.push(null);
+        }
+      }
+    }
+
+    for (const aggMode of POOLED_SAMPLE_AGG_MODES) {
+      supersededAggKeys.add(`${displayName}\0${aggMode}`);
+
+      const groupMeans = groupPooledStats.map((stats) =>
+        stats ? stats[aggMode] : null,
+      );
+      const groupStddevs = groupClustersList.map((clusters) =>
+        clusters.length > 1 ?
+          stddev(clusters.map((c) => computeSampleStat(c, aggMode))) :
+          0,
+      );
+
+      const comparisons = [];
+      if (dataModel.groups.length >= 2) {
+        const lStat = groupMeans[0];
+        const lClusters = groupClustersList[0];
+        for (let i = 1; i < dataModel.groups.length; i++) {
+          const rStat = groupMeans[i];
+          const rClusters = groupClustersList[i];
+          const compMissingData = !groupDataList[0] || !groupDataList[i];
+          const compInsufficientData =
+            compMissingData || lClusters.length < 2 || rClusters.length < 2;
+
+          let change = 0;
+          let isRegression = false;
+          let isImprovement = false;
+          let pValue = null;
+
+          if (!compMissingData) {
+            change =
+              lStat !== 0 && lStat !== null && rStat !== null ?
+                (rStat - lStat) / lStat :
+                0;
+            ({isRegression, isImprovement} = buildComparisonDirection(
+                change,
+                improvementDirection,
+            ));
+            const pMap = clusterPValuesByVariant[i - 1];
+            if (pMap) {
+              pValue = pMap[aggMode];
+            }
+          }
+
+          comparisons.push({
+            change,
+            isRegression,
+            isImprovement,
+            pValue,
+            rawSignificant: pValue !== null && pValue <= 0.05,
+            missingData: compMissingData,
+            insufficientData: compInsufficientData,
+          });
+        }
+      }
+
+      results.push({
+        metricName: displayName,
+        originalMetricName: `${metricName}-${aggMode}`,
+        aggMode,
+        groupCounts,
+        groupMeans,
+        groupStddevs,
+        groupValuesList,
+        comparisons,
+        improvementDirection,
+        missingData,
+        units,
+      });
+    }
+  }
+
+  // Second pass: standard scalar/summary metrics.
+  for (const metricName of allMetricNames) {
+    if (isSampleSeriesMetric(metricName)) continue;
+
+    const displayName = getDisplayName(metricName);
+    const aggMode = getAggregationMode(metricName);
+    if (supersededAggKeys.has(`${displayName}\0${aggMode}`)) {
+      continue;
+    }
+
     const groupDataList = groupMetrics.map((metrics) =>
       metrics.get(metricName),
     );
@@ -91,7 +292,6 @@ export function analyzeTestMetrics(testName, dataModel) {
       continue;
     }
 
-    const displayName = getDisplayName(metricName);
     const groupValuesList = groupDataList.map((data) =>
       data ? data.values : [],
     );
@@ -131,19 +331,10 @@ export function analyzeTestMetrics(testName, dataModel) {
               (rMean - lMean) / lMean :
               0;
 
-          if (
-            improvementDirection === 'up' ||
-            improvementDirection === 'HIGHER_IS_BETTER'
-          ) {
-            if (change < 0) isRegression = true;
-            if (change > 0) isImprovement = true;
-          } else if (
-            improvementDirection === 'down' ||
-            improvementDirection === 'LOWER_IS_BETTER'
-          ) {
-            if (change > 0) isRegression = true;
-            if (change < 0) isImprovement = true;
-          }
+          ({isRegression, isImprovement} = buildComparisonDirection(
+              change,
+              improvementDirection,
+          ));
 
           if (!compInsufficientData) {
             pValue = permutationTest(lVals, rVals);
@@ -165,7 +356,7 @@ export function analyzeTestMetrics(testName, dataModel) {
     results.push({
       metricName: displayName,
       originalMetricName: metricName,
-      aggMode: getAggregationMode(metricName),
+      aggMode,
       groupCounts,
       groupMeans,
       groupStddevs,
