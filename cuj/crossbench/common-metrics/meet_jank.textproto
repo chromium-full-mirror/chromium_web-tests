@@ -2,6 +2,9 @@
 # Use of this source code is governed by a BSD-style license that can be
 # found in the LICENSE file.
 
+# TODO(b/595374123): Remove legacy pre-aggregated meet_jank_query and
+# cuj.meet_jank once downstream consumers migrate to the per-histogram
+# raw-sample specs below.
 query {
   id: "meet_jank_query"
   table {
@@ -21,5 +24,63 @@ metric_spec: {
   polarity: LOWER_IS_BETTER
   query: {
     inner_query_id: "meet_jank_query"
+  }
+}
+
+query {
+  id: "meet_jank_samples_query"
+  table {
+    table_name: "meet_jank_samples"
+    module_name: "sql_packages.queries.meet_jank"
+    column_names: "hist_name"
+    column_names: "value"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_jank.Graphics.Smoothness.PercentDroppedFrames3.AllSequences"
+  value: "value"
+  dimension_uniqueness: NOT_UNIQUE
+  unit: PERCENTAGE
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_jank_samples_query"
+    filters {
+      column_name: "hist_name"
+      op: EQUAL
+      string_rhs: "Graphics.Smoothness.PercentDroppedFrames3.AllSequences"
+    }
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_jank.Graphics.Smoothness.PercentDroppedFrames4.AllSequences"
+  value: "value"
+  dimension_uniqueness: NOT_UNIQUE
+  unit: PERCENTAGE
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_jank_samples_query"
+    filters {
+      column_name: "hist_name"
+      op: EQUAL
+      string_rhs: "Graphics.Smoothness.PercentDroppedFrames4.AllSequences"
+    }
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_jank.Graphics.Smoothness.Jank3.AllSequences"
+  value: "value"
+  dimension_uniqueness: NOT_UNIQUE
+  unit: COUNT
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_jank_samples_query"
+    filters {
+      column_name: "hist_name"
+      op: EQUAL
+      string_rhs: "Graphics.Smoothness.Jank3.AllSequences"
+    }
   }
 }

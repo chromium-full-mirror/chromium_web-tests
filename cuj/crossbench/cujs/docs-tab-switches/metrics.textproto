@@ -49,6 +49,9 @@ metric_spec: {
   }
 }
 
+# TODO(b/595374123): Remove legacy pre-aggregated tab_switch_latency_output
+# summary specs (.avg/.max/.p90/.p50/.count) once downstream consumers migrate
+# to cuj.docs_tab_switches.tab_switch_latency below.
 query {
   id: "tab_switch_latency_output"
   table {
@@ -100,5 +103,25 @@ metric_spec: {
   polarity: LOWER_IS_BETTER
   query: {
     inner_query_id: "tab_switch_latency_output"
+  }
+}
+
+query {
+  id: "tab_switch_latency_samples"
+  table {
+    table_name: "tab_switch_latency_samples"
+    module_name: "sql_packages.cujs.docs_tab_switches.tab_switch_latency"
+    column_names: "dur"
+  }
+}
+
+metric_spec: {
+  id: "cuj.docs_tab_switches.tab_switch_latency"
+  value: "dur"
+  dimension_uniqueness: NOT_UNIQUE
+  unit: TIME_MILLIS
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "tab_switch_latency_samples"
   }
 }
