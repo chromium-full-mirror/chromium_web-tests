@@ -22,7 +22,17 @@
                   required: false
                   wait: true
                 }
-                timeout: 5s
+                timeout: 3s
+                source: touch
+              }
+              {
+                action: click
+                position: {
+                  selector: "xpath///button[.//span[text()='Allow microphone and camera']]"
+                  required: false
+                  wait: true
+                }
+                timeout: 3s
                 source: touch
               }
               // Grant camera and microphone permissions on the Android system dialogue if present.
