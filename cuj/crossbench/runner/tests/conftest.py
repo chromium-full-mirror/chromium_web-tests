@@ -11,10 +11,14 @@ RUNNER_ROOT = Path(__file__).resolve().parent.parent
 WEB_TESTS_ROOT = RUNNER_ROOT.parent.parent.parent
 
 for extra_path in (
-    RUNNER_ROOT,
-    WEB_TESTS_ROOT / "third_party" / "crossbench" / "third_party" / "protoc" /
-    "gen",
-    WEB_TESTS_ROOT / "third_party" / "crossbench",
+  RUNNER_ROOT,
+  WEB_TESTS_ROOT
+  / "third_party"
+  / "crossbench"
+  / "third_party"
+  / "protoc"
+  / "gen",
+  WEB_TESTS_ROOT / "third_party" / "crossbench",
 ):
   path_str = str(extra_path)
   if path_str not in sys.path:

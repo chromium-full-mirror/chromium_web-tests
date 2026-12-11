@@ -12,25 +12,30 @@ if TYPE_CHECKING:
   from presubmit_support import InputApi
 
 SOURCE_SKIP_RE: Final[tuple[str, ...]] = (
-    r"^buildtools/.*",
-    r"^third_party/.*",
+  r"^buildtools/.*",
+  r"^third_party/.*",
 )
 
 _SKIP_GLOBS: Final[tuple[str, ...]] = (
-    "*buildtools/*",
-    "*third_party/*",
+  "*buildtools/*",
+  "*third_party/*",
 )
 
 
 def IsSkippedPath(input_api: InputApi, file_path: str) -> bool:
   return any(
-      input_api.fnmatch.fnmatch(file_path, pattern) for pattern in _SKIP_GLOBS)
+    input_api.fnmatch.fnmatch(file_path, pattern) for pattern in _SKIP_GLOBS
+  )
 
 
 def GetNodeExecutable(input_api: InputApi) -> str:
   node_base = (
-      Path(input_api.change.RepositoryRoot()) / "third_party" / "crossbench" /
-      "third_party" / "node")
+    Path(input_api.change.RepositoryRoot())
+    / "third_party"
+    / "crossbench"
+    / "third_party"
+    / "node"
+  )
   if input_api.platform == "win32":
     return str(node_base / "node.exe")
   return str(node_base / "bin" / "node")
@@ -44,8 +49,9 @@ def ModifiedFiles(input_api: InputApi, filename_pattern: str) -> list[str]:
       continue
     if not input_api.os_path.isfile(file_path):
       continue
-    rel_path = input_api.os_path.relpath(file_path,
-                                         input_api.PresubmitLocalPath())
+    rel_path = input_api.os_path.relpath(
+      file_path, input_api.PresubmitLocalPath()
+    )
     if IsSkippedPath(input_api, rel_path):
       continue
     files_to_check.append(rel_path)

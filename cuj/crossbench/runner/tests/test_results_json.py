@@ -19,61 +19,65 @@ if TYPE_CHECKING:
 
 
 def _make_benchmark(
-    tmp_path: Path,
-    name: str,
-    variant: str = "",
+  tmp_path: Path,
+  name: str,
+  variant: str = "",
 ) -> runner_config.Benchmark:
   bench_dir = tmp_path / "benchmarks" / name
   bench_dir.mkdir(parents=True, exist_ok=True)
   flags_file = bench_dir / "flags.hjson"
   flags_file.write_text("{}", encoding="utf-8")
   return runner_config.Benchmark(
-      name=name,
-      variant=variant,
-      path=bench_dir,
-      browser_flags=flags_file,
-      extensions=None,
-      crossbench_args="",
+    name=name,
+    variant=variant,
+    path=bench_dir,
+    browser_flags=flags_file,
+    extensions=None,
+    crossbench_args="",
   )
 
 
 def _make_run_config(
-    results_root: Path,
-    tests: list[runner_config.TestInvocationConfig],
+  results_root: Path,
+  tests: list[runner_config.TestInvocationConfig],
 ) -> runner_config.RunConfig:
   return runner_config.RunConfig(
-      platform=runner_config.TargetPlatform.ANDROID,
-      device="192.168.231.100:5555",
-      adb_bin=None,
-      browser=None,
-      secrets=None,
-      wpr=None,
-      upload=False,
-      results_root=results_root,
-      tag=None,
-      debug=False,
-      dry_run=False,
-      no_symlinks=True,
-      list_tests=False,
-      tests=tests,
+    platform=runner_config.TargetPlatform.ANDROID,
+    device="192.168.231.100:5555",
+    adb_bin=None,
+    browser=None,
+    secrets=None,
+    wpr=None,
+    upload=False,
+    results_root=results_root,
+    tag=None,
+    debug=False,
+    dry_run=False,
+    no_symlinks=True,
+    list_tests=False,
+    tests=tests,
   )
 
 
 def test_run_tests_writes_grouped_per_test_verdicts_and_retries(
-    tmp_path: Path) -> None:
+  tmp_path: Path,
+) -> None:
   speedometer = _make_benchmark(tmp_path, "speedometer_3.1")
   motionmark = _make_benchmark(tmp_path, "motionmark_1.3")
   jetstream = _make_benchmark(tmp_path, "jetstream_2.2")
   loadline = _make_benchmark(tmp_path, "loadline2", variant="phone")
 
   tests_cfg = [
-      runner_config.TestInvocationConfig(test=speedometer, min_successes=1),
-      runner_config.TestInvocationConfig(
-          test=motionmark, min_successes=1, max_consecutive_failures=2),
-      runner_config.TestInvocationConfig(
-          test=jetstream, min_successes=1, max_consecutive_failures=2),
-      runner_config.TestInvocationConfig(
-          test=loadline, min_successes=3, max_consecutive_failures=1),
+    runner_config.TestInvocationConfig(test=speedometer, min_successes=1),
+    runner_config.TestInvocationConfig(
+      test=motionmark, min_successes=1, max_consecutive_failures=2
+    ),
+    runner_config.TestInvocationConfig(
+      test=jetstream, min_successes=1, max_consecutive_failures=2
+    ),
+    runner_config.TestInvocationConfig(
+      test=loadline, min_successes=3, max_consecutive_failures=1
+    ),
   ]
   results_root = tmp_path / "results_2026-11-25_010000"
   run_cfg = _make_run_config(results_root, tests_cfg)
@@ -95,57 +99,62 @@ def test_run_tests_writes_grouped_per_test_verdicts_and_retries(
 
     if cb_name == "speedometer_3.1":
       (results_path / "raw_crossbench_logs.txt").write_text(
-          "Score: 42.1\n", encoding="utf-8")
+        "Score: 42.1\n", encoding="utf-8"
+      )
       return
 
     if cb_name == "motionmark_1.3":
       (results_path / "raw_crossbench_logs.txt").write_text(
-          f"Attempt {attempt}\n"
-          "CrossbenchError: Renderer process crashed during Canvas Arcs\n",
-          encoding="utf-8",
+        f"Attempt {attempt}\n"
+        "CrossbenchError: Renderer process crashed during Canvas Arcs\n",
+        encoding="utf-8",
       )
       raise RuntimeError("Crossbench failed with exit code 1")
 
     if cb_name == "jetstream_2.2":
       if attempt == 1:
         (results_path / "raw_crossbench_logs.txt").write_text(
-            "TimeoutError: transient startup stall\n", encoding="utf-8")
+          "TimeoutError: transient startup stall\n", encoding="utf-8"
+        )
         raise RuntimeError("Crossbench failed with exit code 1")
       (results_path / "raw_crossbench_logs.txt").write_text(
-          "JetStream passed on retry\n", encoding="utf-8")
+        "JetStream passed on retry\n", encoding="utf-8"
+      )
       return
 
     if cb_name == "loadline2":
       if attempt == 1:
         (results_path / "raw_crossbench_logs.txt").write_text(
-            "Pass 1 of 3\n", encoding="utf-8")
+          "Pass 1 of 3\n", encoding="utf-8"
+        )
         return
       (results_path / "raw_crossbench_logs.txt").write_text(
-          "AssertionError: WPR archive proxy exited unexpectedly\n",
-          encoding="utf-8",
+        "AssertionError: WPR archive proxy exited unexpectedly\n",
+        encoding="utf-8",
       )
       raise RuntimeError("Crossbench failed with exit code 1")
 
   with (
-      mock.patch(
-          "runner.runner.execute_crossbench",
-          side_effect=fake_execute_crossbench,
-      ),
-      mock.patch("runner.runner.dt") as mock_dt,
+    mock.patch(
+      "runner.runner.execute_crossbench",
+      side_effect=fake_execute_crossbench,
+    ),
+    mock.patch("runner.runner.dt") as mock_dt,
   ):
     mock_dt.now.side_effect = fake_now
     all_passed, states = run_tests(tests_cfg, run_cfg)
 
   assert all_passed is False
   assert [s.status for s in states] == [
-      runner_config.TestStatus.PASS,
-      runner_config.TestStatus.FAIL,
-      runner_config.TestStatus.PASS,
-      runner_config.TestStatus.FAIL,
+    runner_config.TestStatus.PASS,
+    runner_config.TestStatus.FAIL,
+    runner_config.TestStatus.PASS,
+    runner_config.TestStatus.FAIL,
   ]
 
   results_json = json.loads(
-      (results_root / "web_tests_results.json").read_text(encoding="utf-8"))
+    (results_root / "web_tests_results.json").read_text(encoding="utf-8")
+  )
   assert results_json["passes"] == 3
   assert results_json["failures"] == 4
 

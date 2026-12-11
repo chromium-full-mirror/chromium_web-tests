@@ -18,11 +18,12 @@ def _clean_cr(line: str) -> str:
 
 def setup_logging() -> None:
   logging.basicConfig(
-      level=logging.INFO,
-      format="%(message)s",
-      datefmt="[%X]",
-      handlers=[RichHandler(show_time=False, show_path=False)],
-      force=True)
+    level=logging.INFO,
+    format="%(message)s",
+    datefmt="[%X]",
+    handlers=[RichHandler(show_time=False, show_path=False)],
+    force=True,
+  )
 
 
 class LogCapture:

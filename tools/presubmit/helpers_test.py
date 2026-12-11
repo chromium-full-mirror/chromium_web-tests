@@ -16,7 +16,6 @@ from presubmit import common, format_check, ruff_check
 
 
 class CommonHelpersTest(unittest.TestCase):
-
   def _make_input_api(self, root: str = "/repo") -> mock.MagicMock:
     input_api = mock.MagicMock()
     input_api.fnmatch = fnmatch
@@ -35,18 +34,17 @@ class CommonHelpersTest(unittest.TestCase):
   def test_get_node_executable_linux_and_windows(self) -> None:
     input_api = self._make_input_api("/repo")
     self.assertEqual(
-        common.GetNodeExecutable(input_api),
-        "/repo/third_party/crossbench/third_party/node/bin/node",
+      common.GetNodeExecutable(input_api),
+      "/repo/third_party/crossbench/third_party/node/bin/node",
     )
     input_api.platform = "win32"
     self.assertEqual(
-        common.GetNodeExecutable(input_api),
-        "/repo/third_party/crossbench/third_party/node/node.exe",
+      common.GetNodeExecutable(input_api),
+      "/repo/third_party/crossbench/third_party/node/node.exe",
     )
 
 
 class FormatCheckTest(unittest.TestCase):
-
   def test_commit_uses_check_flag_and_presubmit_error(self) -> None:
     input_api = mock.MagicMock()
     input_api.python3_executable = "vpython3"
@@ -55,11 +53,14 @@ class FormatCheckTest(unittest.TestCase):
     output_api.PresubmitError.side_effect = lambda msg, **kw: ("err", msg, kw)
 
     proc = subprocess.CompletedProcess(
-        [], returncode=1, stdout="/repo/a.hjson\n", stderr="")
+      [], returncode=1, stdout="/repo/a.hjson\n", stderr=""
+    )
     with mock.patch.object(
-        format_check.subprocess, "run", return_value=proc) as run_mock:
+      format_check.subprocess, "run", return_value=proc
+    ) as run_mock:
       results = format_check.CheckFormattedFiles(
-          input_api, output_api, ["a.hjson", "b.py"], on_commit=True)
+        input_api, output_api, ["a.hjson", "b.py"], on_commit=True
+      )
 
     cmd = run_mock.call_args.args[0]
     self.assertIn("--check", cmd)
@@ -73,16 +74,21 @@ class FormatCheckTest(unittest.TestCase):
     input_api.python3_executable = "vpython3"
     input_api.change.RepositoryRoot.return_value = "/repo"
     output_api = mock.MagicMock()
-    output_api.PresubmitPromptWarning.side_effect = (
-        lambda msg, **kw: ("warn", msg, kw)
+    output_api.PresubmitPromptWarning.side_effect = lambda msg, **kw: (
+      "warn",
+      msg,
+      kw,
     )
 
     proc = subprocess.CompletedProcess(
-        [], returncode=1, stdout="/repo/a.pbtxt\n", stderr="")
+      [], returncode=1, stdout="/repo/a.pbtxt\n", stderr=""
+    )
     with mock.patch.object(
-        format_check.subprocess, "run", return_value=proc) as run_mock:
+      format_check.subprocess, "run", return_value=proc
+    ) as run_mock:
       results = format_check.CheckFormattedFiles(
-          input_api, output_api, ["a.pbtxt"], on_commit=False)
+        input_api, output_api, ["a.pbtxt"], on_commit=False
+      )
 
     cmd = run_mock.call_args.args[0]
     self.assertNotIn("--check", cmd)
@@ -91,7 +97,6 @@ class FormatCheckTest(unittest.TestCase):
 
 
 class RuffCheckTest(unittest.TestCase):
-
   def test_commit_does_not_pass_fix(self) -> None:
     input_api = mock.MagicMock()
     input_api.python3_executable = "vpython3"
@@ -99,16 +104,18 @@ class RuffCheckTest(unittest.TestCase):
     output_api = mock.MagicMock()
 
     with (
-        mock.patch.object(
-            ruff_check, "GetUntrackedFiles", return_value=["scratch.py"]),
-        mock.patch.object(
-            ruff_check.subprocess,
-            "run",
-            return_value=subprocess.CompletedProcess([], 0, "", ""),
-        ) as run_mock,
+      mock.patch.object(
+        ruff_check, "GetUntrackedFiles", return_value=["scratch.py"]
+      ),
+      mock.patch.object(
+        ruff_check.subprocess,
+        "run",
+        return_value=subprocess.CompletedProcess([], 0, "", ""),
+      ) as run_mock,
     ):
       results = ruff_check.RunRuff(
-          input_api, output_api, Path("/repo"), on_commit=True)
+        input_api, output_api, Path("/repo"), on_commit=True
+      )
 
     self.assertEqual(results, [])
     cmd = run_mock.call_args.args[0]
@@ -122,12 +129,12 @@ class RuffCheckTest(unittest.TestCase):
     output_api = mock.MagicMock()
 
     with (
-        mock.patch.object(ruff_check, "GetUntrackedFiles", return_value=[]),
-        mock.patch.object(
-            ruff_check.subprocess,
-            "run",
-            return_value=subprocess.CompletedProcess([], 0, "", ""),
-        ) as run_mock,
+      mock.patch.object(ruff_check, "GetUntrackedFiles", return_value=[]),
+      mock.patch.object(
+        ruff_check.subprocess,
+        "run",
+        return_value=subprocess.CompletedProcess([], 0, "", ""),
+      ) as run_mock,
     ):
       ruff_check.RunRuff(input_api, output_api, Path("/repo"), on_commit=False)
 

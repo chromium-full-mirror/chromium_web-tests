@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from crossbench.action_runner.config import DEFAULT_VIRTUAL_DEVICES
 from crossbench.action_runner.virtual_device.mouse import (
-    MouseVirtualDeviceConfig,
+  MouseVirtualDeviceConfig,
 )
 from crossbench.benchmarks.loading.config.pages import PagesConfig
 from crossbench.benchmarks.loading.input_source import InputSource
@@ -22,38 +22,43 @@ from runner import test_discovery
 from runner.config import Benchmark, Cuj, TracingPreset
 from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
 from runner.web_tests_config import (
-    WEB_TESTS_CONFIG_FILE,
-    WebTestsConfig,
-    WorkflowConfig,
-    load_index,
+  WEB_TESTS_CONFIG_FILE,
+  WebTestsConfig,
+  WorkflowConfig,
+  load_index,
 )
 
 if TYPE_CHECKING:
   from runner.config import Test
 
 SAMPLE_DOCS = (
-    'description: "Sample test.", '
-    'workflow: { prerequisites: "None.", main_actions: "Runs sample." }, '
-    'invariants: ["Preserve sample behavior."]'
+  'description: "Sample test.", '
+  'workflow: { prerequisites: "None.", main_actions: "Runs sample." }, '
+  'invariants: ["Preserve sample behavior."]'
 )
 
 
 class WebTestsConfigTestCase(unittest.TestCase):
-
   def setUp(self) -> None:
     tmp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
     self.addCleanup(tmp_dir.cleanup)
     self.base_path = Path(tmp_dir.name)
     self.test_path = self.base_path / "sample"
     self.test_path.mkdir()
-    for name in ("browser-flags.hjson", "page-config.hjson",
-                 "mobile.page-config.hjson", "mobile.browser-flags.hjson",
-                 "probe-config.hjson", "extensions.hjson"):
+    for name in (
+      "browser-flags.hjson",
+      "page-config.hjson",
+      "mobile.page-config.hjson",
+      "mobile.browser-flags.hjson",
+      "probe-config.hjson",
+      "extensions.hjson",
+    ):
       (self.test_path / name).write_text("{}", encoding="utf-8")
 
   def _write_config(self, content: str) -> None:
     (self.test_path / WEB_TESTS_CONFIG_FILE).write_text(
-        textwrap.dedent(content), encoding="utf-8")
+      textwrap.dedent(content), encoding="utf-8"
+    )
 
   def _load(self, content: str) -> dict[str, Cuj]:
     self._write_config(content)
@@ -87,16 +92,21 @@ class WebTestsConfigTestCase(unittest.TestCase):
     default, mobile = tests[""], tests["mobile"]
     self.assertEqual(default.full_name, "sample")
     self.assertEqual(mobile.full_name, "sample_mobile")
-    self.assertEqual(default.page_config,
-                     (self.test_path / "page-config.hjson").resolve())
-    self.assertEqual(default.browser_flags,
-                     (self.test_path / "browser-flags.hjson").resolve())
+    self.assertEqual(
+      default.page_config, (self.test_path / "page-config.hjson").resolve()
+    )
+    self.assertEqual(
+      default.browser_flags, (self.test_path / "browser-flags.hjson").resolve()
+    )
     self.assertIsNone(default.extensions)
-    self.assertEqual(mobile.browser_flags,
-                     (self.test_path / "mobile.browser-flags.hjson").resolve())
+    self.assertEqual(
+      mobile.browser_flags,
+      (self.test_path / "mobile.browser-flags.hjson").resolve(),
+    )
     self.assertEqual(mobile.tracing_preset, TracingPreset.DETAILED)
-    self.assertEqual(mobile.extensions,
-                     (self.test_path / "extensions.hjson").resolve())
+    self.assertEqual(
+      mobile.extensions, (self.test_path / "extensions.hjson").resolve()
+    )
 
   def test_cb_args(self) -> None:
     tests = self._load(f"""
@@ -112,8 +122,9 @@ class WebTestsConfigTestCase(unittest.TestCase):
         }}
         """)
     self.assertEqual(
-        shlex.split(tests[""].crossbench_args),
-        ["--wpr", f"{WEB_TESTS_ROOT.as_posix()}/wpr/a b.wprgo", "--debug"])
+      shlex.split(tests[""].crossbench_args),
+      ["--wpr", f"{WEB_TESTS_ROOT.as_posix()}/wpr/a b.wprgo", "--debug"],
+    )
 
   def test_no_cb_args(self) -> None:
     tests = self._load(f"""
@@ -149,13 +160,12 @@ class WebTestsConfigTestCase(unittest.TestCase):
         }}
         """)
     self.assertEqual(
-        tests[""].virtual_devices,
-        (
-            DEFAULT_VIRTUAL_DEVICES[InputSource.KEYBOARD],
-            DEFAULT_VIRTUAL_DEVICES[InputSource.TOUCH],
-            MouseVirtualDeviceConfig(
-                name="default_mouse", polling_rate_hz=1000),
-        ),
+      tests[""].virtual_devices,
+      (
+        DEFAULT_VIRTUAL_DEVICES[InputSource.KEYBOARD],
+        DEFAULT_VIRTUAL_DEVICES[InputSource.TOUCH],
+        MouseVirtualDeviceConfig(name="default_mouse", polling_rate_hz=1000),
+      ),
     )
     self.assertEqual(tests["disabled"].virtual_devices, ())
 
@@ -188,20 +198,24 @@ class WebTestsConfigTestCase(unittest.TestCase):
         """)
     config = WebTestsConfig.parse(self.test_path / WEB_TESTS_CONFIG_FILE)
     self.assertEqual(config.description, "Benchmarks sample user journey.")
-    self.assertEqual(config.variants_overview,
-                     "Two variants: default and mobile.")
     self.assertEqual(
-        config.workflow,
-        WorkflowConfig(
-            prerequisites="Requires network access.",
-            main_actions="Loads the page and clicks a button.",
-            teardown="Clears cookies.",
-        ))
+      config.variants_overview, "Two variants: default and mobile."
+    )
     self.assertEqual(
-        config.invariants,
-        ("Keep native input events.", "Preserve custom timing marks."))
-    self.assertEqual(config.variants["default"].description,
-                     "Desktop baseline.")
+      config.workflow,
+      WorkflowConfig(
+        prerequisites="Requires network access.",
+        main_actions="Loads the page and clicks a button.",
+        teardown="Clears cookies.",
+      ),
+    )
+    self.assertEqual(
+      config.invariants,
+      ("Keep native input events.", "Preserve custom timing marks."),
+    )
+    self.assertEqual(
+      config.variants["default"].description, "Desktop baseline."
+    )
     self.assertEqual(config.variants["mobile"].description, "Mobile viewport.")
 
   def test_workflow_optional_teardown(self) -> None:
@@ -219,12 +233,13 @@ class WebTestsConfigTestCase(unittest.TestCase):
         """)
     config = WebTestsConfig.parse(self.test_path / WEB_TESTS_CONFIG_FILE)
     self.assertEqual(
-        config.workflow,
-        WorkflowConfig(
-            prerequisites="None required.",
-            main_actions="Runs benchmark.",
-            teardown=None,
-        ))
+      config.workflow,
+      WorkflowConfig(
+        prerequisites="None required.",
+        main_actions="Runs benchmark.",
+        teardown=None,
+      ),
+    )
 
   def test_important_metrics(self) -> None:
     self._write_config(f"""
@@ -251,14 +266,16 @@ class WebTestsConfigTestCase(unittest.TestCase):
         """)
     config = WebTestsConfig.parse(self.test_path / WEB_TESTS_CONFIG_FILE)
     self.assertEqual(
-        config.defaults.merge(config.variants["default"]).important_metrics,
-        ("metric_a", "metric_b"))
+      config.defaults.merge(config.variants["default"]).important_metrics,
+      ("metric_a", "metric_b"),
+    )
     self.assertEqual(
-        config.defaults.merge(config.variants["override"]).important_metrics,
-        ("metric_c",))
+      config.defaults.merge(config.variants["override"]).important_metrics,
+      ("metric_c",),
+    )
     self.assertEqual(
-        config.defaults.merge(config.variants["cleared"]).important_metrics,
-        ())
+      config.defaults.merge(config.variants["cleared"]).important_metrics, ()
+    )
 
   def _assert_error(self, content: str, message: str) -> None:
     with self.assertRaisesRegex(argparse.ArgumentTypeError, message):
@@ -270,89 +287,64 @@ class WebTestsConfigTestCase(unittest.TestCase):
     wf = 'workflow: { prerequisites: "x", main_actions: "y" }'
     inv = 'invariants: ["z"]'
     cases = {
-        "variant 'default'(?s:.*)unused properties: 'browser-flags'":
-            f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ "
-            'browser-flags: "x" } } }',
-        "unused properties: 'variant'":
-            f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ {vdesc} }} }}, "
-            "variant: {} }",
-        "No value provided for required config option 'variants'":
-            f"{{ {SAMPLE_DOCS}, defaults: {{}} }}",
-        "No value provided for required config option 'description'":
-            f"{{ {wf}, {inv}, defaults: {{ {flags} }}, "
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "No value provided for required config option 'workflow'":
-            f'{{ description: "d", {inv}, defaults: {{ {flags} }}, '
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "No value provided for required config option 'invariants'":
-            f'{{ description: "d", {wf}, defaults: {{ {flags} }}, '
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "at least one variant":
-            f"{{ {SAMPLE_DOCS}, variants: {{}} }}",
-        "variant 'default': description is required":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, "
-            "variants: { default: {} } }",
-        "browser_flags is required":
-            f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ {vdesc} }} }} }}",
-        "page_config(?s:.*)path does not exist: 'missing.hjson'":
-            f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ {vdesc}, {flags}, "
-            'page_config: "./missing.hjson" } } }',
-        "cb_args must be a list of strings":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, variants: {{ "
-            f'default: {{ {vdesc}, cb_args: "--debug" }} }} }}',
-        "invalid variant name 'a b'":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, "
-            f'variants: {{ "a b": {{ {vdesc} }} }} }}',
-        "description must be set on variants, not defaults":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
-            f'description: "bad" }}, variants: {{ default: {{ {vdesc} }} }} }}',
-        "description(?s:.*)Non-empty string value expected":
-            f'{{ description: "", {wf}, {inv}, defaults: {{ {flags} }}, '
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "variants_overview(?s:.*)Non-empty string value expected":
-            f'{{ {SAMPLE_DOCS}, variants_overview: "", '
-            f"defaults: {{ {flags} }}, "
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "expected a workflow map":
-            f'{{ description: "d", workflow: "run", {inv}, '
-            f"defaults: {{ {flags} }}, "
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "required config option 'prerequisites'":
-            f'{{ description: "d", workflow: {{ main_actions: "x" }}, {inv}, '
-            f"defaults: {{ {flags} }}, "
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "required config option 'main_actions'":
-            f'{{ description: "d", workflow: {{ prerequisites: "x" }}, {inv}, '
-            f"defaults: {{ {flags} }}, "
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "unused properties: 'setup'":
-            f'{{ description: "d", workflow: {{ prerequisites: "x", '
-            f'main_actions: "y", setup: "z" }}, {inv}, '
-            f"defaults: {{ {flags} }}, "
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "Expected invariants to be a non-empty sequence":
-            f'{{ description: "d", {wf}, invariants: [], '
-            f"defaults: {{ {flags} }}, "
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "variant 'default'(?s:.*)Non-empty string value expected":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, "
-            'variants: { default: { description: "" } } }',
-        "important_metrics(?s:.*)Non-empty string value expected":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
-            'important_metrics: [""] }, '
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "Unexpected duplicates in important_metrics":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
-            'important_metrics: ["m1", "m1"] }, '
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "Unknown VirtualDeviceType: 'gamepad'":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
-            'virtual_devices: ["gamepad"] }, '
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
-        "Unexpected duplicates in virtual_devices":
-            f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
-            'virtual_devices: ["touchscreen", "touchscreen"] }, '
-            f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "variant 'default'(?s:.*)unused properties: 'browser-flags'": f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ "
+      'browser-flags: "x" } } }',
+      "unused properties: 'variant'": f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ {vdesc} }} }}, "
+      "variant: {} }",
+      "No value provided for required config option 'variants'": f"{{ {SAMPLE_DOCS}, defaults: {{}} }}",
+      "No value provided for required config option 'description'": f"{{ {wf}, {inv}, defaults: {{ {flags} }}, "
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "No value provided for required config option 'workflow'": f'{{ description: "d", {inv}, defaults: {{ {flags} }}, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "No value provided for required config option 'invariants'": f'{{ description: "d", {wf}, defaults: {{ {flags} }}, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "at least one variant": f"{{ {SAMPLE_DOCS}, variants: {{}} }}",
+      "variant 'default': description is required": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, "
+      "variants: { default: {} } }",
+      "browser_flags is required": f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ {vdesc} }} }} }}",
+      "page_config(?s:.*)path does not exist: 'missing.hjson'": f"{{ {SAMPLE_DOCS}, variants: {{ default: {{ {vdesc}, {flags}, "
+      'page_config: "./missing.hjson" } } }',
+      "cb_args must be a list of strings": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, variants: {{ "
+      f'default: {{ {vdesc}, cb_args: "--debug" }} }} }}',
+      "invalid variant name 'a b'": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, "
+      f'variants: {{ "a b": {{ {vdesc} }} }} }}',
+      "description must be set on variants, not defaults": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+      f'description: "bad" }}, variants: {{ default: {{ {vdesc} }} }} }}',
+      "description(?s:.*)Non-empty string value expected": f'{{ description: "", {wf}, {inv}, defaults: {{ {flags} }}, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "variants_overview(?s:.*)Non-empty string value expected": f'{{ {SAMPLE_DOCS}, variants_overview: "", '
+      f"defaults: {{ {flags} }}, "
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "expected a workflow map": f'{{ description: "d", workflow: "run", {inv}, '
+      f"defaults: {{ {flags} }}, "
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "required config option 'prerequisites'": f'{{ description: "d", workflow: {{ main_actions: "x" }}, {inv}, '
+      f"defaults: {{ {flags} }}, "
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "required config option 'main_actions'": f'{{ description: "d", workflow: {{ prerequisites: "x" }}, {inv}, '
+      f"defaults: {{ {flags} }}, "
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "unused properties: 'setup'": f'{{ description: "d", workflow: {{ prerequisites: "x", '
+      f'main_actions: "y", setup: "z" }}, {inv}, '
+      f"defaults: {{ {flags} }}, "
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "Expected invariants to be a non-empty sequence": f'{{ description: "d", {wf}, invariants: [], '
+      f"defaults: {{ {flags} }}, "
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "variant 'default'(?s:.*)Non-empty string value expected": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags} }}, "
+      'variants: { default: { description: "" } } }',
+      "important_metrics(?s:.*)Non-empty string value expected": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+      'important_metrics: [""] }, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "Unexpected duplicates in important_metrics": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+      'important_metrics: ["m1", "m1"] }, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "Unknown VirtualDeviceType: 'gamepad'": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+      'virtual_devices: ["gamepad"] }, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "Unexpected duplicates in virtual_devices": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+      'virtual_devices: ["touchscreen", "touchscreen"] }, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
     }
     for message, content in cases.items():
       with self.subTest(message=message):
@@ -360,7 +352,6 @@ class WebTestsConfigTestCase(unittest.TestCase):
 
 
 class IndexTestCase(unittest.TestCase):
-
   def setUp(self) -> None:
     tmp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
     self.addCleanup(tmp_dir.cleanup)
@@ -370,7 +361,7 @@ class IndexTestCase(unittest.TestCase):
     for name in ("browser-flags.hjson", "page-config.hjson"):
       (self.test_path / name).write_text("{}", encoding="utf-8")
     (self.test_path / WEB_TESTS_CONFIG_FILE).write_text(
-        textwrap.dedent(f"""
+      textwrap.dedent(f"""
             {{
               {SAMPLE_DOCS}
               defaults: {{ browser_flags: "./browser-flags.hjson" }}
@@ -382,7 +373,8 @@ class IndexTestCase(unittest.TestCase):
               }}
             }}
             """),
-        encoding="utf-8")
+      encoding="utf-8",
+    )
     self.index_file = self.base_path / "index.hjson"
 
   def _load_index(self, content: str) -> dict[str, Test]:
@@ -401,8 +393,9 @@ class IndexTestCase(unittest.TestCase):
     test = tests["renamed"]
     self.assertIsInstance(test, Cuj)
     self.assertEqual(test.path, self.test_path.resolve())
-    self.assertEqual(test.page_config,
-                     (self.test_path / "page-config.hjson").resolve())
+    self.assertEqual(
+      test.page_config, (self.test_path / "page-config.hjson").resolve()
+    )
 
   def test_embedded_entry(self) -> None:
     tests = self._load_index(f"""
@@ -424,26 +417,21 @@ class IndexTestCase(unittest.TestCase):
     self.assertIsInstance(test, Benchmark)
     self.assertEqual(test.crossbench_command, "speedometer")
     self.assertEqual(test.path, self.base_path.resolve())
-    self.assertEqual(test.browser_flags,
-                     (self.test_path / "browser-flags.hjson").resolve())
+    self.assertEqual(
+      test.browser_flags, (self.test_path / "browser-flags.hjson").resolve()
+    )
 
   def test_empty_index(self) -> None:
     self.assertEqual(self._load_index("{ cujs: {}, benchmarks: {} }"), {})
 
   def test_errors(self) -> None:
     cases = {
-        "unused properties: 'test'":
-            "{ test: {} }",
-        "test 'a'(?s:.*)config file not found: ./missing.hjson":
-            '{ cujs: { a: "./missing.hjson" } }',
-        "invalid test name 'a b'":
-            '{ cujs: { "a b": "./cujs/sample/web-tests-config.hjson" } }',
-        "test 'a': expected a config file path or a map":
-            "{ cujs: { a: [] } }",
-        "test 'a'(?s:.*)required config option 'variants'":
-            "{ benchmarks: { a: {} } }",
-        "benchmarks(?s:.*)Expected dict":
-            "{ benchmarks: [] }",
+      "unused properties: 'test'": "{ test: {} }",
+      "test 'a'(?s:.*)config file not found: ./missing.hjson": '{ cujs: { a: "./missing.hjson" } }',
+      "invalid test name 'a b'": '{ cujs: { "a b": "./cujs/sample/web-tests-config.hjson" } }',
+      "test 'a': expected a config file path or a map": "{ cujs: { a: [] } }",
+      "test 'a'(?s:.*)required config option 'variants'": "{ benchmarks: { a: {} } }",
+      "benchmarks(?s:.*)Expected dict": "{ benchmarks: [] }",
     }
     for message, content in cases.items():
       with self.subTest(message=message):
@@ -453,13 +441,14 @@ class IndexTestCase(unittest.TestCase):
   def test_duplicate_names(self) -> None:
     # Names must be unique across cujs and benchmarks.
     self.index_file.write_text(
-        textwrap.dedent("""
+      textwrap.dedent("""
             {
               cujs: { a: "./cujs/sample/web-tests-config.hjson" }
               benchmarks: { a: "./cujs/sample/web-tests-config.hjson" }
             }
             """),
-        encoding="utf-8")
+      encoding="utf-8",
+    )
     tests = load_index(self.index_file)
     self.assertEqual(len(tests), 2)
     cuj, benchmark = tests[0], tests[1]
@@ -480,7 +469,8 @@ class IndexTestCase(unittest.TestCase):
           with self.subTest(test=test_path.name):
             self.assertIn(test_path.resolve(), test_paths)
     for config_file in sorted(
-        WEB_TESTS_ROOT.glob(f"cuj/crossbench/**/{WEB_TESTS_CONFIG_FILE}")):
+      WEB_TESTS_ROOT.glob(f"cuj/crossbench/**/{WEB_TESTS_CONFIG_FILE}")
+    ):
       with self.subTest(config=str(config_file)):
         self.assertIn(config_file.parent.resolve(), test_paths)
 
@@ -489,9 +479,9 @@ class IndexTestCase(unittest.TestCase):
     # a variant in that CUJ's web-tests-config.hjson.
     tests = test_discovery.enumerate_all_tests()
     referenced_page_configs = {
-        test.page_config.resolve()
-        for test in tests
-        if test.page_config is not None
+      test.page_config.resolve()
+      for test in tests
+      if test.page_config is not None
     }
     for cuj_dir in sorted(CUJS.iterdir()):
       if not cuj_dir.is_dir():
@@ -509,23 +499,32 @@ class IndexTestCase(unittest.TestCase):
         readme = test_dir / "README.md"
         with self.subTest(test=test_dir.name):
           self.assertFalse(
-              readme.exists(),
-              f"{readme} should not exist; document tests in "
-              f"{WEB_TESTS_CONFIG_FILE}")
+            readme.exists(),
+            f"{readme} should not exist; document tests in "
+            f"{WEB_TESTS_CONFIG_FILE}",
+          )
 
   def test_repository_virtual_devices(self) -> None:
     # Benchmarks should not configure virtual devices, and any CUJ whose page
     # config uses native input injection must declare the corresponding virtual
     # devices in web-tests-config.hjson.
-    def _collect_source_devices(obj: object, out: set[str],
-                                seen: set[int]) -> None:
+    def _collect_source_devices(
+      obj: object, out: set[str], seen: set[int]
+    ) -> None:
       if obj is None or id(obj) in seen:
         return
       seen.add(id(obj))
       if src_dev := getattr(obj, "source_device", None):
         out.add(src_dev)
-      for attr in ("blocks", "setup", "teardown", "login", "actions",
-                   "then_actions", "else_actions"):
+      for attr in (
+        "blocks",
+        "setup",
+        "teardown",
+        "login",
+        "actions",
+        "then_actions",
+        "else_actions",
+      ):
         child = getattr(obj, attr, None)
         if isinstance(child, (list, tuple)):
           for item in child:
@@ -549,10 +548,10 @@ class IndexTestCase(unittest.TestCase):
         declared_names = {d.name for d in test.virtual_devices}
         with self.subTest(cuj=test.full_name):
           self.assertTrue(
-              used_devices.issubset(declared_names),
-              f"{test.full_name} uses native input devices "
-              f"{sorted(used_devices - declared_names)} not declared in "
-              "virtual_devices",
+            used_devices.issubset(declared_names),
+            f"{test.full_name} uses native input devices "
+            f"{sorted(used_devices - declared_names)} not declared in "
+            "virtual_devices",
           )
 
 

@@ -24,47 +24,53 @@ from runner.config import TestInvocationConfig as InvocationConfig
 from runner.logging import LogCapture
 
 
-def _crossbench_args(platform: TargetPlatform,
-                     results_path: Path,
-                     log_buffer: LogCapture,
-                     crossbench_args: str = "",
-                     no_symlinks: bool = False,
-                     virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
-                     dry_run: bool = True) -> list[str]:
+def _crossbench_args(
+  platform: TargetPlatform,
+  results_path: Path,
+  log_buffer: LogCapture,
+  crossbench_args: str = "",
+  no_symlinks: bool = False,
+  virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
+  dry_run: bool = True,
+) -> list[str]:
   config = InvocationConfig(
-      Cuj(name="sample",
-          variant="",
-          path=results_path.parent,
-          browser_flags=results_path.parent / "browser-flags.hjson",
-          extensions=None,
-          crossbench_args=crossbench_args,
-          virtual_devices=virtual_devices))
+    Cuj(
+      name="sample",
+      variant="",
+      path=results_path.parent,
+      browser_flags=results_path.parent / "browser-flags.hjson",
+      extensions=None,
+      crossbench_args=crossbench_args,
+      virtual_devices=virtual_devices,
+    )
+  )
   run_config = RunConfig(
-      platform=platform,
-      device=None,
-      adb_bin=None,
-      browser=None,
-      secrets=None,
-      wpr=None,
-      upload=False,
-      results_root=results_path.parent,
-      tag=None,
-      debug=False,
-      dry_run=dry_run,
-      no_symlinks=no_symlinks,
-      list_tests=False,
-      tests=[config])
+    platform=platform,
+    device=None,
+    adb_bin=None,
+    browser=None,
+    secrets=None,
+    wpr=None,
+    upload=False,
+    results_root=results_path.parent,
+    tag=None,
+    debug=False,
+    dry_run=dry_run,
+    no_symlinks=no_symlinks,
+    list_tests=False,
+    tests=[config],
+  )
   return runner_module.build_crossbench_args(
-      config,
-      run_config,
-      probe_config_file=None,
-      browser_config_file=results_path.parent / "browser-config.json",
-      results_path=results_path,
-      log_buffer=log_buffer)
+    config,
+    run_config,
+    probe_config_file=None,
+    browser_config_file=results_path.parent / "browser-config.json",
+    results_path=results_path,
+    log_buffer=log_buffer,
+  )
 
 
 class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
-
   def setUp(self) -> None:
     tmp_dir = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
     self.addCleanup(tmp_dir.cleanup)
@@ -82,17 +88,18 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     return process
 
   def _execute(
-      self,
-      platform: TargetPlatform,
-      virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
-      dry_run: bool = True,
+    self,
+    platform: TargetPlatform,
+    virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
+    dry_run: bool = True,
   ) -> None:
     self.cmd = _crossbench_args(
-        platform,
-        self.results_path,
-        self.log_buffer,
-        virtual_devices=virtual_devices,
-        dry_run=dry_run)
+      platform,
+      self.results_path,
+      self.log_buffer,
+      virtual_devices=virtual_devices,
+      dry_run=dry_run,
+    )
 
   def test_android_enables_audio_muted(self) -> None:
     self._execute(platform=TargetPlatform.ANDROID)
@@ -101,8 +108,8 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
 
   def test_non_android_does_not_enable_audio_muted(self) -> None:
     for platform in (
-        TargetPlatform.CHROME_OS,
-        TargetPlatform.LOCAL,
+      TargetPlatform.CHROME_OS,
+      TargetPlatform.LOCAL,
     ):
       with self.subTest(platform=platform):
         self._execute(platform=platform)
@@ -110,26 +117,26 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
 
   def test_virtual_devices_passed_via_action_runner_config(self) -> None:
     devices = (
-        DEFAULT_VIRTUAL_DEVICES[InputSource.KEYBOARD],
-        DEFAULT_VIRTUAL_DEVICES[InputSource.TOUCH],
-        DEFAULT_VIRTUAL_DEVICES[InputSource.MOUSE],
+      DEFAULT_VIRTUAL_DEVICES[InputSource.KEYBOARD],
+      DEFAULT_VIRTUAL_DEVICES[InputSource.TOUCH],
+      DEFAULT_VIRTUAL_DEVICES[InputSource.MOUSE],
     )
     self._execute(platform=TargetPlatform.ANDROID, virtual_devices=devices)
     idx = self.cmd.index("--action-runner-config")
     raw_config = self.cmd[idx + 1]
     self.assertEqual(
-        json.loads(raw_config),
-        {
-            "virtual_devices": [
-                {"name": "default_keyboard", "type": "keyboard"},
-                {"name": "default_touchscreen", "type": "touchscreen"},
-                {"name": "default_mouse", "type": "mouse"},
-            ]
-        },
+      json.loads(raw_config),
+      {
+        "virtual_devices": [
+          {"name": "default_keyboard", "type": "keyboard"},
+          {"name": "default_touchscreen", "type": "touchscreen"},
+          {"name": "default_mouse", "type": "mouse"},
+        ]
+      },
     )
     self.assertEqual(
-        ActionRunnerConfig.parse(raw_config),
-        ActionRunnerConfig(virtual_devices=devices),
+      ActionRunnerConfig.parse(raw_config),
+      ActionRunnerConfig(virtual_devices=devices),
     )
 
   def test_empty_virtual_devices_omits_action_runner_config(self) -> None:

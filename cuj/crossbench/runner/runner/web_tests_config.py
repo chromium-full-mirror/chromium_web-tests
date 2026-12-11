@@ -132,7 +132,8 @@ def _check_name(name: str, kind: str) -> None:
 
 def _parse_cb_args(value: object) -> tuple[str, ...]:
   if not isinstance(value, list) or not all(
-      isinstance(arg, str) for arg in value):
+    isinstance(arg, str) for arg in value
+  ):
     raise ValueError("cb_args must be a list of strings")
   # Forward slashes are valid on every platform and safe for shlex.
   web_tests = WEB_TESTS_ROOT.as_posix()
@@ -142,6 +143,7 @@ def _parse_cb_args(value: object) -> tuple[str, ...]:
 @dataclasses.dataclass(frozen=True)
 class WorkflowConfig(ConfigObject):
   """The documented execution workflow of a test."""
+
   prerequisites: str
   main_actions: str
   teardown: str | None = None
@@ -150,13 +152,17 @@ class WorkflowConfig(ConfigObject):
   @override
   def config_parser(cls) -> ConfigParser[Self]:
     parser = ConfigParser(
-        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+      cls, unused_properties_mode=UnusedPropertiesMode.ERROR
+    )
     parser.add_argument(
-        "prerequisites", type=ObjectParser.non_empty_str, required=True)
+      "prerequisites", type=ObjectParser.non_empty_str, required=True
+    )
     parser.add_argument(
-        "main_actions", type=ObjectParser.non_empty_str, required=True)
+      "main_actions", type=ObjectParser.non_empty_str, required=True
+    )
     parser.add_argument(
-        "teardown", type=ObjectParser.non_empty_str, required=False)
+      "teardown", type=ObjectParser.non_empty_str, required=False
+    )
     return parser
 
   @classmethod
@@ -168,6 +174,7 @@ class WorkflowConfig(ConfigObject):
 @dataclasses.dataclass(frozen=True)
 class TestSettings(ConfigObject):
   """The settings of a variant, or the defaults of a config."""
+
   description: str | None = None
   page_config: Path | None = None
   browser_flags: Path | None = None
@@ -184,36 +191,38 @@ class TestSettings(ConfigObject):
   @override
   def config_parser(cls) -> ConfigParser[Self]:
     parser = ConfigParser(
-        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+      cls, unused_properties_mode=UnusedPropertiesMode.ERROR
+    )
     parser.add_argument(
-        "description", type=ObjectParser.non_empty_str, required=False)
+      "description", type=ObjectParser.non_empty_str, required=False
+    )
     for key in ("page_config", "browser_flags", "extensions"):
       parser.add_argument(
-          key, type=PathParser.existing_file_path, required=False)
+        key, type=PathParser.existing_file_path, required=False
+      )
     parser.add_argument("cb_args", type=_parse_cb_args, required=False)
     parser.add_argument("tracing_preset", type=TracingPreset, required=False)
     parser.add_argument(
-        "metrics",
-        type=PathParser.existing_file_path,
-        is_list=True,
-        required=False)
+      "metrics",
+      type=PathParser.existing_file_path,
+      is_list=True,
+      required=False,
+    )
     parser.add_argument(
-        "extra_probes", type=ProbeConfig, is_list=True, required=False)
+      "extra_probes", type=ProbeConfig, is_list=True, required=False
+    )
     parser.add_argument(
-        "chrome_triggers",
-        type=ChromeTriggerConfig,
-        is_list=True,
-        required=False)
+      "chrome_triggers", type=ChromeTriggerConfig, is_list=True, required=False
+    )
     parser.add_argument(
-        "important_metrics",
-        type=ObjectParser.non_empty_str,
-        is_list=True,
-        required=False)
+      "important_metrics",
+      type=ObjectParser.non_empty_str,
+      is_list=True,
+      required=False,
+    )
     parser.add_argument(
-        "virtual_devices",
-        type=VirtualDeviceConfig,
-        is_list=True,
-        required=False)
+      "virtual_devices", type=VirtualDeviceConfig, is_list=True, required=False
+    )
     return parser
 
   @classmethod
@@ -233,27 +242,30 @@ class TestSettings(ConfigObject):
     # vars() and not dataclasses.asdict(), which would also turn the crossbench
     # configs in the values into dicts.
     return dataclasses.replace(
-        self, **{
-            key: value
-            for key, value in vars(variant).items()
-            if value is not None
-        })
+      self,
+      **{
+        key: value for key, value in vars(variant).items() if value is not None
+      },
+    )
 
   def check_probe_settings(self) -> None:
     """Checks that the settings extending the tracing preset fit it."""
     used = [
-        key for key, value in (
-            ("tracing_preset", self.tracing_preset),
-            ("metrics", self.metrics),
-            ("extra_probes", self.extra_probes),
-            ("chrome_triggers", self.chrome_triggers),
-        ) if value is not None
+      key
+      for key, value in (
+        ("tracing_preset", self.tracing_preset),
+        ("metrics", self.metrics),
+        ("extra_probes", self.extra_probes),
+        ("chrome_triggers", self.chrome_triggers),
+      )
+      if value is not None
     ]
     if used and self.tracing_preset is None:
       raise ValueError(f"{used} need a tracing_preset")
     if self.tracing_preset == TracingPreset.NO_TRACING and len(used) > 1:
       raise ValueError(
-          f"tracing_preset NO_TRACING can't be combined with {used[1:]}")
+        f"tracing_preset NO_TRACING can't be combined with {used[1:]}"
+      )
 
 
 def _parse_variants(value: object) -> dict[str, TestSettings]:
@@ -270,6 +282,7 @@ def _parse_variants(value: object) -> dict[str, TestSettings]:
 @dataclasses.dataclass(frozen=True)
 class WebTestsConfig(ConfigObject):
   """The content of a web-tests-config.hjson file."""
+
   description: str
   workflow: WorkflowConfig
   invariants: tuple[str, ...]
@@ -281,19 +294,20 @@ class WebTestsConfig(ConfigObject):
   @override
   def config_parser(cls) -> ConfigParser[Self]:
     parser = ConfigParser(
-        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+      cls, unused_properties_mode=UnusedPropertiesMode.ERROR
+    )
     parser.add_argument("variants", type=_parse_variants, required=True)
     parser.add_argument("defaults", type=TestSettings, default=TestSettings())
     parser.add_argument(
-        "description", type=ObjectParser.non_empty_str, required=True)
+      "description", type=ObjectParser.non_empty_str, required=True
+    )
     parser.add_argument(
-        "variants_overview", type=ObjectParser.non_empty_str, required=False)
+      "variants_overview", type=ObjectParser.non_empty_str, required=False
+    )
     parser.add_argument("workflow", type=WorkflowConfig, required=True)
     parser.add_argument(
-        "invariants",
-        type=ObjectParser.non_empty_str,
-        is_list=True,
-        required=True)
+      "invariants", type=ObjectParser.non_empty_str, is_list=True, required=True
+    )
     return parser
 
   @classmethod
@@ -315,31 +329,35 @@ class WebTestsConfig(ConfigObject):
       with exception.annotate_argparsing(f"variant '{name}'"):
         settings.check_probe_settings()
 
-  def tests(self, name: str, test_path: Path,
-            test_class: type[TestT]) -> list[TestT]:
+  def tests(
+    self, name: str, test_path: Path, test_class: type[TestT]
+  ) -> list[TestT]:
     tests: list[TestT] = []
     for variant, variant_settings in self.variants.items():
       settings = self.defaults.merge(variant_settings)
       assert settings.browser_flags, "checked by validate()"
       tests.append(
-          test_class(
-              tracing_preset=settings.tracing_preset,
-              metrics=settings.metrics or (),
-              extra_probes=settings.extra_probes or (),
-              chrome_triggers=settings.chrome_triggers or (),
-              virtual_devices=settings.virtual_devices or (),
-              name=name,
-              variant="" if variant == DEFAULT_VARIANT else variant,
-              path=test_path,
-              browser_flags=settings.browser_flags,
-              extensions=settings.extensions,
-              crossbench_args=shlex.join(settings.cb_args or ()),
-              page_config=settings.page_config))
+        test_class(
+          tracing_preset=settings.tracing_preset,
+          metrics=settings.metrics or (),
+          extra_probes=settings.extra_probes or (),
+          chrome_triggers=settings.chrome_triggers or (),
+          virtual_devices=settings.virtual_devices or (),
+          name=name,
+          variant="" if variant == DEFAULT_VARIANT else variant,
+          path=test_path,
+          browser_flags=settings.browser_flags,
+          extensions=settings.extensions,
+          crossbench_args=shlex.join(settings.cb_args or ()),
+          page_config=settings.page_config,
+        )
+      )
     return tests
 
 
 def _parse_index_entries(
-    value: object) -> dict[str, tuple[Path, WebTestsConfig]]:
+  value: object,
+) -> dict[str, tuple[Path, WebTestsConfig]]:
   """Returns the test directory and config of each entry.
 
   Relative paths resolve against the index directory, which is the working
@@ -361,6 +379,7 @@ def _parse_index_entries(
 @dataclasses.dataclass(frozen=True)
 class WebTestsIndex(ConfigObject):
   """The content of the test index."""
+
   cujs: dict[str, tuple[Path, WebTestsConfig]]
   benchmarks: dict[str, tuple[Path, WebTestsConfig]]
 
@@ -368,7 +387,8 @@ class WebTestsIndex(ConfigObject):
   @override
   def config_parser(cls) -> ConfigParser[Self]:
     parser = ConfigParser(
-        cls, unused_properties_mode=UnusedPropertiesMode.ERROR)
+      cls, unused_properties_mode=UnusedPropertiesMode.ERROR
+    )
     parser.add_argument("cujs", type=_parse_index_entries, default={})
     parser.add_argument("benchmarks", type=_parse_index_entries, default={})
     return parser

@@ -17,42 +17,56 @@ import update_trace_config_histograms as gen  # noqa: E402
 
 
 def test_lookup_polarity_prefers_xml_improvement_then_prefix_table() -> None:
-  assert gen.lookup_polarity(
-      "EventLatency.KeyPressed.TotalLatency"
-  ) == gen.MetricPolarity.LOWER_IS_BETTER
-  assert gen.lookup_polarity(
-      "Browser.MainThreadsCongestion"
-  ) == gen.MetricPolarity.LOWER_IS_BETTER
-  assert gen.lookup_polarity(
-      "WebRTC.Video.RenderFramesPerSecond"
-  ) == gen.MetricPolarity.HIGHER_IS_BETTER
+  assert (
+    gen.lookup_polarity("EventLatency.KeyPressed.TotalLatency")
+    == gen.MetricPolarity.LOWER_IS_BETTER
+  )
+  assert (
+    gen.lookup_polarity("Browser.MainThreadsCongestion")
+    == gen.MetricPolarity.LOWER_IS_BETTER
+  )
+  assert (
+    gen.lookup_polarity("WebRTC.Video.RenderFramesPerSecond")
+    == gen.MetricPolarity.HIGHER_IS_BETTER
+  )
   assert gen.lookup_polarity("Unknown.Metric") is None
-  assert gen.lookup_polarity(
+  assert (
+    gen.lookup_polarity(
       "Unknown.Metric",
-      gen.HistogramMeta(units="ms", is_enum=False,
-                        improvement="LOWER_IS_BETTER"),
-  ) == gen.MetricPolarity.LOWER_IS_BETTER
+      gen.HistogramMeta(
+        units="ms", is_enum=False, improvement="LOWER_IS_BETTER"
+      ),
+    )
+    == gen.MetricPolarity.LOWER_IS_BETTER
+  )
 
 
-def test_build_uma_samples_summary_spec_auto_classifies_enums_and_units(
-) -> None:
+def test_build_uma_samples_summary_spec_auto_classifies_enums_and_units() -> (
+  None
+):
   chromium_histograms = {
-      "EventLatency.KeyPressed.TotalLatency":
-          gen.HistogramMeta(units="microseconds", is_enum=False),
-      "WebRTC.Video.RenderFramesPerSecond":
-          gen.HistogramMeta(units="fps", is_enum=False),
-      "Memory.Total.PrivateMemoryFootprint":
-          gen.HistogramMeta(units="MB", is_enum=False),
-      "Viz.DisplayCompositor.OverlayStrategy":
-          gen.HistogramMeta(units="", is_enum=True),
-      "Event.ScrollJank.MissedVsyncs.PerFrame":
-          gen.HistogramMeta(units="counts", is_enum=False),
-      "Compositing.Display.DrawToSwapUs":
-          gen.HistogramMeta(units="microseconds", is_enum=False),
+    "EventLatency.KeyPressed.TotalLatency": gen.HistogramMeta(
+      units="microseconds", is_enum=False
+    ),
+    "WebRTC.Video.RenderFramesPerSecond": gen.HistogramMeta(
+      units="fps", is_enum=False
+    ),
+    "Memory.Total.PrivateMemoryFootprint": gen.HistogramMeta(
+      units="MB", is_enum=False
+    ),
+    "Viz.DisplayCompositor.OverlayStrategy": gen.HistogramMeta(
+      units="", is_enum=True
+    ),
+    "Event.ScrollJank.MissedVsyncs.PerFrame": gen.HistogramMeta(
+      units="counts", is_enum=False
+    ),
+    "Compositing.Display.DrawToSwapUs": gen.HistogramMeta(
+      units="microseconds", is_enum=False
+    ),
   }
   spec = gen.build_uma_samples_summary_spec(
-      list(chromium_histograms),
-      chromium_histograms,
+    list(chromium_histograms),
+    chromium_histograms,
   )
 
   by_id = {m.id: m for m in spec.metric_spec}

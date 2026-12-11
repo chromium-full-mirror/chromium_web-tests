@@ -30,29 +30,29 @@ from rich.table import Table
 from rich.text import Text
 
 from runner.config import (
-    CliConfig,
-    Cuj,
-    RunConfig,
-    Test,
-    TestGroup,
-    TestGroupConfig,
-    TestInvocationConfig,
-    TestInvocationState,
+  CliConfig,
+  Cuj,
+  RunConfig,
+  Test,
+  TestGroup,
+  TestGroupConfig,
+  TestInvocationConfig,
+  TestInvocationState,
 )
 from runner.gather_metrics import generate_metrics_json
 from runner.logging import (
-    DirectLogCapture,
-    LogCapture,
-    NullLogCapture,
-    setup_logging,
+  DirectLogCapture,
+  LogCapture,
+  NullLogCapture,
+  setup_logging,
 )
 from runner.paths import RESULTS
 from runner.probe_config import write_probe_config
 from runner.runner import (
-    build_browser_config,
-    build_crossbench_args,
-    crossbench_command,
-    run_test,
+  build_browser_config,
+  build_crossbench_args,
+  crossbench_command,
+  run_test,
 )
 from runner.test_discovery import enumerate_all_tests
 from runner.upload import do_upload
@@ -62,64 +62,72 @@ LOG_PANEL_HEIGHT = LOG_MAX_VISIBLE_LINES + 2
 
 
 def generate_test_invocations(
-    groups: list[TestGroup],
-    all_tests: list[Test],
-    list_only: bool = False,
+  groups: list[TestGroup],
+  all_tests: list[Test],
+  list_only: bool = False,
 ) -> list[TestInvocationConfig]:
   test_invocations: list[TestInvocationConfig] = []
 
   for group in groups:
     test_match = any(
-        re.fullmatch(group.filter_regex, test.name) for test in all_tests)
+      re.fullmatch(group.filter_regex, test.name) for test in all_tests
+    )
     variant_match = any(
-        re.fullmatch(group.variants_filter_regex, test.variant)
-        for test in all_tests)
+      re.fullmatch(group.variants_filter_regex, test.variant)
+      for test in all_tests
+    )
 
     if not test_match:
       logging.warning("No test found matching filter '%s'", group.filter_regex)
 
     if not variant_match:
-      logging.warning("No test found matching variant filter '%s'",
-                      group.variants_filter_regex)
+      logging.warning(
+        "No test found matching variant filter '%s'",
+        group.variants_filter_regex,
+      )
 
   for test in all_tests:
     for group in groups:
       if re.fullmatch(group.filter_regex, test.name) and re.fullmatch(
-          group.variants_filter_regex, test.variant):
+        group.variants_filter_regex, test.variant
+      ):
         if not list_only:
           if isinstance(test, Cuj):
             if test.page_config is None and group.page_config is None:
               raise ValueError(
-                  f"Test '{test.full_name}' has no page_config and "
-                  "requires a page_config (--page-config) to be provided.")
+                f"Test '{test.full_name}' has no page_config and "
+                "requires a page_config (--page-config) to be provided."
+              )
             if group.page_config is not None:
               if test.page_config is not None:
                 logging.warning(
-                    "Overriding page config '%s' for test '%s' with inline "
-                    "page_config.",
-                    test.page_config,
-                    test.full_name,
+                  "Overriding page config '%s' for test '%s' with inline "
+                  "page_config.",
+                  test.page_config,
+                  test.full_name,
                 )
               with change_cwd(test.path):
                 PagesConfig.parse(copy.deepcopy(group.page_config))
           elif group.page_config is not None:
             raise ValueError(
-                f"Test '{test.full_name}' is a benchmark and does not "
-                "support page_config.")
+              f"Test '{test.full_name}' is a benchmark and does not "
+              "support page_config."
+            )
         test_invocations.append(
-            TestInvocationConfig(
-                test,
-                group.min_successes,
-                group.max_consecutive_failures,
-                group.playback,
-                group.setup_delay,
-                group.startup_delay,
-                group.stories,
-                group.page_config,
-                group.record_video,
-                group.bypass_oobe,
-                group.clear_browser_cache,
-            ))
+          TestInvocationConfig(
+            test,
+            group.min_successes,
+            group.max_consecutive_failures,
+            group.playback,
+            group.setup_delay,
+            group.startup_delay,
+            group.stories,
+            group.page_config,
+            group.record_video,
+            group.bypass_oobe,
+            group.clear_browser_cache,
+          )
+        )
 
   return test_invocations
 
@@ -154,8 +162,11 @@ def generate_run_config(argv: list[str]) -> RunConfig:
 
   tests: list[TestInvocationConfig] = []
 
-  if (not cli_config.tests and not cli_config.list_tests and
-      not cli_config.out_dir):
+  if (
+    not cli_config.tests
+    and not cli_config.list_tests
+    and not cli_config.out_dir
+  ):
     _print_usage_and_available_tests()
 
   if not cli_config.tests and not cli_config.list_tests:
@@ -163,15 +174,17 @@ def generate_run_config(argv: list[str]) -> RunConfig:
     results_root = cli_config.out_dir
   else:
     tag_prefix = f"{cli_config.tag}_" if cli_config.tag else ""
-    results_prefix = (f"{cli_config.results_prefix}_"
-                      if cli_config.results_prefix else "")
+    results_prefix = (
+      f"{cli_config.results_prefix}_" if cli_config.results_prefix else ""
+    )
 
     out_dir = cli_config.out_dir if cli_config.out_dir else RESULTS
     # Configs printed by --print-config are not results: their own name keeps
     # them apart from runs.
     config_prefix = "cb-config_" if cli_config.print_config else ""
     results_root = out_dir / dt.now().strftime(
-        f"{config_prefix}{results_prefix}{tag_prefix}%Y-%m-%d_%H%M%S")
+      f"{config_prefix}{results_prefix}{tag_prefix}%Y-%m-%d_%H%M%S"
+    )
 
     if not cli_config.list_tests:
       results_root.mkdir(parents=True, exist_ok=True)
@@ -184,86 +197,100 @@ def generate_run_config(argv: list[str]) -> RunConfig:
     for test_str, variant_str in cli_config.tests:
       if Path(test_str).is_file():
         file_groups = TestGroupConfig.parse(test_str).groups
-        if (cli_config.page_config is not None or
-            cli_config.record_video is not None or
-            cli_config.bypass_oobe is not None or
-            cli_config.clear_browser_cache is not None):
+        if (
+          cli_config.page_config is not None
+          or cli_config.record_video is not None
+          or cli_config.bypass_oobe is not None
+          or cli_config.clear_browser_cache is not None
+        ):
           updated_groups: list[TestGroup] = []
           for group in file_groups:
-            if (cli_config.page_config is not None and
-                group.page_config is not None):
+            if (
+              cli_config.page_config is not None
+              and group.page_config is not None
+            ):
               logging.warning(
-                  "Overriding page_config in test group '%s' from '%s' with "
-                  "--page-config.",
-                  group.filter_regex,
-                  test_str,
+                "Overriding page_config in test group '%s' from '%s' with "
+                "--page-config.",
+                group.filter_regex,
+                test_str,
               )
             updated_groups.append(
-                dataclasses.replace(
-                    group,
-                    page_config=(cli_config.page_config
-                                 if cli_config.page_config is not None else
-                                 group.page_config),
-                    record_video=(cli_config.record_video
-                                  if cli_config.record_video is not None else
-                                  group.record_video),
-                    bypass_oobe=(cli_config.bypass_oobe
-                                 if cli_config.bypass_oobe is not None else
-                                 group.bypass_oobe),
-                    clear_browser_cache=(cli_config.clear_browser_cache
-                                         if cli_config.clear_browser_cache
-                                         is not None else
-                                         group.clear_browser_cache),
-                ))
+              dataclasses.replace(
+                group,
+                page_config=(
+                  cli_config.page_config
+                  if cli_config.page_config is not None
+                  else group.page_config
+                ),
+                record_video=(
+                  cli_config.record_video
+                  if cli_config.record_video is not None
+                  else group.record_video
+                ),
+                bypass_oobe=(
+                  cli_config.bypass_oobe
+                  if cli_config.bypass_oobe is not None
+                  else group.bypass_oobe
+                ),
+                clear_browser_cache=(
+                  cli_config.clear_browser_cache
+                  if cli_config.clear_browser_cache is not None
+                  else group.clear_browser_cache
+                ),
+              )
+            )
           file_groups = updated_groups
         groups.extend(file_groups)
       else:
         groups.extend(
-            TestGroupConfig.from_cmdline_flags(
-                tests=test_str,
-                variants=variant_str,
-                playback=cli_config.playback,
-                setup_delay=cli_config.setup_delay,
-                startup_delay=cli_config.startup_delay,
-                stories=cli_config.stories,
-                page_config=cli_config.page_config,
-                record_video=cli_config.record_video,
-                bypass_oobe=cli_config.bypass_oobe,
-                clear_browser_cache=cli_config.clear_browser_cache).groups)
+          TestGroupConfig.from_cmdline_flags(
+            tests=test_str,
+            variants=variant_str,
+            playback=cli_config.playback,
+            setup_delay=cli_config.setup_delay,
+            startup_delay=cli_config.startup_delay,
+            stories=cli_config.stories,
+            page_config=cli_config.page_config,
+            record_video=cli_config.record_video,
+            bypass_oobe=cli_config.bypass_oobe,
+            clear_browser_cache=cli_config.clear_browser_cache,
+          ).groups
+        )
     test_group_config = TestGroupConfig(groups=groups)
 
     tests = generate_test_invocations(
-        test_group_config.groups,
-        enumerate_all_tests(),
-        list_only=cli_config.list_tests,
+      test_group_config.groups,
+      enumerate_all_tests(),
+      list_only=cli_config.list_tests,
     )
 
   return RunConfig(
-      platform=cli_config.platform,
-      device=cli_config.device,
-      adb_bin=cli_config.adb_bin,
-      browser=cli_config.browser,
-      secrets=cli_config.secrets,
-      wpr=cli_config.wpr,
-      upload=cli_config.upload,
-      results_root=results_root,
-      tag=cli_config.tag,
-      debug=cli_config.debug,
-      dry_run=cli_config.dry_run,
-      no_symlinks=cli_config.no_symlinks,
-      list_tests=cli_config.list_tests,
-      tests=tests,
-      variations_seed=cli_config.variations_seed,
-      print_config=cli_config.print_config)
+    platform=cli_config.platform,
+    device=cli_config.device,
+    adb_bin=cli_config.adb_bin,
+    browser=cli_config.browser,
+    secrets=cli_config.secrets,
+    wpr=cli_config.wpr,
+    upload=cli_config.upload,
+    results_root=results_root,
+    tag=cli_config.tag,
+    debug=cli_config.debug,
+    dry_run=cli_config.dry_run,
+    no_symlinks=cli_config.no_symlinks,
+    list_tests=cli_config.list_tests,
+    tests=tests,
+    variations_seed=cli_config.variations_seed,
+    print_config=cli_config.print_config,
+  )
 
 
 def check_submodules_status() -> None:
   try:
     # Fetch the status of all submodules (including nested ones)
-    result = subprocess.run(["git", "submodule", "status"],
-                            capture_output=True,
-                            text=True,
-                            check=True)
+    result = subprocess.run(
+      ["git", "submodule", "status"], capture_output=True, text=True, check=True
+    )
 
     for line in result.stdout.splitlines():
       if not line:
@@ -281,13 +308,13 @@ def check_submodules_status() -> None:
         submodule_path = parts[1] if len(parts) > 1 else "unknown_path"
 
         logging.warning(
-            "Git submodule '%s' does not match the committed version."
-            "Did you forget to run 'gclient sync'?", submodule_path)
+          "Git submodule '%s' does not match the committed version."
+          "Did you forget to run 'gclient sync'?",
+          submodule_path,
+        )
 
   except subprocess.CalledProcessError:
-    logging.error(
-        "Git command failed. Is this a git repository?"
-    )
+    logging.error("Git command failed. Is this a git repository?")
   except FileNotFoundError:
     logging.error("Git executable not found in PATH.")
 
@@ -333,8 +360,9 @@ def print_config(run_config: RunConfig) -> int:
   return 0
 
 
-def describe_test_config(config: TestInvocationConfig,
-                         run_config: RunConfig) -> str:
+def describe_test_config(
+  config: TestInvocationConfig, run_config: RunConfig
+) -> str:
   """Writes the configs crossbench gets for a test to the results directory,
   and returns them with the crossbench command line, without running it.
 
@@ -345,38 +373,43 @@ def describe_test_config(config: TestInvocationConfig,
   browser_config_file = out_dir / "browser-config.json"
   browser_config = json.loads(build_browser_config(config, run_config))
   browser_config_file.write_text(
-      json.dumps(browser_config, indent=2) + "\n", encoding="utf-8")
-  probe_config_file = write_probe_config(test, run_config.platform,
-                                         out_dir / "probe-config.json")
+    json.dumps(browser_config, indent=2) + "\n", encoding="utf-8"
+  )
+  probe_config_file = write_probe_config(
+    test, run_config.platform, out_dir / "probe-config.json"
+  )
   crossbench_args = build_crossbench_args(
-      config,
-      run_config,
-      probe_config_file=probe_config_file,
-      browser_config_file=browser_config_file,
-      results_path=out_dir / "results",
-      log_buffer=NullLogCapture())
+    config,
+    run_config,
+    probe_config_file=probe_config_file,
+    browser_config_file=browser_config_file,
+    results_path=out_dir / "results",
+    log_buffer=NullLogCapture(),
+  )
   sections = [
-      f"=== {test.full_name}",
-      *_file_section("Browser config", browser_config_file),
-      *_file_section("Browser flags", test.browser_flags),
+    f"=== {test.full_name}",
+    *_file_section("Browser config", browser_config_file),
+    *_file_section("Browser flags", test.browser_flags),
   ]
   if probe_config_file:
     sections += _file_section("Probe config", probe_config_file)
   else:
-    sections.append("--- Probe config: none (Crossbench uses the benchmark's "
-                    "default probes)")
+    sections.append(
+      "--- Probe config: none (Crossbench uses the benchmark's default probes)"
+    )
   if config.page_config:
     sections += [
-        "--- Page config: inline",
-        json.dumps(dict(config.page_config), indent=2)
+      "--- Page config: inline",
+      json.dumps(dict(config.page_config), indent=2),
     ]
   elif test.page_config:
     sections += _file_section("Page config", test.page_config)
   command = crossbench_command(crossbench_args)
   sections += [
-      "--- Crossbench command",
-      subprocess.list2cmdline(command)
-      if os.name == "nt" else shlex.join(command),
+    "--- Crossbench command",
+    subprocess.list2cmdline(command)
+    if os.name == "nt"
+    else shlex.join(command),
   ]
   return "\n".join(section.rstrip("\n") for section in sections) + "\n"
 
@@ -401,12 +434,13 @@ def _run_scheduled_tests(run_config: RunConfig) -> bool:
   return all_passed
 
 
-def _write_results_json(tests_state: list[TestInvocationState],
-                        run_config: RunConfig) -> None:
+def _write_results_json(
+  tests_state: list[TestInvocationState], run_config: RunConfig
+) -> None:
   results_summary = {
-      "tests": [inv.to_json() for inv in tests_state],
-      "passes": sum(inv.successes for inv in tests_state),
-      "failures": sum(inv.total_failures for inv in tests_state),
+    "tests": [inv.to_json() for inv in tests_state],
+    "passes": sum(inv.successes for inv in tests_state),
+    "failures": sum(inv.total_failures for inv in tests_state),
   }
 
   run_config.results_root.mkdir(parents=True, exist_ok=True)
@@ -414,8 +448,10 @@ def _write_results_json(tests_state: list[TestInvocationState],
   with results_json_path.open("w", encoding="utf-8") as f:
     json.dump(results_summary, f, indent=2)
 
-def _generate_table_layout(tests: list[TestInvocationState],
-                           log_capture: LogCapture, console: Console) -> Group:
+
+def _generate_table_layout(
+  tests: list[TestInvocationState], log_capture: LogCapture, console: Console
+) -> Group:
   table = Table(title="Crossbench Test Queue", box=None, show_edge=False)
   table.add_column("State", width=6)
   table.add_column("Test")
@@ -428,8 +464,9 @@ def _generate_table_layout(tests: list[TestInvocationState],
   finished_tests = [t for t in tests if t.invocation_result.done()]
   running_tests = [t for t in tests if t.invocation_result.running()]
   waiting_tests = [
-      t for t in tests
-      if not t.invocation_result.done() and not t.invocation_result.running()
+    t
+    for t in tests
+    if not t.invocation_result.done() and not t.invocation_result.running()
   ]
 
   term_height = console.size.height
@@ -446,8 +483,9 @@ def _generate_table_layout(tests: list[TestInvocationState],
   available_rows = max(1, available_rows)
 
   visible_running = running_tests[:available_rows]
-  visible_waiting = waiting_tests[:max(0, available_rows -
-                                       len(visible_running))]
+  visible_waiting = waiting_tests[
+    : max(0, available_rows - len(visible_running))
+  ]
   hidden = total_pending - len(visible_running) - len(visible_waiting)
 
   for inv in visible_running + visible_waiting:
@@ -494,14 +532,16 @@ def _generate_table_layout(tests: list[TestInvocationState],
   visible_log = "\n".join(sanitized_lines)
 
   log_panel = Panel(
-      Text.from_ansi(visible_log, no_wrap=True),
-      title="Crossbench Logs",
-      height=LOG_PANEL_HEIGHT)
+    Text.from_ansi(visible_log, no_wrap=True),
+    title="Crossbench Logs",
+    height=LOG_PANEL_HEIGHT,
+  )
   return Group(table, log_panel)
 
 
-def run_tests(tests_config: list[TestInvocationConfig],
-              run_config: RunConfig) -> tuple[bool, list[TestInvocationState]]:
+def run_tests(
+  tests_config: list[TestInvocationConfig], run_config: RunConfig
+) -> tuple[bool, list[TestInvocationState]]:
   tests = [TestInvocationState(config=inv) for inv in tests_config]
   all_passed = True
   use_live_ui = sys.stdout.isatty() and not run_config.debug
@@ -514,12 +554,16 @@ def run_tests(tests_config: list[TestInvocationConfig],
     console = Console()
     log_capture = LogCapture(max_lines=LOG_MAX_VISIBLE_LINES)
     live_ctx = Live(
-        _generate_table_layout(tests, log_capture, console),
-        console=console,
-        refresh_per_second=10)
+      _generate_table_layout(tests, log_capture, console),
+      console=console,
+      refresh_per_second=10,
+    )
   else:
-    log_capture = NullLogCapture() if (
-        run_config.dry_run and not run_config.debug) else DirectLogCapture()
+    log_capture = (
+      NullLogCapture()
+      if (run_config.dry_run and not run_config.debug)
+      else DirectLogCapture()
+    )
     live_ctx = contextlib.nullcontext()
 
   with live_ctx as live:
@@ -527,7 +571,8 @@ def run_tests(tests_config: list[TestInvocationConfig],
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
       for inv in tests:
         inv.invocation_result = executor.submit(
-            run_test, inv, run_config, log_buffer=log_capture)
+          run_test, inv, run_config, log_buffer=log_capture
+        )
 
       while any(not inv.invocation_result.done() for inv in tests):
         time.sleep(0.1)
@@ -546,7 +591,7 @@ def run_tests(tests_config: list[TestInvocationConfig],
   if not all_passed and run_config.dry_run:
     logging.error("")
     logging.error(
-        "======================================================================"
+      "======================================================================"
     )
     logging.error("The following tests failed:")
     for inv in tests:
@@ -557,11 +602,11 @@ def run_tests(tests_config: list[TestInvocationConfig],
         logging.error("  - %s%s", test_name, variant_arg)
     logging.error("")
     logging.error(
-        "Run 'vpython3 run.py --platform local --dry-run "
-        "--tests <test_name> <variant_args>' to debug."
+      "Run 'vpython3 run.py --platform local --dry-run "
+      "--tests <test_name> <variant_args>' to debug."
     )
     logging.error(
-        "======================================================================"
+      "======================================================================"
     )
 
   return all_passed, tests

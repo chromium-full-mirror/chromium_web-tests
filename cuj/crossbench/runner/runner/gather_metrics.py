@@ -79,10 +79,10 @@ if TYPE_CHECKING:
   from runner.config import RunConfig
 
 _ANDROID_PKG_CHANNELS: dict[str, str] = {
-    "com.android.chrome": "stable",
-    "com.chrome.beta": "beta",
-    "com.chrome.dev": "dev",
-    "com.chrome.canary": "canary",
+  "com.android.chrome": "stable",
+  "com.chrome.beta": "beta",
+  "com.chrome.dev": "dev",
+  "com.chrome.canary": "canary",
 }
 
 
@@ -97,7 +97,8 @@ def _extract_browser_metadata(pass_dir: Path, metadata: dict[str, Any]) -> bool:
   metadata["cr_version"] = browser["version"]
   metadata["cr_channel"] = _ANDROID_PKG_CHANNELS.get(path, browser["channel"])
   metadata["browser_app_name"] = (
-      path if path in _ANDROID_PKG_CHANNELS else browser["app_name"])
+    path if path in _ANDROID_PKG_CHANNELS else browser["app_name"]
+  )
   metadata["browser_flags"] = browser["flags"]
   return True
 
@@ -112,22 +113,25 @@ def _extract_system_metadata(pass_dir: Path, metadata: dict[str, Any]) -> bool:
     metadata["system_ram_bytes"] = sys_mem
   if "crossbench" in details:
     metadata["crossbench_sha"] = details["crossbench"].get(
-        "canonical_parent_hash", "")
+      "canonical_parent_hash", ""
+    )
 
   if "Android" in details:
     android = details["Android"]
     metadata["cr_os_name"] = "Android"
     metadata["cr_os_version"] = android.get("ro.build.version.release", "")
-    metadata["android_build_fingerprint"] = android.get("ro.build.fingerprint",
-                                                        "")
+    metadata["android_build_fingerprint"] = android.get(
+      "ro.build.fingerprint", ""
+    )
     metadata["android_build_id"] = android.get("ro.build.id", "")
-    metadata["dut_board"] = (
-        android.get("ro.product.board") or android.get("ro.product.device", ""))
+    metadata["dut_board"] = android.get("ro.product.board") or android.get(
+      "ro.product.device", ""
+    )
     metadata["dut_model"] = android.get("ro.product.model", "")
     metadata["hwid"] = android.get("ro.boot.product.hardware.id", "")
-    metadata["dut_sku"] = (
-        android.get("ro.boot.hardware.sku") or
-        android.get("ro.boot.product.hardware.sku", ""))
+    metadata["dut_sku"] = android.get("ro.boot.hardware.sku") or android.get(
+      "ro.boot.product.hardware.sku", ""
+    )
   elif "ChromeOS" in details:
     cros = details["ChromeOS"]
     metadata["cr_os_name"] = "CrOS"
@@ -144,12 +148,12 @@ def _extract_system_metadata(pass_dir: Path, metadata: dict[str, Any]) -> bool:
 def _git_bytes(repo_dir: Path, *args: str) -> bytes | None:
   try:
     return subprocess.run(
-        ["git", "-C", str(repo_dir), *args],
-        capture_output=True,
-        check=True,
-        timeout=5,
+      ["git", "-C", str(repo_dir), *args],
+      capture_output=True,
+      check=True,
+      timeout=5,
     ).stdout
-  except (OSError, subprocess.SubprocessError):
+  except OSError, subprocess.SubprocessError:
     return None
 
 
@@ -175,7 +179,7 @@ def _extract_git_metadata(metadata: dict[str, Any], has_cb_patch: bool) -> None:
 
 
 def _format_dimension_value(
-    dimension: v2_metric_pb2.TraceMetricV2Bundle.Row.Dimension,
+  dimension: v2_metric_pb2.TraceMetricV2Bundle.Row.Dimension,
 ) -> str:
   dimension_field = dimension.WhichOneof("value_oneof")
   if dimension_field == "string_value":
@@ -189,8 +193,9 @@ def _format_dimension_value(
   return "None"
 
 
-def _parse_v2_metrics(pb_file: Path, test_name: str, variant: str,
-                      browser: str) -> list[dict[str, Any]]:
+def _parse_v2_metrics(
+  pb_file: Path, test_name: str, variant: str, browser: str
+) -> list[dict[str, Any]]:
 
   metric_polarity = v2_metric_pb2.TraceMetricV2Spec.MetricPolarity
   grouped: dict[str, dict[str, Any]] = {}
@@ -199,7 +204,7 @@ def _parse_v2_metrics(pb_file: Path, test_name: str, variant: str,
   for bundle in summary.metric_bundles:
     for row in bundle.row:
       metric_dimensions = [
-          _format_dimension_value(dimension) for dimension in row.dimension
+        _format_dimension_value(dimension) for dimension in row.dimension
       ]
 
       for value_i, value in enumerate(row.values):
@@ -233,21 +238,22 @@ def _parse_v2_metrics(pb_file: Path, test_name: str, variant: str,
         entry = grouped.get(metric_name)
         if entry is None:
           grouped[metric_name] = {
-              "test_name": test_name,
-              "variant": variant,
-              "browser": browser,
-              "metric": metric_name,
-              "values": [val],
-              "units": unit,
-              "improvement_direction": imp_dir,
+            "test_name": test_name,
+            "variant": variant,
+            "browser": browser,
+            "metric": metric_name,
+            "values": [val],
+            "units": unit,
+            "improvement_direction": imp_dir,
           }
         else:
           entry["values"].append(val)
   return list(grouped.values())
 
 
-def _parse_probe_json(json_file: Path, test_name: str,
-                      variant: str) -> list[dict]:
+def _parse_probe_json(
+  json_file: Path, test_name: str, variant: str
+) -> list[dict]:
   metrics = []
   with json_file.open("r", encoding="utf-8") as f:
     data = json.load(f)
@@ -259,22 +265,19 @@ def _parse_probe_json(json_file: Path, test_name: str,
       if not isinstance(metric_info, dict) or "values" not in metric_info:
         continue
 
-      metrics.append({
-          "test_name":
-              test_name,
-          "variant":
-              variant,
-          "browser":
-              browser,
-          "metric":
-              metric_name,
-          "values":
-              metric_info["values"],
-          "units":
-              "score",
-          "improvement_direction":
-              metric_info.get("improvement_direction", "up")
-      })
+      metrics.append(
+        {
+          "test_name": test_name,
+          "variant": variant,
+          "browser": browser,
+          "metric": metric_name,
+          "values": metric_info["values"],
+          "units": "score",
+          "improvement_direction": metric_info.get(
+            "improvement_direction", "up"
+          ),
+        }
+      )
   return metrics
 
 
@@ -290,7 +293,7 @@ def _parse_score_value(raw: str) -> float | None:
 
 
 def _parse_benchmark_score_csv(  # noqa: C901
-    csv_file: Path, test_name: str, variant: str
+  csv_file: Path, test_name: str, variant: str
 ) -> list[dict]:
   """Parses Crossbench LoadLine 1/2 benchmark_score.csv files."""
   metrics: list[dict] = []
@@ -315,7 +318,8 @@ def _parse_benchmark_score_csv(  # noqa: C901
           continue
         val = _parse_score_value(cell)
         if val is not None:
-          metrics.append({
+          metrics.append(
+            {
               "test_name": test_name,
               "variant": variant,
               "browser": browser,
@@ -323,7 +327,8 @@ def _parse_benchmark_score_csv(  # noqa: C901
               "values": [val],
               "units": "score",
               "improvement_direction": "up",
-          })
+            }
+          )
   elif first_col == "browser":
     # LoadLine 1 layout: rows are browsers, columns are metrics.
     metric_names = header[1:]
@@ -338,7 +343,8 @@ def _parse_benchmark_score_csv(  # noqa: C901
           continue
         val = _parse_score_value(cell)
         if val is not None:
-          metrics.append({
+          metrics.append(
+            {
               "test_name": test_name,
               "variant": variant,
               "browser": browser,
@@ -346,60 +352,40 @@ def _parse_benchmark_score_csv(  # noqa: C901
               "values": [val],
               "units": "score",
               "improvement_direction": "up",
-          })
+            }
+          )
   return metrics
 
 
-def generate_metrics_json(results_dir: Path,
-                          run_config: RunConfig | None = None) -> None:
+def generate_metrics_json(
+  results_dir: Path, run_config: RunConfig | None = None
+) -> None:
   all_tests = {t.full_name: t for t in enumerate_all_tests()}
   metrics: list[dict[str, Any]] = []
   metadata: dict[str, Any] = {
-      "run_id":
-          results_dir.name,
-      "generated_at_utc":
-          dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-      "cr_version":
-          "",
-      "cr_channel":
-          "",
-      "browser_app_name":
-          "",
-      "browser_flags": [],
-      "cr_os_name":
-          "",
-      "cr_os_version":
-          "",
-      "android_build_fingerprint":
-          "",
-      "android_build_id":
-          "",
-      "dut_board":
-          "",
-      "dut_model":
-          "",
-      "hwid":
-          "",
-      "dut_sku":
-          "",
-      "system_machine":
-          "",
-      "system_ram_bytes":
-          None,
-      "platform":
-          "",
-      "requested_browser":
-          "",
-      "tag":
-          "",
-      "web_tests_sha":
-          "",
-      "web_tests_diff":
-          "",
-      "crossbench_sha":
-          "",
-      "crossbench_diff":
-          "",
+    "run_id": results_dir.name,
+    "generated_at_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "cr_version": "",
+    "cr_channel": "",
+    "browser_app_name": "",
+    "browser_flags": [],
+    "cr_os_name": "",
+    "cr_os_version": "",
+    "android_build_fingerprint": "",
+    "android_build_id": "",
+    "dut_board": "",
+    "dut_model": "",
+    "hwid": "",
+    "dut_sku": "",
+    "system_machine": "",
+    "system_ram_bytes": None,
+    "platform": "",
+    "requested_browser": "",
+    "tag": "",
+    "web_tests_sha": "",
+    "web_tests_diff": "",
+    "crossbench_sha": "",
+    "crossbench_diff": "",
   }
   found_browser = False
   found_system = False
@@ -414,7 +400,8 @@ def generate_metrics_json(results_dir: Path,
       patch_file = pass_dir / "patch.diff"
       if not has_cb_patch and patch_file.is_file():
         metadata["crossbench_diff"] = base64.b64encode(
-            patch_file.read_bytes()).decode("ascii")
+          patch_file.read_bytes()
+        ).decode("ascii")
         has_cb_patch = True
       if not found_browser:
         found_browser = _extract_browser_metadata(pass_dir, metadata)
@@ -426,14 +413,15 @@ def generate_metrics_json(results_dir: Path,
         json_file = pass_dir / candidate
         if json_file.exists():
           metrics.extend(
-              _parse_probe_json(json_file, test_obj.name, test_obj.variant))
+            _parse_probe_json(json_file, test_obj.name, test_obj.variant)
+          )
 
       # 2. Parse LoadLine CSV benchmark scores (benchmark_score.csv)
       score_csv = pass_dir / "benchmark_score.csv"
       if score_csv.exists():
         metrics.extend(
-            _parse_benchmark_score_csv(score_csv, test_obj.name,
-                                       test_obj.variant))
+          _parse_benchmark_score_csv(score_csv, test_obj.name, test_obj.variant)
+        )
 
       # 3. Parse Perfetto v2_metrics.pb (deduplicating Crossbench's convenience
       # symlinks such as stories/v2_metrics.pb).
@@ -448,8 +436,8 @@ def generate_metrics_json(results_dir: Path,
         if len(rel_parts) > 1:
           browser = rel_parts[0]
           metrics.extend(
-              _parse_v2_metrics(pb_file, test_obj.name, test_obj.variant,
-                                browser))
+            _parse_v2_metrics(pb_file, test_obj.name, test_obj.variant, browser)
+          )
 
   if run_config is not None:
     metadata["platform"] = str(run_config.platform)

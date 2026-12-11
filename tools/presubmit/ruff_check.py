@@ -17,24 +17,24 @@ if TYPE_CHECKING:
 def GetUntrackedFiles(input_api: InputApi) -> list[str]:
   try:
     return input_api.subprocess.check_output(
-        ["git", "ls-files", "--others", "--exclude-standard"],
-        encoding="utf-8",
+      ["git", "ls-files", "--others", "--exclude-standard"],
+      encoding="utf-8",
     ).splitlines()
   except input_api.subprocess.CalledProcessError:
     return []
 
 
 def RunRuff(
-    input_api: InputApi,
-    output_api: OutputApi,
-    repo_root: Path,
-    on_commit: bool,
+  input_api: InputApi,
+  output_api: OutputApi,
+  repo_root: Path,
+  on_commit: bool,
 ) -> list[object]:
   ruff_cmd = [
-      input_api.python3_executable,
-      "-m",
-      "ruff",
-      "check",
+    input_api.python3_executable,
+    "-m",
+    "ruff",
+    "check",
   ]
   if not on_commit:
     ruff_cmd.extend(["--fix", "--exit-non-zero-on-fix"])
@@ -47,10 +47,12 @@ def RunRuff(
   if proc.returncode == 0:
     return []
   hint = (
-      "Run 'vpython3 -m ruff check --fix .' and amend your commit."
-      if on_commit else
-      "Some files may have been auto-fixed; please update your commit.")
+    "Run 'vpython3 -m ruff check --fix .' and amend your commit."
+    if on_commit
+    else "Some files may have been auto-fixed; please update your commit."
+  )
   return [
-      output_api.PresubmitError(
-          f"Ruff check failed. {hint}\n{proc.stdout}\n{proc.stderr}".strip())
+    output_api.PresubmitError(
+      f"Ruff check failed. {hint}\n{proc.stdout}\n{proc.stderr}".strip()
+    )
   ]

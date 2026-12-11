@@ -13,7 +13,6 @@ from runner.logging import DirectLogCapture
 
 
 class DirectLogCaptureTestCase(unittest.TestCase):
-
   def test_unencodable_characters_are_replaced(self) -> None:
     # On Windows, redirected stdout uses the locale encoding (e.g. cp1252).
     raw = io.BytesIO()

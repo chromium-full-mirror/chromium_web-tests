@@ -40,94 +40,115 @@ from third_party.protoc import trace_config_pb2
 # pylint: enable=wrong-import-position
 
 TRACE_CONFIG_DIR = WEB_TESTS_ROOT / "cuj" / "crossbench" / "trace-config"
-UMA_SAMPLES_TEXTPROTO = (WEB_TESTS_ROOT / "cuj" / "crossbench" /
-                         "common-metrics" / "uma_histogram_samples.textproto")
+UMA_SAMPLES_TEXTPROTO = (
+  WEB_TESTS_ROOT
+  / "cuj"
+  / "crossbench"
+  / "common-metrics"
+  / "uma_histogram_samples.textproto"
+)
 HISTOGRAM_DATA_SOURCE_NAME = "org.chromium.histogram_sample"
 TEMPLATE_SUFFIX = ".template.pbtxt"
 
 MetricUnit = v2_metric_pb2.TraceMetricV2Spec.MetricUnit
 MetricPolarity = v2_metric_pb2.TraceMetricV2Spec.MetricPolarity
 DimensionUniqueness = v2_metric_pb2.TraceMetricV2Spec.DimensionUniqueness
-FilterOp = (
-    structured_query_pb2.PerfettoSqlStructuredQuery.Filter.Operator)
+FilterOp = structured_query_pb2.PerfettoSqlStructuredQuery.Filter.Operator
 
 CHROMIUM_UNIT_TO_PERFETTO: dict[str, MetricUnit] = {
-    "%": MetricUnit.PERCENTAGE,
-    "MB": MetricUnit.MEGABYTES,
-    "KB": MetricUnit.KILOBYTES,
-    "bytes": MetricUnit.BYTES,
-    "counts": MetricUnit.COUNT,
-    "fps": MetricUnit.COUNT_PER_SECOND,
-    "frames": MetricUnit.COUNT,
-    "janks": MetricUnit.COUNT,
-    "microseconds": MetricUnit.TIME_MICROS,
-    "ms": MetricUnit.TIME_MILLIS,
-    "ns": MetricUnit.TIME_NANOS,
-    "overlay candidates": MetricUnit.COUNT,
-    "seconds": MetricUnit.TIME_SECONDS,
+  "%": MetricUnit.PERCENTAGE,
+  "MB": MetricUnit.MEGABYTES,
+  "KB": MetricUnit.KILOBYTES,
+  "bytes": MetricUnit.BYTES,
+  "counts": MetricUnit.COUNT,
+  "fps": MetricUnit.COUNT_PER_SECOND,
+  "frames": MetricUnit.COUNT,
+  "janks": MetricUnit.COUNT,
+  "microseconds": MetricUnit.TIME_MICROS,
+  "ms": MetricUnit.TIME_MILLIS,
+  "ns": MetricUnit.TIME_NANOS,
+  "overlay candidates": MetricUnit.COUNT,
+  "seconds": MetricUnit.TIME_SECONDS,
 }
 
 # Longest-prefix polarity overrides for UMA histograms (Chromium's
 # histograms.xml rarely populates <improvement direction="..."/>).
 HISTOGRAM_POLARITIES: tuple[tuple[str, MetricPolarity], ...] = (
-    ("Browser.MainThreadsCongestion", MetricPolarity.LOWER_IS_BETTER),
-    ("Browser.Tabs.TotalIncompleteSwitchDuration3",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("Browser.Tabs.TotalSwitchDuration3", MetricPolarity.LOWER_IS_BETTER),
-    ("Compositing.Display.DrawToSwapUs", MetricPolarity.LOWER_IS_BETTER),
-    ("Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysFailed",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromoted",
-     MetricPolarity.HIGHER_IS_BETTER),
-    ("Compositing.Display.SwapStartToSwapEnd", MetricPolarity.LOWER_IS_BETTER),
-    ("Discarding.DiscardLatency", MetricPolarity.LOWER_IS_BETTER),
-    ("Event.ScrollJank.", MetricPolarity.LOWER_IS_BETTER),
-    ("EventLatency.", MetricPolarity.LOWER_IS_BETTER),
-    ("Graphics.Smoothness.Checkerboarding3.", MetricPolarity.LOWER_IS_BETTER),
-    ("Graphics.Smoothness.Checkerboarding4.", MetricPolarity.LOWER_IS_BETTER),
-    ("Graphics.Smoothness.Jank3.", MetricPolarity.LOWER_IS_BETTER),
-    ("Graphics.Smoothness.PercentDroppedFrames3.",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("Graphics.Smoothness.PercentDroppedFrames4.",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("Memory.Browser.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
-    ("Memory.Gpu.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
-    ("Memory.Renderer.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
-    ("Memory.Total.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.Experimental.NavigationTiming.", MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.InteractiveTiming.FirstInputDelay4",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.InteractiveTiming.InputDelay3", MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.InteractiveTiming.ProcessingTime",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.InteractiveTiming.TimeToNextPaint",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.InteractiveTiming.UserInteractionLatency.",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.InteractiveTiming.WorstUserInteractionLatency.",
-     MetricPolarity.LOWER_IS_BETTER),
-    ("PageLoad.PaintTiming.", MetricPolarity.LOWER_IS_BETTER),
-    ("Startup.", MetricPolarity.LOWER_IS_BETTER),
-    ("Viz.FrameSink.GpuBusyDuration", MetricPolarity.LOWER_IS_BETTER),
-    ("WebRTC.Video.DecodedFramesPerSecond", MetricPolarity.HIGHER_IS_BETTER),
-    ("WebRTC.Video.DroppedFrames.", MetricPolarity.LOWER_IS_BETTER),
-    ("WebRTC.Video.HarmonicFrameRate", MetricPolarity.HIGHER_IS_BETTER),
-    ("WebRTC.Video.RenderFramesPerSecond", MetricPolarity.HIGHER_IS_BETTER),
+  ("Browser.MainThreadsCongestion", MetricPolarity.LOWER_IS_BETTER),
+  (
+    "Browser.Tabs.TotalIncompleteSwitchDuration3",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  ("Browser.Tabs.TotalSwitchDuration3", MetricPolarity.LOWER_IS_BETTER),
+  ("Compositing.Display.DrawToSwapUs", MetricPolarity.LOWER_IS_BETTER),
+  (
+    "Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysFailed",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  (
+    "Compositing.Display.OverlayProcessorUsingStrategy.NumOverlaysPromoted",
+    MetricPolarity.HIGHER_IS_BETTER,
+  ),
+  ("Compositing.Display.SwapStartToSwapEnd", MetricPolarity.LOWER_IS_BETTER),
+  ("Discarding.DiscardLatency", MetricPolarity.LOWER_IS_BETTER),
+  ("Event.ScrollJank.", MetricPolarity.LOWER_IS_BETTER),
+  ("EventLatency.", MetricPolarity.LOWER_IS_BETTER),
+  ("Graphics.Smoothness.Checkerboarding3.", MetricPolarity.LOWER_IS_BETTER),
+  ("Graphics.Smoothness.Checkerboarding4.", MetricPolarity.LOWER_IS_BETTER),
+  ("Graphics.Smoothness.Jank3.", MetricPolarity.LOWER_IS_BETTER),
+  (
+    "Graphics.Smoothness.PercentDroppedFrames3.",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  (
+    "Graphics.Smoothness.PercentDroppedFrames4.",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  ("Memory.Browser.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
+  ("Memory.Gpu.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
+  ("Memory.Renderer.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
+  ("Memory.Total.PrivateMemoryFootprint", MetricPolarity.LOWER_IS_BETTER),
+  ("PageLoad.Experimental.NavigationTiming.", MetricPolarity.LOWER_IS_BETTER),
+  (
+    "PageLoad.InteractiveTiming.FirstInputDelay4",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  ("PageLoad.InteractiveTiming.InputDelay3", MetricPolarity.LOWER_IS_BETTER),
+  ("PageLoad.InteractiveTiming.ProcessingTime", MetricPolarity.LOWER_IS_BETTER),
+  (
+    "PageLoad.InteractiveTiming.TimeToNextPaint",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  (
+    "PageLoad.InteractiveTiming.UserInteractionLatency.",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  (
+    "PageLoad.InteractiveTiming.WorstUserInteractionLatency.",
+    MetricPolarity.LOWER_IS_BETTER,
+  ),
+  ("PageLoad.PaintTiming.", MetricPolarity.LOWER_IS_BETTER),
+  ("Startup.", MetricPolarity.LOWER_IS_BETTER),
+  ("Viz.FrameSink.GpuBusyDuration", MetricPolarity.LOWER_IS_BETTER),
+  ("WebRTC.Video.DecodedFramesPerSecond", MetricPolarity.HIGHER_IS_BETTER),
+  ("WebRTC.Video.DroppedFrames.", MetricPolarity.LOWER_IS_BETTER),
+  ("WebRTC.Video.HarmonicFrameRate", MetricPolarity.HIGHER_IS_BETTER),
+  ("WebRTC.Video.RenderFramesPerSecond", MetricPolarity.HIGHER_IS_BETTER),
 )
 
 # Non-enum per-frame small-integer histograms emitted as lossless value counts
 # (Chromium enum histograms are auto-classified via their XML `enum` attribute).
 VALUE_COUNT_PREFIXES: tuple[str, ...] = (
-    "Compositing.Display.OverlayProcessorUsingStrategy.NumOverlays",
-    "Event.ScrollJank.MissedVsyncs.PerFrame",
+  "Compositing.Display.OverlayProcessorUsingStrategy.NumOverlays",
+  "Event.ScrollJank.MissedVsyncs.PerFrame",
 )
 
 # High-frequency continuous timing and allocator histograms excluded from raw
 # sample emission (kept in legacy uma_histogram_summaries).
 SUMMARY_ONLY_PREFIXES: tuple[str, ...] = (
-    "Compositing.Display.DrawToSwapUs",
-    "Compositing.Display.SwapStartToSwapEnd",
-    "Memory.PartitionAlloc.",
+  "Compositing.Display.DrawToSwapUs",
+  "Compositing.Display.SwapStartToSwapEnd",
+  "Memory.PartitionAlloc.",
 )
 
 
@@ -143,20 +164,22 @@ def resolve_print_expanded_histograms_script(chromium_src: Path) -> Path:
     candidate = candidate_root / rel_script
     if candidate.is_file():
       return candidate
-  raise FileNotFoundError(f"Could not find {rel_script} under {chromium_src}. "
-                          "Please pass a valid --chromium-src path.")
+  raise FileNotFoundError(
+    f"Could not find {rel_script} under {chromium_src}. "
+    "Please pass a valid --chromium-src path."
+  )
 
 
 def fetch_chromium_histograms(
-    script_path: Path,
-    pattern: str,
+  script_path: Path,
+  pattern: str,
 ) -> dict[str, HistogramMeta]:
   """Fetches expanded histogram names, units, and enum flags in one XML pass."""
   result = subprocess.run(
-      [sys.executable, str(script_path), f"--pattern={pattern}"],
-      check=True,
-      capture_output=True,
-      text=True,
+    [sys.executable, str(script_path), f"--pattern={pattern}"],
+    check=True,
+    capture_output=True,
+    text=True,
   )
   root = ElementTree.fromstring(result.stdout)  # noqa: S314
   histograms: dict[str, HistogramMeta] = {}
@@ -164,17 +187,18 @@ def fetch_chromium_histograms(
     if name := elem.attrib.get("name"):
       imp_elem = elem.find("improvement")
       histograms[name] = HistogramMeta(
-          units=elem.attrib.get("units", ""),
-          is_enum=bool(elem.attrib.get("enum")),
-          improvement=(imp_elem.attrib.get("direction", "")
-                       if imp_elem is not None else ""),
+        units=elem.attrib.get("units", ""),
+        is_enum=bool(elem.attrib.get("enum")),
+        improvement=(
+          imp_elem.attrib.get("direction", "") if imp_elem is not None else ""
+        ),
       )
   return histograms
 
 
 def lookup_polarity(
-    hist_name: str,
-    meta: HistogramMeta | None = None,
+  hist_name: str,
+  meta: HistogramMeta | None = None,
 ) -> MetricPolarity | None:
   if meta:
     if meta.improvement == "LOWER_IS_BETTER":
@@ -182,8 +206,9 @@ def lookup_polarity(
     if meta.improvement == "HIGHER_IS_BETTER":
       return MetricPolarity.HIGHER_IS_BETTER
   matches = [
-      (len(prefix), pol) for prefix, pol in HISTOGRAM_POLARITIES
-      if hist_name.startswith(prefix)
+    (len(prefix), pol)
+    for prefix, pol in HISTOGRAM_POLARITIES
+    if hist_name.startswith(prefix)
   ]
   if not matches:
     return None
@@ -196,8 +221,8 @@ def is_wildcard(pattern: str) -> bool:
 
 
 def expand_patterns(
-    patterns: list[str],
-    chromium_histograms: dict[str, HistogramMeta],
+  patterns: list[str],
+  chromium_histograms: dict[str, HistogramMeta],
 ) -> list[str]:
   expanded: list[str] = []
   seen: set[str] = set()
@@ -222,9 +247,10 @@ def expand_patterns(
 
   if missing:
     raise ValueError(
-        "Histograms not found in Chromium checkout: "
-        f"{', '.join(missing)}. Update your --chromium-src checkout "
-        "or remove expired histograms from the trace-config template.")
+      "Histograms not found in Chromium checkout: "
+      f"{', '.join(missing)}. Update your --chromium-src checkout "
+      "or remove expired histograms from the trace-config template."
+    )
   return expanded
 
 
@@ -235,21 +261,22 @@ def parse_template_config(template_path: Path) -> trace_config_pb2.TraceConfig:
 
 
 def extract_histogram_patterns(
-    trace_config: trace_config_pb2.TraceConfig) -> list[str]:
+  trace_config: trace_config_pb2.TraceConfig,
+) -> list[str]:
   return [
-      sample.histogram_name
-      for ds in trace_config.data_sources
-      if ds.config.name == HISTOGRAM_DATA_SOURCE_NAME
-      for sample in ds.config.chromium_histogram_samples.histograms
-      if sample.histogram_name
+    sample.histogram_name
+    for ds in trace_config.data_sources
+    if ds.config.name == HISTOGRAM_DATA_SOURCE_NAME
+    for sample in ds.config.chromium_histogram_samples.histograms
+    if sample.histogram_name
   ]
 
 
 def generate_trace_config(
-    template_path: Path,
-    output_path: Path,
-    trace_config: trace_config_pb2.TraceConfig,
-    chromium_histograms: dict[str, HistogramMeta],
+  template_path: Path,
+  output_path: Path,
+  trace_config: trace_config_pb2.TraceConfig,
+  chromium_histograms: dict[str, HistogramMeta],
 ) -> list[str]:
   expanded_all: list[str] = []
   for data_source in trace_config.data_sources:
@@ -257,7 +284,7 @@ def generate_trace_config(
       continue
     samples_config = data_source.config.chromium_histogram_samples
     patterns = [
-        s.histogram_name for s in samples_config.histograms if s.histogram_name
+      s.histogram_name for s in samples_config.histograms if s.histogram_name
     ]
     expanded = expand_patterns(patterns, chromium_histograms)
     samples_config.ClearField("histograms")
@@ -265,24 +292,31 @@ def generate_trace_config(
       samples_config.histograms.add(histogram_name=name)
     expanded_all.extend(expanded)
 
-  header = "\n".join([
+  header = "\n".join(
+    [
       "# DO NOT EDIT THIS FILE MANUALLY.",
       f"# This file is generated from {template_path.name}.",
       "# To update, edit the template file and run:",
       "#   vpython3 tools/update_trace_config_histograms.py "
       "--chromium-src <path>",
       "",
-  ])
+    ]
+  )
   output_path.write_text(
-      header + text_format.MessageToString(trace_config), encoding="utf-8")
-  logging.info("Generated %s from %s (%d histograms)", output_path,
-               template_path.name, len(expanded_all))
+    header + text_format.MessageToString(trace_config), encoding="utf-8"
+  )
+  logging.info(
+    "Generated %s from %s (%d histograms)",
+    output_path,
+    template_path.name,
+    len(expanded_all),
+  )
   return expanded_all
 
 
 def build_uma_samples_summary_spec(
-    histogram_names: list[str],
-    chromium_histograms: dict[str, HistogramMeta],
+  histogram_names: list[str],
+  chromium_histograms: dict[str, HistogramMeta],
 ) -> file_pb2.TraceSummarySpec:
   """Builds per-histogram Perfetto v2 metric specs (`uma.<HistogramName>`)."""
   spec = file_pb2.TraceSummarySpec()
@@ -299,12 +333,14 @@ def build_uma_samples_summary_spec(
   vc_q.table.module_name = "sql_packages.queries.uma_histogram_samples"
   vc_q.table.column_names.extend(["hist_name", "value_label", "count"])
 
-  missing = [h for h in sorted(set(histogram_names))
-             if h not in chromium_histograms]
+  missing = [
+    h for h in sorted(set(histogram_names)) if h not in chromium_histograms
+  ]
   if missing:
     raise ValueError(
-        "Histograms missing from Chromium XML metadata: "
-        f"{', '.join(missing)}. Update your --chromium-src checkout.")
+      "Histograms missing from Chromium XML metadata: "
+      f"{', '.join(missing)}. Update your --chromium-src checkout."
+    )
 
   for hist_name in sorted(set(histogram_names)):
     if hist_name.startswith(SUMMARY_ONLY_PREFIXES):
@@ -340,63 +376,72 @@ def build_uma_samples_summary_spec(
 
 
 def generate_uma_samples_textproto(
-    histogram_names: list[str],
-    chromium_histograms: dict[str, HistogramMeta],
-    output_path: Path = UMA_SAMPLES_TEXTPROTO,
+  histogram_names: list[str],
+  chromium_histograms: dict[str, HistogramMeta],
+  output_path: Path = UMA_SAMPLES_TEXTPROTO,
 ) -> int:
   spec = build_uma_samples_summary_spec(histogram_names, chromium_histograms)
   header = (
-      "# Copyright 2026 The Chromium Authors\n"
-      "# Use of this source code is governed by a BSD-style license that "
-      "can be\n"
-      "# found in the LICENSE file.\n"
-      "#\n"
-      "# DO NOT EDIT THIS FILE MANUALLY.\n"
-      "# Generated from cuj/crossbench/trace-config/*.pbtxt.\n"
-      "# To update, run:\n"
-      "#   vpython3 tools/update_trace_config_histograms.py "
-      "--chromium-src <path>\n"
+    "# Copyright 2026 The Chromium Authors\n"
+    "# Use of this source code is governed by a BSD-style license that "
+    "can be\n"
+    "# found in the LICENSE file.\n"
+    "#\n"
+    "# DO NOT EDIT THIS FILE MANUALLY.\n"
+    "# Generated from cuj/crossbench/trace-config/*.pbtxt.\n"
+    "# To update, run:\n"
+    "#   vpython3 tools/update_trace_config_histograms.py "
+    "--chromium-src <path>\n"
   )
   output_path.write_text(
-      header + text_format.MessageToString(spec), encoding="utf-8")
-  logging.info("Generated %s (%d metric specs)", output_path,
-               len(spec.metric_spec))
+    header + text_format.MessageToString(spec), encoding="utf-8"
+  )
+  logging.info(
+    "Generated %s (%d metric specs)", output_path, len(spec.metric_spec)
+  )
   return len(spec.metric_spec)
 
 
 def main(argv: list[str] | None = None) -> int:
   parser = argparse.ArgumentParser(
-      description=(
-          "Generate Perfetto trace configs and per-histogram UMA v2 metric "
-          "specs via Chromium's print_expanded_histograms.py."))
+    description=(
+      "Generate Perfetto trace configs and per-histogram UMA v2 metric "
+      "specs via Chromium's print_expanded_histograms.py."
+    )
+  )
   parser.add_argument(
-      "--chromium-src",
-      type=Path,
-      required=True,
-      help="Path to local Chromium src checkout.",
+    "--chromium-src",
+    type=Path,
+    required=True,
+    help="Path to local Chromium src checkout.",
   )
   args = parser.parse_args(argv)
 
   logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
   script_path = resolve_print_expanded_histograms_script(
-      args.chromium_src.expanduser().resolve())
+    args.chromium_src.expanduser().resolve()
+  )
 
   template_paths = sorted(TRACE_CONFIG_DIR.glob(f"*{TEMPLATE_SUFFIX}"))
   if not template_paths:
     raise FileNotFoundError(
-        f"No *{TEMPLATE_SUFFIX} files found in {TRACE_CONFIG_DIR}")
+      f"No *{TEMPLATE_SUFFIX} files found in {TRACE_CONFIG_DIR}"
+    )
 
   parsed_templates: list[tuple[Path, Path, trace_config_pb2.TraceConfig]] = []
   pattern_regexes: set[str] = set()
   for template_path in template_paths:
     output_path = template_path.with_name(
-        template_path.name[:-len(TEMPLATE_SUFFIX)] + ".pbtxt")
+      template_path.name[: -len(TEMPLATE_SUFFIX)] + ".pbtxt"
+    )
     trace_config = parse_template_config(template_path)
     for pattern in extract_histogram_patterns(trace_config):
       pattern_regexes.add(
-          fnmatch.translate(pattern) if is_wildcard(pattern) else
-          f"^{re.escape(pattern)}$")
+        fnmatch.translate(pattern)
+        if is_wildcard(pattern)
+        else f"^{re.escape(pattern)}$"
+      )
     parsed_templates.append((template_path, output_path, trace_config))
 
   combined_pattern = "|".join(f"(?:{r})" for r in sorted(pattern_regexes))
@@ -406,8 +451,10 @@ def main(argv: list[str] | None = None) -> int:
   all_histograms: set[str] = set()
   for template_path, output_path, trace_config in parsed_templates:
     all_histograms.update(
-        generate_trace_config(template_path, output_path, trace_config,
-                              chromium_histograms))
+      generate_trace_config(
+        template_path, output_path, trace_config, chromium_histograms
+      )
+    )
 
   generate_uma_samples_textproto(sorted(all_histograms), chromium_histograms)
   return 0

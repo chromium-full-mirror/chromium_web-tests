@@ -12,7 +12,6 @@ import format_files
 
 
 class FormatFilesTest(unittest.TestCase):
-
   def test_get_txtpbfmt_prefers_cipd_binary(self):
     with tempfile.TemporaryDirectory() as tmp_dir:
       fake_cipd = Path(tmp_dir) / "txtpbfmt"
@@ -24,21 +23,19 @@ class FormatFilesTest(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp_dir:
       missing_cipd = Path(tmp_dir) / "missing"
       with (
-          mock.patch.object(format_files, "CIPD_TXTPBFMT_BIN", missing_cipd),
-          mock.patch.object(
-              format_files.shutil, "which", return_value="/usr/bin/txtpbfmt"
-          ),
+        mock.patch.object(format_files, "CIPD_TXTPBFMT_BIN", missing_cipd),
+        mock.patch.object(
+          format_files.shutil, "which", return_value="/usr/bin/txtpbfmt"
+        ),
       ):
-        self.assertEqual(
-            format_files.get_txtpbfmt(), Path("/usr/bin/txtpbfmt")
-        )
+        self.assertEqual(format_files.get_txtpbfmt(), Path("/usr/bin/txtpbfmt"))
 
   def test_get_txtpbfmt_raises_when_missing(self):
     with tempfile.TemporaryDirectory() as tmp_dir:
       missing_cipd = Path(tmp_dir) / "missing"
       with (
-          mock.patch.object(format_files, "CIPD_TXTPBFMT_BIN", missing_cipd),
-          mock.patch.object(format_files.shutil, "which", return_value=None),
+        mock.patch.object(format_files, "CIPD_TXTPBFMT_BIN", missing_cipd),
+        mock.patch.object(format_files.shutil, "which", return_value=None),
       ):
         with self.assertRaises(FileNotFoundError):
           format_files.get_txtpbfmt()
@@ -48,9 +45,9 @@ class FormatFilesTest(unittest.TestCase):
       sample = Path(tmp_dir) / "sample.hjson"
       sample.write_text("{a:1}\n", encoding="utf-8")
       with mock.patch.object(
-          format_files,
-          "FORMATTERS",
-          {".hjson": lambda _: "{\n  a: 1\n}\n"},
+        format_files,
+        "FORMATTERS",
+        {".hjson": lambda _: "{\n  a: 1\n}\n"},
       ):
         rc = format_files.format_files([str(sample)], check_only=True)
       self.assertEqual(rc, format_files.EXIT_UNFORMATTED)
@@ -65,9 +62,9 @@ class FormatFilesTest(unittest.TestCase):
         raise FileNotFoundError("txtpbfmt missing")
 
       with mock.patch.object(
-          format_files,
-          "FORMATTERS",
-          {".textproto": fail},
+        format_files,
+        "FORMATTERS",
+        {".textproto": fail},
       ):
         rc = format_files.format_files([str(sample)], check_only=True)
       self.assertEqual(rc, format_files.EXIT_ERROR)

@@ -22,8 +22,9 @@ def do_upload(results_dir: Path, tag: str | None = None) -> None:
     generate_metrics_json(results_dir)
 
   if not json_file.exists():
-    logging.error("Cannot upload: %s does not exist even after generation.",
-                  json_file)
+    logging.error(
+      "Cannot upload: %s does not exist even after generation.", json_file
+    )
     return
 
   username = getpass.getuser()
@@ -35,9 +36,9 @@ def do_upload(results_dir: Path, tag: str | None = None) -> None:
   logging.info("Uploading %s to %s", json_file, gcs_dest)
 
   try:
-    subprocess.run(["gcloud", "storage", "cp",
-                    str(json_file), gcs_dest],
-                   check=True)
+    subprocess.run(
+      ["gcloud", "storage", "cp", str(json_file), gcs_dest], check=True
+    )
     logging.info("Successfully uploaded metrics.")
   except subprocess.CalledProcessError as e:
     logging.error("Failed to upload metrics.json: %s", e)

@@ -7,20 +7,24 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-WEB_TESTS_ROOT: Path = Path(
-    __file__).resolve().parent.parent.parent.parent.parent
+WEB_TESTS_ROOT: Path = (
+  Path(__file__).resolve().parent.parent.parent.parent.parent
+)
 THIRD_PARTY_CROSSBENCH: Path = WEB_TESTS_ROOT / "third_party" / "crossbench"
 
 if not (THIRD_PARTY_CROSSBENCH).is_dir():
   logging.warning(
-      "web-tests does not have the expected layout. Imports may fail.")
+    "web-tests does not have the expected layout. Imports may fail."
+  )
 
 BENCHMARKS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "benchmarks"
 CUJS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "cujs"
 WEB_TESTS_INDEX: Path = (
-    WEB_TESTS_ROOT / "cuj" / "crossbench" / "web-tests-index.hjson")
+  WEB_TESTS_ROOT / "cuj" / "crossbench" / "web-tests-index.hjson"
+)
 COMMON_METRICS_DIR: Path = (
-    WEB_TESTS_ROOT / "cuj" / "crossbench" / "common-metrics")
+  WEB_TESTS_ROOT / "cuj" / "crossbench" / "common-metrics"
+)
 SQL_PACKAGES: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "sql_packages"
 TRACE_CONFIG_DIR: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "trace-config"
 RESULTS: Path = WEB_TESTS_ROOT / "cuj" / "crossbench" / "runner" / "results"

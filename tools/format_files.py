@@ -19,12 +19,14 @@ if TYPE_CHECKING:
   from collections.abc import Callable, Sequence
 
 WEB_TESTS_ROOT = Path(__file__).resolve().parent.parent
-CROSSBENCH_THIRD_PARTY = WEB_TESTS_ROOT / "third_party" / "crossbench" / "third_party"
+CROSSBENCH_THIRD_PARTY = (
+  WEB_TESTS_ROOT / "third_party" / "crossbench" / "third_party"
+)
 NODE_BASE = CROSSBENCH_THIRD_PARTY / "node"
 NODE_BIN = (
-    NODE_BASE / "node.exe"
-    if sys.platform == "win32"
-    else NODE_BASE / "bin" / "node"
+  NODE_BASE / "node.exe"
+  if sys.platform == "win32"
+  else NODE_BASE / "bin" / "node"
 )
 HJSON_JS_BIN = CROSSBENCH_THIRD_PARTY / "hjson_js" / "bin" / "hjson"
 CIPD_TXTPBFMT_BIN = WEB_TESTS_ROOT / "third_party" / "txtpbfmt" / "txtpbfmt"
@@ -40,8 +42,8 @@ def get_txtpbfmt() -> Path:
   if system_bin := shutil.which("txtpbfmt"):
     return Path(system_bin)
   raise FileNotFoundError(
-      f"txtpbfmt not found at {CIPD_TXTPBFMT_BIN} or in PATH. "
-      "Run 'gclient sync' on Linux, or install txtpbfmt on PATH."
+    f"txtpbfmt not found at {CIPD_TXTPBFMT_BIN} or in PATH. "
+    "Run 'gclient sync' on Linux, or install txtpbfmt on PATH."
   )
 
 
@@ -51,38 +53,40 @@ def format_textproto_contents(textproto_file: Path) -> str:
     tmp_file = Path(tmp_dir) / textproto_file.name
     shutil.copyfile(textproto_file, tmp_file)
     subprocess.run(
-        [str(txtpbfmt_bin), str(tmp_file)],
-        check=True,
-        capture_output=True,
-        text=True,
+      [str(txtpbfmt_bin), str(tmp_file)],
+      check=True,
+      capture_output=True,
+      text=True,
     )
     return tmp_file.read_text(encoding="utf-8")
 
 
 def format_hjson_contents(hjson_file: Path) -> str:
   return subprocess.run(
-      [
-          str(NODE_BIN),
-          str(HJSON_JS_BIN),
-          "-rt",
-          "-sl",
-          "-nocol",
-          "-cond=0",
-          str(hjson_file),
-      ],
-      check=True,
-      capture_output=True,
-      text=True,
+    [
+      str(NODE_BIN),
+      str(HJSON_JS_BIN),
+      "-rt",
+      "-sl",
+      "-nocol",
+      "-cond=0",
+      str(hjson_file),
+    ],
+    check=True,
+    capture_output=True,
+    text=True,
   ).stdout
 
 
 # TODO(b/594596782): Add standalone PerfettoSQL formatting once available
 # without pulling full third_party/perfetto.
-FORMATTERS: immutabledict[str, Callable[[Path], str]] = immutabledict({
+FORMATTERS: immutabledict[str, Callable[[Path], str]] = immutabledict(
+  {
     ".hjson": format_hjson_contents,
     ".textproto": format_textproto_contents,
     ".pbtxt": format_textproto_contents,
-})
+  }
+)
 
 
 def format_files(files: Sequence[str], check_only: bool = False) -> int:
@@ -95,12 +99,16 @@ def format_files(files: Sequence[str], check_only: bool = False) -> int:
       logging.warning("No formatter for file: %s", full_path)
       continue
 
-    logging.info("%s: %s", "Checking" if check_only else "Formatting", full_path)
+    logging.info(
+      "%s: %s", "Checking" if check_only else "Formatting", full_path
+    )
     try:
       original_contents = full_path.read_text(encoding="utf-8")
       formatted_contents = FORMATTERS[full_path.suffix](full_path)
     except (FileNotFoundError, OSError, subprocess.CalledProcessError) as e:
-      detail = e.stderr if isinstance(e, subprocess.CalledProcessError) else str(e)
+      detail = (
+        e.stderr if isinstance(e, subprocess.CalledProcessError) else str(e)
+      )
       logging.error("Failed to format file (%s): %s", full_path, detail)
       had_error = True
       continue
@@ -121,12 +129,12 @@ def format_files(files: Sequence[str], check_only: bool = False) -> int:
 
 def main(argv: Sequence[str]) -> int:
   parser = argparse.ArgumentParser(
-      description="Format supported web-tests config files."
+    description="Format supported web-tests config files."
   )
   parser.add_argument(
-      "--check",
-      action="store_true",
-      help="Check formatting without modifying files in place.",
+    "--check",
+    action="store_true",
+    help="Check formatting without modifying files in place.",
   )
   parser.add_argument("files", nargs="*", help="Files to format.")
   args = parser.parse_args(argv)

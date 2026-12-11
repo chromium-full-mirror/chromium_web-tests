@@ -37,8 +37,8 @@ DEFAULT_CACHE_DIR = Path.home() / ".cache" / "web-tests"
 DEFAULT_RESULTS_DIR = Path("/tmp/web-tests/results")  # noqa: S108
 DEFAULT_WORK_DIR = Path("/tmp/web-tests/work")  # noqa: S108
 DEFAULT_EXTRACT_FILES = (
-    "web_tests_results.json",
-    "metrics.json",
+  "web_tests_results.json",
+  "metrics.json",
 )
 WEB_TESTS_REPO_URL = "https://chromium.googlesource.com/chromium/web-tests"
 SETUP_FAILURE_EXIT_CODE = 3
@@ -49,30 +49,30 @@ SAFE_FILENAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
 def run_cmd(
-    cmd: Sequence[str],
-    *,
-    cwd: Path | None = None,
-    timeout: float | None = None,
-    check: bool = True,
-    capture_output: bool = False,
+  cmd: Sequence[str],
+  *,
+  cwd: Path | None = None,
+  timeout: float | None = None,
+  check: bool = True,
+  capture_output: bool = False,
 ) -> subprocess.CompletedProcess[str]:
   return subprocess.run(
-      list(cmd),
-      cwd=str(cwd) if cwd else None,
-      timeout=timeout,
-      check=check,
-      capture_output=capture_output,
-      text=True,
+    list(cmd),
+    cwd=str(cwd) if cwd else None,
+    timeout=timeout,
+    check=check,
+    capture_output=capture_output,
+    text=True,
   )
 
 
 def validate_git_ref(git_ref: str) -> str:
   ref = (git_ref or "origin/main").strip()
   if (
-      not SAFE_GIT_REF_RE.match(ref)
-      or ".." in ref
-      or "//" in ref
-      or ref.endswith(("/", ".lock"))
+    not SAFE_GIT_REF_RE.match(ref)
+    or ".." in ref
+    or "//" in ref
+    or ref.endswith(("/", ".lock"))
   ):
     raise ValueError(f"Invalid git_ref: {git_ref!r}")
   if ref.startswith("origin/"):
@@ -81,7 +81,7 @@ def validate_git_ref(git_ref: str) -> str:
       raise ValueError(f"Invalid git_ref: {git_ref!r}")
   if ABBREV_HEX_SHA_RE.match(ref):
     raise ValueError(
-        f"Use full 40-character commit SHA instead of abbreviated SHA: {ref!r}"
+      f"Use full 40-character commit SHA instead of abbreviated SHA: {ref!r}"
     )
   return ref
 
@@ -107,9 +107,9 @@ def configure_cache_env(cache_dir: Path) -> None:
 
 
 def checkout_workspace(
-    work_dir: Path,
-    cache_dir: Path,
-    git_ref: str,
+  work_dir: Path,
+  cache_dir: Path,
+  git_ref: str,
 ) -> Path:
   """Syncs an isolated web-tests workspace backed by shared caches."""
   ref = validate_git_ref(git_ref)
@@ -122,19 +122,19 @@ def checkout_workspace(
   workspace_dir.mkdir(parents=True, exist_ok=True)
 
   gclient_cfg = (
-      "solutions = [\n"
-      "  {\n"
-      '    "name": "web-tests",\n'
-      f'    "url": "{WEB_TESTS_REPO_URL}",\n'
-      '    "deps_file": "DEPS",\n'
-      '    "managed": False,\n'
-      '    "custom_vars": {\n'
-      '      "checkout_web_tests_dev": False,\n'
-      '      "checkout_variations_seed": True,\n'
-      "    },\n"
-      "  },\n"
-      "]\n"
-      f"cache_dir = {str(git_cache_dir)!r}\n"
+    "solutions = [\n"
+    "  {\n"
+    '    "name": "web-tests",\n'
+    f'    "url": "{WEB_TESTS_REPO_URL}",\n'
+    '    "deps_file": "DEPS",\n'
+    '    "managed": False,\n'
+    '    "custom_vars": {\n'
+    '      "checkout_web_tests_dev": False,\n'
+    '      "checkout_variations_seed": True,\n'
+    "    },\n"
+    "  },\n"
+    "]\n"
+    f"cache_dir = {str(git_cache_dir)!r}\n"
   )
   (workspace_dir / ".gclient").write_text(gclient_cfg, encoding="utf-8")
 
@@ -147,34 +147,34 @@ def checkout_workspace(
   prev_deps = deps_path.read_bytes() if deps_path.is_file() else None
 
   fetch_spec = (
-      f"refs/heads/{ref.removeprefix('origin/')}"
-      if ref.startswith("origin/")
-      else ref
+    f"refs/heads/{ref.removeprefix('origin/')}"
+    if ref.startswith("origin/")
+    else ref
   )
   logging.info("Checking out chromium/web-tests ref: %s", ref)
   run_cmd(
-      [
-          "git",
-          "fetch",
-          "--no-tags",
-          "--depth=1",
-          WEB_TESTS_REPO_URL,
-          "--",
-          fetch_spec,
-      ],
-      cwd=web_tests_dir,
-      timeout=SETUP_CMD_TIMEOUT_SEC,
+    [
+      "git",
+      "fetch",
+      "--no-tags",
+      "--depth=1",
+      WEB_TESTS_REPO_URL,
+      "--",
+      fetch_spec,
+    ],
+    cwd=web_tests_dir,
+    timeout=SETUP_CMD_TIMEOUT_SEC,
   )
   run_cmd(
-      ["git", "checkout", "--force", "--detach", "FETCH_HEAD"],
-      cwd=web_tests_dir,
-      timeout=SETUP_CMD_TIMEOUT_SEC,
+    ["git", "checkout", "--force", "--detach", "FETCH_HEAD"],
+    cwd=web_tests_dir,
+    timeout=SETUP_CMD_TIMEOUT_SEC,
   )
   head_line = run_cmd(
-      ["git", "log", "-1", "--oneline"],
-      cwd=web_tests_dir,
-      timeout=SETUP_CMD_TIMEOUT_SEC,
-      capture_output=True,
+    ["git", "log", "-1", "--oneline"],
+    cwd=web_tests_dir,
+    timeout=SETUP_CMD_TIMEOUT_SEC,
+    capture_output=True,
   ).stdout.strip()
   logging.info("Checked out web-tests HEAD: %s", head_line)
 
@@ -184,15 +184,15 @@ def checkout_workspace(
     run_cmd(sync_cmd, cwd=workspace_dir, timeout=SETUP_CMD_TIMEOUT_SEC)
 
   run_cmd(
-      ["gclient", "runhooks"], cwd=workspace_dir, timeout=SETUP_CMD_TIMEOUT_SEC
+    ["gclient", "runhooks"], cwd=workspace_dir, timeout=SETUP_CMD_TIMEOUT_SEC
   )
   return web_tests_dir
 
 
 def archive_results_dir(
-    cb_out_dir: Path,
-    results_dir: Path,
-    extra_extract_files: Sequence[str] = (),
+  cb_out_dir: Path,
+  results_dir: Path,
+  extra_extract_files: Sequence[str] = (),
 ) -> None:
   """Copies standalone artifacts into results_dir and archives results.zip."""
   results_dir.mkdir(parents=True, exist_ok=True)
@@ -202,35 +202,36 @@ def archive_results_dir(
     return
 
   single_run_dir = (
-      entries[0] if len(entries) == 1 and entries[0].is_dir() else None
+    entries[0] if len(entries) == 1 and entries[0].is_dir() else None
   )
   search_dirs = [single_run_dir, cb_out_dir] if single_run_dir else [cb_out_dir]
 
   for filename in dict.fromkeys([*DEFAULT_EXTRACT_FILES, *extra_extract_files]):
-    src = next((d / filename for d in search_dirs if (d / filename).is_file()),
-               None)
+    src = next(
+      (d / filename for d in search_dirs if (d / filename).is_file()), None
+    )
     if src is not None:
       dest = results_dir / filename
       try:
         shutil.copy2(src, dest)
         logging.info(
-            "Copied standalone artifact %s (%d bytes)",
-            dest.name,
-            dest.stat().st_size,
+          "Copied standalone artifact %s (%d bytes)",
+          dest.name,
+          dest.stat().st_size,
         )
       except OSError as exc:
         logging.warning("Failed to copy standalone %s: %s", filename, exc)
 
   zip_path = shutil.make_archive(
-      str(results_dir / "results"),
-      "zip",
-      root_dir=str(cb_out_dir),
-      base_dir=single_run_dir.name if single_run_dir else None,
+    str(results_dir / "results"),
+    "zip",
+    root_dir=str(cb_out_dir),
+    base_dir=single_run_dir.name if single_run_dir else None,
   )
   logging.info(
-      "Archived results directory to %s (%d bytes)",
-      Path(zip_path).name,
-      Path(zip_path).stat().st_size,
+    "Archived results directory to %s (%d bytes)",
+    Path(zip_path).name,
+    Path(zip_path).stat().st_size,
   )
 
 
@@ -244,23 +245,23 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
   parser.add_argument("--config-json", default="{}")
   parser.add_argument("--secrets-file", type=Path, default=None)
   parser.add_argument(
-      "--extract-file",
-      action="append",
-      default=[],
-      dest="extract_files",
-      help=(
-          "Additional top-level output filename to copy into --results-dir"
-          " alongside results.zip (may be repeated)."
-      ),
+    "--extract-file",
+    action="append",
+    default=[],
+    dest="extract_files",
+    help=(
+      "Additional top-level output filename to copy into --results-dir"
+      " alongside results.zip (may be repeated)."
+    ),
   )
   return parser.parse_args(argv)
 
 
 def load_config_payload(args: argparse.Namespace) -> dict[str, Any]:
   raw_json = (
-      args.config_file.read_text(encoding="utf-8")
-      if args.config_file is not None
-      else (args.config_json or "{}")
+    args.config_file.read_text(encoding="utf-8")
+    if args.config_file is not None
+    else (args.config_json or "{}")
   )
   payload = json.loads(raw_json or "{}")
   if not isinstance(payload, dict):
@@ -270,9 +271,9 @@ def load_config_payload(args: argparse.Namespace) -> dict[str, Any]:
 
 def main(argv: Sequence[str]) -> int:
   logging.basicConfig(
-      level=logging.INFO,
-      format="[%(asctime)s] %(levelname)s %(message)s",
-      datefmt="%H:%M:%S",
+    level=logging.INFO,
+    format="[%(asctime)s] %(levelname)s %(message)s",
+    datefmt="%H:%M:%S",
   )
   args = parse_args(argv)
   cb_out_dir = args.work_dir / "cb_out"
@@ -281,7 +282,7 @@ def main(argv: Sequence[str]) -> int:
   try:
     try:
       extra_extract_files = [
-          validate_extract_filename(f) for f in args.extract_files
+        validate_extract_filename(f) for f in args.extract_files
       ]
       payload = load_config_payload(args)
       git_ref = validate_git_ref(str(payload.get("git_ref") or "origin/main"))
@@ -294,8 +295,8 @@ def main(argv: Sequence[str]) -> int:
       test_config = payload.get("test_config")
       if not isinstance(test_config, dict) or not test_config.get("groups"):
         raise ValueError(
-            "Runner config payload must include a non-empty `test_config` "
-            'object ({"groups": [...]}).'
+          "Runner config payload must include a non-empty `test_config` "
+          'object ({"groups": [...]}).'
         )
 
       secrets_path: Path | None = None
@@ -310,7 +311,7 @@ def main(argv: Sequence[str]) -> int:
 
       test_config_path = args.work_dir / "test_config.json"
       test_config_path.write_text(
-          json.dumps(test_config, indent=2), encoding="utf-8"
+        json.dumps(test_config, indent=2), encoding="utf-8"
       )
       web_tests_dir = checkout_workspace(args.work_dir, args.cache_dir, git_ref)
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
@@ -319,17 +320,17 @@ def main(argv: Sequence[str]) -> int:
 
     runner_dir = web_tests_dir / "cuj" / "crossbench" / "runner"
     cmd = [
-        "vpython3",
-        "run.py",
-        "--platform",
-        platform,
-        "--device",
-        args.device.strip(),
-        "--out-dir",
-        str(cb_out_dir),
-        "--no-symlinks",
-        "--tests",
-        str(test_config_path),
+      "vpython3",
+      "run.py",
+      "--platform",
+      platform,
+      "--device",
+      args.device.strip(),
+      "--out-dir",
+      str(cb_out_dir),
+      "--no-symlinks",
+      "--tests",
+      str(test_config_path),
     ]
     if secrets_path is not None:
       cmd.extend(["--secrets", str(secrets_path)])

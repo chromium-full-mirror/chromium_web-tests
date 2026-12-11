@@ -74,41 +74,50 @@ class CrlfNormalizer:
 
 
 def build_crossbench_args(
-    config: TestInvocationConfig,
-    run_config: RunConfig,
-    probe_config_file: Path | None,
-    browser_config_file: Path,
-    results_path: Path,
-    log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
+  config: TestInvocationConfig,
+  run_config: RunConfig,
+  probe_config_file: Path | None,
+  browser_config_file: Path,
+  results_path: Path,
+  log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
 ) -> list[str]:
   """Returns the crossbench arguments of a run of a test."""
   test = config.test
   platform = run_config.platform
   extra_cb_args = shlex.split(test.crossbench_args)
   return [
-      test.crossbench_command,
-      "--out-dir",
-      str(results_path),
-      *_config_args(test.page_config, config.page_config, probe_config_file),
-      *_platform_probe_args(platform, config.record_video),
-      "--browser-config",
-      str(browser_config_file),
-      "--viewport=maximized",
-      *_action_runner_args(test.virtual_devices),
-      *_browser_state_args(platform, config.clear_browser_cache,
-                           config.bypass_oobe),
-      *_run_option_args(run_config.secrets, config.playback, config.setup_delay,
-                        config.startup_delay, config.stories, run_config.debug,
-                        run_config.dry_run),
-      *_host_args(platform, run_config.no_symlinks, log_buffer),
-      "--throw",
-      *_test_args(platform, extra_cb_args, run_config.wpr),
+    test.crossbench_command,
+    "--out-dir",
+    str(results_path),
+    *_config_args(test.page_config, config.page_config, probe_config_file),
+    *_platform_probe_args(platform, config.record_video),
+    "--browser-config",
+    str(browser_config_file),
+    "--viewport=maximized",
+    *_action_runner_args(test.virtual_devices),
+    *_browser_state_args(
+      platform, config.clear_browser_cache, config.bypass_oobe
+    ),
+    *_run_option_args(
+      run_config.secrets,
+      config.playback,
+      config.setup_delay,
+      config.startup_delay,
+      config.stories,
+      run_config.debug,
+      run_config.dry_run,
+    ),
+    *_host_args(platform, run_config.no_symlinks, log_buffer),
+    "--throw",
+    *_test_args(platform, extra_cb_args, run_config.wpr),
   ]
 
 
-def _config_args(page_config_file: Path | None,
-                 inline_page_config: Mapping[str, Any] | None,
-                 probe_config_file: Path | None) -> list[str]:
+def _config_args(
+  page_config_file: Path | None,
+  inline_page_config: Mapping[str, Any] | None,
+  probe_config_file: Path | None,
+) -> list[str]:
   args: list[str] = []
   if inline_page_config:
     args += ["--page-config", json.dumps(dict(inline_page_config))]
@@ -119,14 +128,17 @@ def _config_args(page_config_file: Path | None,
   return args
 
 
-def _platform_probe_args(platform: TargetPlatform | None,
-                         record_video: bool) -> list[str]:
+def _platform_probe_args(
+  platform: TargetPlatform | None, record_video: bool
+) -> list[str]:
   args: list[str] = []
   if platform == TargetPlatform.ANDROID:
     args += ["--probe", "logcat", "--env", "{audio_muted:true}"]
   if record_video:
-    video_opts = ("generate_timestrip:false,merge_runs:false,"
-                  "max_height:480,bit_rate:1000000,time_limit:0")
+    video_opts = (
+      "generate_timestrip:false,merge_runs:false,"
+      "max_height:480,bit_rate:1000000,time_limit:0"
+    )
     if platform == TargetPlatform.ANDROID:
       video_opts += ",codec_name:'c2.android.avc.encoder'"
     args += ["--probe", f"video:{{{video_opts}}}"]
@@ -134,18 +146,19 @@ def _platform_probe_args(platform: TargetPlatform | None,
 
 
 def _action_runner_args(
-    virtual_devices: tuple[VirtualDeviceConfig, ...]) -> list[str]:
+  virtual_devices: tuple[VirtualDeviceConfig, ...],
+) -> list[str]:
   if not virtual_devices:
     return []
   return [
-      "--action-runner-config",
-      json.dumps(ActionRunnerConfig(virtual_devices=virtual_devices).to_json()),
+    "--action-runner-config",
+    json.dumps(ActionRunnerConfig(virtual_devices=virtual_devices).to_json()),
   ]
 
 
-def _browser_state_args(platform: TargetPlatform | None,
-                        clear_browser_cache: bool,
-                        bypass_oobe: bool) -> list[str]:
+def _browser_state_args(
+  platform: TargetPlatform | None, clear_browser_cache: bool, bypass_oobe: bool
+) -> list[str]:
   args: list[str] = []
   if not clear_browser_cache:
     args.append("--keep-browser-cache")
@@ -154,17 +167,22 @@ def _browser_state_args(platform: TargetPlatform | None,
   return args
 
 
-def _run_option_args(secrets_file: Path | None, playback: str | None,
-                     setup_delay: str | None, startup_delay: str | None,
-                     stories: str | None, debug: bool,
-                     dry_run: bool) -> list[str]:
+def _run_option_args(
+  secrets_file: Path | None,
+  playback: str | None,
+  setup_delay: str | None,
+  startup_delay: str | None,
+  stories: str | None,
+  debug: bool,
+  dry_run: bool,
+) -> list[str]:
   args: list[str] = []
   for flag, value in (
-      ("--secrets", secrets_file),
-      ("--playback", playback),
-      ("--setup-delay", setup_delay),
-      ("--startup-delay", startup_delay),
-      ("--stories", stories),
+    ("--secrets", secrets_file),
+    ("--playback", playback),
+    ("--setup-delay", setup_delay),
+    ("--startup-delay", startup_delay),
+    ("--stories", stories),
   ):
     if value:
       args += [flag, str(value)]
@@ -178,23 +196,30 @@ def _run_option_args(secrets_file: Path | None, playback: str | None,
 
 
 def _host_args(
-    platform: TargetPlatform | None, no_symlinks: bool,
-    log_buffer: LogCapture | DirectLogCapture | NullLogCapture) -> list[str]:
+  platform: TargetPlatform | None,
+  no_symlinks: bool,
+  log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
+) -> list[str]:
   args: list[str] = []
   if platform in (None, TargetPlatform.LOCAL):
     # DownloadsProbe only supports Android and ChromeOS.
     args.append("--no-probe=downloads")
   if os.name == "nt" and not no_symlinks:
-    log_buffer.write("WARNING: Symlinks are not supported on Windows, "
-                     "passing --no-symlinks to crossbench.\n")
+    log_buffer.write(
+      "WARNING: Symlinks are not supported on Windows, "
+      "passing --no-symlinks to crossbench.\n"
+    )
     no_symlinks = True
   if no_symlinks:
     args.append("--no-symlinks")
   return args
 
 
-def _test_args(platform: TargetPlatform | None, extra_cb_args: list[str],
-               wpr_path: str | None) -> list[str]:
+def _test_args(
+  platform: TargetPlatform | None,
+  extra_cb_args: list[str],
+  wpr_path: str | None,
+) -> list[str]:
   """Returns the test's own crossbench args, without the ones the platform
   doesn't support, and --wpr."""
   args: list[str] = []
@@ -223,9 +248,9 @@ def crossbench_command(crossbench_args: list[str]) -> list[str]:
 
 
 def execute_crossbench(
-    crossbench_args: list[str],
-    results_path: Path,
-    log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
+  crossbench_args: list[str],
+  results_path: Path,
+  log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
 ) -> None:
   """Runs crossbench and saves its output in results_path."""
   log_buffer.write(f"Running crossbench with args: {crossbench_args}\n")
@@ -237,22 +262,24 @@ def execute_crossbench(
   # Windows pipes default to the ANSI code page (e.g. cp1252), which cannot
   # encode crossbench's banner and fails the run.
   env["PYTHONIOENCODING"] = "utf-8"
-  if (isinstance(log_buffer, LogCapture) or
-      sys.stdout.isatty()) and not env.get("NO_COLOR"):
+  if (
+    isinstance(log_buffer, LogCapture) or sys.stdout.isatty()
+  ) and not env.get("NO_COLOR"):
     env.setdefault("FORCE_COLOR", "1")
 
   decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
   newlines = CrlfNormalizer(enabled=os.name == "nt")
-  log_file_tmp = results_path.with_name(results_path.name +
-                                        "_raw_crossbench_logs.txt")
+  log_file_tmp = results_path.with_name(
+    results_path.name + "_raw_crossbench_logs.txt"
+  )
   with (
-      log_file_tmp.open("w", encoding="utf-8", newline="") as raw_log_file,
-      subprocess.Popen(
-          cmd,
-          stdout=subprocess.PIPE,
-          stderr=subprocess.STDOUT,
-          env=env,
-      ) as process,
+    log_file_tmp.open("w", encoding="utf-8", newline="") as raw_log_file,
+    subprocess.Popen(
+      cmd,
+      stdout=subprocess.PIPE,
+      stderr=subprocess.STDOUT,
+      env=env,
+    ) as process,
   ):
     if isinstance(process.stdout, io.BufferedReader):
       while data := process.stdout.read1(4096):
@@ -276,11 +303,11 @@ def execute_crossbench(
 
 
 def get_android_browser_config(
-    run_config: RunConfig,
-    browser_flags_file: Path,
-    extensions: object,
-    bypass_oobe: bool = True,
-    clear_browser_cache: bool = True,
+  run_config: RunConfig,
+  browser_flags_file: Path,
+  extensions: object,
+  bypass_oobe: bool = True,
+  clear_browser_cache: bool = True,
 ) -> dict[str, Any]:
   # Default to normal chrome for android
   browser_string = "chrome"
@@ -289,34 +316,34 @@ def get_android_browser_config(
     browser_string = run_config.browser
 
   driver_config: dict[str, Any] = {
-      "type": "adb",
-      "device_id": run_config.device,
-      "settings": {
-          "bypass_oobe": bypass_oobe,
-      },
+    "type": "adb",
+    "device_id": run_config.device,
+    "settings": {
+      "bypass_oobe": bypass_oobe,
+    },
   }
   if run_config.adb_bin:
     driver_config["adb_bin"] = str(run_config.adb_bin)
 
   return {
-      "flags": str(browser_flags_file),
-      "browsers": {
-          browser_string: {
-              "browser": browser_string,
-              "flags": ["flags"],
-              "extensions": extensions,
-              "clear_cache": clear_browser_cache,
-              "driver": driver_config
-          }
+    "flags": str(browser_flags_file),
+    "browsers": {
+      browser_string: {
+        "browser": browser_string,
+        "flags": ["flags"],
+        "extensions": extensions,
+        "clear_cache": clear_browser_cache,
+        "driver": driver_config,
       }
+    },
   }
 
 
 def get_chromeos_browser_config(
-    run_config: RunConfig,
-    browser_flags_file: Path,
-    extensions: object,
-    clear_browser_cache: bool = True,
+  run_config: RunConfig,
+  browser_flags_file: Path,
+  extensions: object,
+  clear_browser_cache: bool = True,
 ) -> dict[str, Any]:
   # Default to normal chrome for ChromeOS
   browser_string = "/opt/google/chrome/chrome"
@@ -327,31 +354,31 @@ def get_chromeos_browser_config(
   ssh_info = urllib.parse.urlparse(f"ssh://{run_config.device}")
 
   return {
-      "flags": str(browser_flags_file),
-      "browsers": {
-          browser_string: {
-              "browser": browser_string,
-              "flags": ["flags"],
-              "extensions": extensions,
-              "clear_cache": clear_browser_cache,
-              "driver": {
-                  "type": "chromeos-ssh",
-                  "settings": {
-                      "host": ssh_info.hostname,
-                      "ssh_port": ssh_info.port if ssh_info.port else 22,
-                      "ssh_user": "root",
-                  }
-              }
-          }
+    "flags": str(browser_flags_file),
+    "browsers": {
+      browser_string: {
+        "browser": browser_string,
+        "flags": ["flags"],
+        "extensions": extensions,
+        "clear_cache": clear_browser_cache,
+        "driver": {
+          "type": "chromeos-ssh",
+          "settings": {
+            "host": ssh_info.hostname,
+            "ssh_port": ssh_info.port if ssh_info.port else 22,
+            "ssh_user": "root",
+          },
+        },
       }
+    },
   }
 
 
 def get_local_browser_config(
-    run_config: RunConfig,
-    browser_flags_file: Path,
-    extensions: object,
-    clear_browser_cache: bool = True,
+  run_config: RunConfig,
+  browser_flags_file: Path,
+  extensions: object,
+  clear_browser_cache: bool = True,
 ) -> dict[str, Any]:
 
   # Default to normal chrome for local (Linux, macOS and Windows)
@@ -361,48 +388,48 @@ def get_local_browser_config(
     browser_string = run_config.browser
 
   return {
-      "flags": str(browser_flags_file),
-      "browsers": {
-          browser_string: {
-              "browser": browser_string,
-              "flags": ["flags"],
-              "extensions": extensions,
-              "clear_cache": clear_browser_cache,
-          }
+    "flags": str(browser_flags_file),
+    "browsers": {
+      browser_string: {
+        "browser": browser_string,
+        "flags": ["flags"],
+        "extensions": extensions,
+        "clear_cache": clear_browser_cache,
       }
+    },
   }
 
 
 def get_browser_config(
-    run_config: RunConfig,
-    browser_flags_file: Path,
-    extensions: object,
-    bypass_oobe: bool = True,
-    clear_browser_cache: bool = True,
+  run_config: RunConfig,
+  browser_flags_file: Path,
+  extensions: object,
+  bypass_oobe: bool = True,
+  clear_browser_cache: bool = True,
 ) -> str:
   # TODO support different chrome versions (i.e. dev/beta)
 
   if run_config.platform == TargetPlatform.ANDROID:
     config_dict = get_android_browser_config(
-        run_config,
-        browser_flags_file,
-        extensions,
-        bypass_oobe=bypass_oobe,
-        clear_browser_cache=clear_browser_cache,
+      run_config,
+      browser_flags_file,
+      extensions,
+      bypass_oobe=bypass_oobe,
+      clear_browser_cache=clear_browser_cache,
     )
   elif run_config.platform == TargetPlatform.CHROME_OS:
     config_dict = get_chromeos_browser_config(
-        run_config,
-        browser_flags_file,
-        extensions,
-        clear_browser_cache=clear_browser_cache,
+      run_config,
+      browser_flags_file,
+      extensions,
+      clear_browser_cache=clear_browser_cache,
     )
   elif run_config.platform == TargetPlatform.LOCAL:
     config_dict = get_local_browser_config(
-        run_config,
-        browser_flags_file,
-        extensions,
-        clear_browser_cache=clear_browser_cache,
+      run_config,
+      browser_flags_file,
+      extensions,
+      clear_browser_cache=clear_browser_cache,
     )
   else:
     raise ValueError(f"Unsupported platform type: {run_config.platform}")
@@ -411,8 +438,8 @@ def get_browser_config(
     # Crossbench pushes the seed to remote devices.
     for browser in config_dict["browsers"].values():
       browser["flags"] += [
-          f"--variations-test-seed-path={run_config.variations_seed}",
-          "--accept-empty-variations-seed-signature",
+        f"--variations-test-seed-path={run_config.variations_seed}",
+        "--accept-empty-variations-seed-signature",
       ]
 
   return json.dumps(config_dict)
@@ -441,17 +468,18 @@ def _read_failure_log_tail(fail_dir: Path | None) -> str | None:
   return text[-_MAX_ERROR_LOG_CHARS:] if text else None
 
 
-def build_browser_config(config: TestInvocationConfig,
-                         run_config: RunConfig) -> str:
+def build_browser_config(
+  config: TestInvocationConfig, run_config: RunConfig
+) -> str:
   """Returns the crossbench browser config JSON of a test."""
   test = config.test
   with change_cwd(test.path):
     return get_browser_config(
-        run_config,
-        test.browser_flags,
-        load_extensions(test.extensions),
-        bypass_oobe=config.bypass_oobe,
-        clear_browser_cache=config.clear_browser_cache,
+      run_config,
+      test.browser_flags,
+      load_extensions(test.extensions),
+      bypass_oobe=config.bypass_oobe,
+      clear_browser_cache=config.clear_browser_cache,
     )
 
 
@@ -469,9 +497,9 @@ def _temporary_file(content: str) -> Iterator[Path]:
 
 
 def run_test(
-    inv_state: TestInvocationState,
-    run_config: RunConfig,
-    log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
+  inv_state: TestInvocationState,
+  run_config: RunConfig,
+  log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
 ) -> bool:
   started_mono = time.monotonic()
   inv_state.status = TestStatus.RUNNING
@@ -496,7 +524,6 @@ def run_test(
 
   browser_config = build_browser_config(inv_state.config, run_config)
   with change_cwd(inv_state.config.test.path):
-
     while True:
       # Include microseconds so that quick retries within the same second
       # do not reuse an existing output directory.
@@ -508,22 +535,26 @@ def run_test(
 
       # Kept next to the results as a record of the probes used.
       probe_config_file = write_probe_config(
-          inv_state.config.test, run_config.platform,
-          test_results_root / f"{timestamp}_probe-config.json")
+        inv_state.config.test,
+        run_config.platform,
+        test_results_root / f"{timestamp}_probe-config.json",
+      )
 
       try:
         with _temporary_file(browser_config) as browser_config_file:
           crossbench_args = build_crossbench_args(
-              inv_state.config,
-              run_config,
-              probe_config_file=probe_config_file,
-              browser_config_file=browser_config_file,
-              results_path=current_results_path,
-              log_buffer=log_buffer)
+            inv_state.config,
+            run_config,
+            probe_config_file=probe_config_file,
+            browser_config_file=browser_config_file,
+            results_path=current_results_path,
+            log_buffer=log_buffer,
+          )
           execute_crossbench(
-              crossbench_args=crossbench_args,
-              results_path=current_results_path,
-              log_buffer=log_buffer)
+            crossbench_args=crossbench_args,
+            results_path=current_results_path,
+            log_buffer=log_buffer,
+          )
         if current_results_path.is_dir():
           success_results_dest = success_path / timestamp
           current_results_path.replace(success_results_dest)
@@ -532,8 +563,10 @@ def run_test(
         consecutive_failures = 0
       except Exception as e:  # noqa: BLE001
         last_exception = e
-        log_buffer.write(f"Crossbench invocation for Test: {full_name} "
-                         f"failed\nFailure exception: {e}\n")
+        log_buffer.write(
+          f"Crossbench invocation for Test: {full_name} "
+          f"failed\nFailure exception: {e}\n"
+        )
         inv_state.failures = consecutive_failures + 1
         inv_state.total_failures += 1
         consecutive_failures += 1
@@ -548,12 +581,16 @@ def run_test(
 
       log_buffer.write(f"Web tests results: {current_results_path}\n")
 
-      if (inv_state.config.max_consecutive_failures and
-          consecutive_failures >= inv_state.config.max_consecutive_failures):
+      if (
+        inv_state.config.max_consecutive_failures
+        and consecutive_failures >= inv_state.config.max_consecutive_failures
+      ):
         break
 
-      if (not inv_state.config.min_successes or
-          inv_state.successes >= inv_state.config.min_successes):
+      if (
+        not inv_state.config.min_successes
+        or inv_state.successes >= inv_state.config.min_successes
+      ):
         break
 
   passed = inv_state.successes >= (inv_state.config.min_successes or 1)
@@ -563,6 +600,7 @@ def run_test(
   else:
     inv_state.status = TestStatus.FAIL
     inv_state.error_message = (
-        str(last_exception) if last_exception else "Crossbench test failed")
+      str(last_exception) if last_exception else "Crossbench test failed"
+    )
     inv_state.error_trace = _read_failure_log_tail(last_fail_dir)
   return passed
