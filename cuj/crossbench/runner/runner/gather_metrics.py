@@ -174,6 +174,21 @@ def _extract_git_metadata(metadata: dict[str, Any], has_cb_patch: bool) -> None:
         metadata["crossbench_diff"] = cb[1]
 
 
+def _format_dimension_value(
+    dimension: v2_metric_pb2.TraceMetricV2Bundle.Row.Dimension,
+) -> str:
+  dimension_field = dimension.WhichOneof("value_oneof")
+  if dimension_field == "string_value":
+    return str(dimension.string_value)
+  if dimension_field == "int64_value":
+    return str(dimension.int64_value)
+  if dimension_field == "double_value":
+    return str(dimension.double_value)
+  if dimension_field == "bool_value":
+    return str(dimension.bool_value)
+  return "None"
+
+
 def _parse_v2_metrics(pb_file: Path, test_name: str, variant: str,
                       browser: str) -> list[dict[str, Any]]:
 
@@ -183,20 +198,9 @@ def _parse_v2_metrics(pb_file: Path, test_name: str, variant: str,
   summary.ParseFromString(pb_file.read_bytes())
   for bundle in summary.metric_bundles:
     for row in bundle.row:
-      metric_dimensions = []
-      for dimension in row.dimension:
-        dimension_field = dimension.WhichOneof("value_oneof")
-        if dimension_field == "string_value":
-          dim_val = dimension.string_value
-        elif dimension_field == "int64_value":
-          dim_val = dimension.int64_value
-        elif dimension_field == "double_value":
-          dim_val = dimension.double_value
-        elif dimension_field == "bool_value":
-          dim_val = dimension.bool_value
-        else:
-          dim_val = "None"
-        metric_dimensions.append(str(dim_val))
+      metric_dimensions = [
+          _format_dimension_value(dimension) for dimension in row.dimension
+      ]
 
       for value_i, value in enumerate(row.values):
         if value_i >= len(bundle.specs):

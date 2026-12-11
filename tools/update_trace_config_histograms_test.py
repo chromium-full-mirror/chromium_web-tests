@@ -13,10 +13,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
   sys.path.insert(0, str(TOOLS_DIR))
 
-# pylint: disable=wrong-import-position
-import update_trace_config_histograms as gen
-
-# pylint: enable=wrong-import-position
+import update_trace_config_histograms as gen  # noqa: E402
 
 
 def test_lookup_polarity_prefers_xml_improvement_then_prefix_table() -> None:
