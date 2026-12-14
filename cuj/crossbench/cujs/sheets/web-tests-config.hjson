@@ -17,6 +17,7 @@
   ]
   defaults: {
     browser_flags: ./browser-flags.hjson
+    secrets: gcp-secret://web-tests-dev/wt-default
     tracing_preset: DETAILED
     metrics: [
       ../../common-metrics/comment_opened.textproto

@@ -100,6 +100,7 @@ class Test:
   extra_probes: tuple[ProbeConfig, ...] = ()
   chrome_triggers: tuple[ChromeTriggerConfig, ...] = ()
   virtual_devices: tuple[VirtualDeviceConfig, ...] = ()
+  secrets: str | None = None
 
   @property
   def full_name(self) -> str:
@@ -322,7 +323,7 @@ class CliConfig:
   adb_bin: Path | None
   browser: str | None
   tests: list[tuple[str, str]]
-  secrets: Path | None
+  secrets: str | None
   upload: bool
   out_dir: Path | None
   results_prefix: str | None
@@ -378,7 +379,15 @@ class CliConfig:
     parser.add_argument(
       "--variants", type=ObjectParser.non_empty_str, action=TestVariantAction
     )
-    parser.add_argument("--secrets", type=Path, required=False)
+    parser.add_argument(
+      "--secrets",
+      type=ObjectParser.non_empty_str,
+      required=False,
+      help=(
+        "Path or URI (gcp-secret://<project>/<name>, gs://<bucket>/<object>) "
+        "to secrets config, overriding any test-configured secrets."
+      ),
+    )
     parser.add_argument(
       "--wpr", type=ObjectParser.non_empty_str, required=False
     )
@@ -487,9 +496,15 @@ class CliConfig:
       if parsed.list or parsed.upload:
         parser.error("--print-config can't be combined with --list or --upload")
 
-    secrets_file: Path | None = (
-      parsed.secrets.resolve() if parsed.secrets else None
-    )
+    secrets: str | None = None
+    if parsed.secrets:
+      if "://" in parsed.secrets:
+        secrets = parsed.secrets
+      else:
+        secrets_file = Path(parsed.secrets).expanduser().resolve()
+        if not secrets_file.is_file():
+          parser.error(f"--secrets file not found: {secrets_file}")
+        secrets = str(secrets_file)
 
     wpr: str | None = None
     if parsed.wpr:
@@ -539,7 +554,7 @@ class CliConfig:
       startup_delay=parsed.startup_delay,
       stories=parsed.stories,
       page_config=parsed.page_config,
-      secrets=secrets_file,
+      secrets=secrets,
       wpr=wpr,
       upload=parsed.upload,
       out_dir=out_dir_path,
@@ -564,7 +579,7 @@ class RunConfig:
   device: str | None
   adb_bin: Path | None
   browser: str | None
-  secrets: Path | None
+  secrets: str | None
   wpr: str | None
   upload: bool
   results_root: Path

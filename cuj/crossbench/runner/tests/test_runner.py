@@ -19,7 +19,7 @@ from crossbench.action_runner.config import (
 )
 from crossbench.benchmarks.loading.input_source import InputSource
 from runner import runner as runner_module
-from runner.config import Cuj, RunConfig, TargetPlatform
+from runner.config import CliConfig, Cuj, RunConfig, TargetPlatform
 from runner.config import TestInvocationConfig as InvocationConfig
 from runner.logging import LogCapture
 
@@ -31,6 +31,8 @@ def _crossbench_args(
   crossbench_args: str = "",
   no_symlinks: bool = False,
   virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
+  test_secrets: str | None = None,
+  cli_secrets: str | None = None,
   dry_run: bool = True,
 ) -> list[str]:
   config = InvocationConfig(
@@ -42,6 +44,7 @@ def _crossbench_args(
       extensions=None,
       crossbench_args=crossbench_args,
       virtual_devices=virtual_devices,
+      secrets=test_secrets,
     )
   )
   run_config = RunConfig(
@@ -49,7 +52,7 @@ def _crossbench_args(
     device=None,
     adb_bin=None,
     browser=None,
-    secrets=None,
+    secrets=cli_secrets,
     wpr=None,
     upload=False,
     results_root=results_path.parent,
@@ -196,6 +199,88 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       chrome_cfg, flags, None
     )
     self.assertNotIn("network", chrome_config["browsers"]["chrome"])
+
+  def test_secrets_uses_test_config_when_cli_omitted(self) -> None:
+    cmd = _crossbench_args(
+      TargetPlatform.ANDROID,
+      self.results_path,
+      self.log_buffer,
+      test_secrets="gcp-secret://my-project/my-secret",
+      dry_run=False,
+    )
+    idx = cmd.index("--secrets")
+    self.assertEqual(cmd[idx + 1], "gcp-secret://my-project/my-secret")
+
+  def test_secrets_cli_overrides_test_config(self) -> None:
+    cmd = _crossbench_args(
+      TargetPlatform.ANDROID,
+      self.results_path,
+      self.log_buffer,
+      test_secrets="gcp-secret://my-project/default-secret",
+      cli_secrets="gcp-secret://other-project/override-secret",
+      dry_run=False,
+    )
+    idx = cmd.index("--secrets")
+    self.assertEqual(cmd[idx + 1], "gcp-secret://other-project/override-secret")
+
+  def test_secrets_omitted_when_neither_set(self) -> None:
+    cmd = _crossbench_args(
+      TargetPlatform.ANDROID,
+      self.results_path,
+      self.log_buffer,
+      dry_run=False,
+    )
+    self.assertNotIn("--secrets", cmd)
+
+  def test_secrets_skipped_on_dry_run_unless_cli_provided(self) -> None:
+    cmd_no_cli = _crossbench_args(
+      TargetPlatform.LOCAL,
+      self.results_path,
+      self.log_buffer,
+      test_secrets="gcp-secret://my-project/my-secret",
+      dry_run=True,
+    )
+    self.assertNotIn("--secrets", cmd_no_cli)
+
+    cmd_with_cli = _crossbench_args(
+      TargetPlatform.LOCAL,
+      self.results_path,
+      self.log_buffer,
+      test_secrets="gcp-secret://my-project/my-secret",
+      cli_secrets="gs://my-bucket/override.hjson",
+      dry_run=True,
+    )
+    idx = cmd_with_cli.index("--secrets")
+    self.assertEqual(cmd_with_cli[idx + 1], "gs://my-bucket/override.hjson")
+
+
+class CliConfigSecretsTestCase(unittest.TestCase):
+  def test_default_is_none(self) -> None:
+    self.assertIsNone(CliConfig.from_cmdline([]).secrets)
+
+  def test_uri_passed_through(self) -> None:
+    for uri in (
+      "gcp-secret://my-project/my-secret",
+      "gcp-secret://my-project/my-secret/2",
+      "gs://my-bucket/path/secrets.hjson",
+    ):
+      with self.subTest(uri=uri):
+        self.assertEqual(
+          CliConfig.from_cmdline(["--secrets", uri]).secrets, uri
+        )
+
+  def test_local_file_resolved(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      secrets_file = Path(tmp) / "secrets.json"
+      secrets_file.write_text("{}", encoding="utf-8")
+      cfg = CliConfig.from_cmdline(["--secrets", str(secrets_file)])
+      self.assertEqual(cfg.secrets, str(secrets_file.resolve()))
+
+  def test_missing_local_file_errors(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      missing = Path(tmp) / "does-not-exist.json"
+      with mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+        CliConfig.from_cmdline(["--secrets", str(missing)])
 
 
 if __name__ == "__main__":

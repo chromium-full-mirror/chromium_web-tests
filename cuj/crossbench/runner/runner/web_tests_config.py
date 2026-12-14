@@ -90,12 +90,15 @@ benchmark's own default probes.
 
 A variant can also set virtual_devices (Crossbench VirtualDeviceConfig entries,
 either shorthand strings such as "keyboard", "touchscreen", "mouse" or full
-dicts) to pre-initialize virtual input devices via --action-runner-config.
+dicts) to pre-initialize virtual input devices via --action-runner-config, and
+secrets (a gcp-secret:// or gs:// URI) to pass to Crossbench's --secrets flag
+when --secrets is not overridden on the CLI.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import functools
 import re
 import shlex
 from pathlib import Path
@@ -186,6 +189,7 @@ class TestSettings(ConfigObject):
   chrome_triggers: tuple[ChromeTriggerConfig, ...] | None = None
   important_metrics: tuple[str, ...] | None = None
   virtual_devices: tuple[VirtualDeviceConfig, ...] | None = None
+  secrets: str | None = None
 
   @classmethod
   @override
@@ -222,6 +226,13 @@ class TestSettings(ConfigObject):
     )
     parser.add_argument(
       "virtual_devices", type=VirtualDeviceConfig, is_list=True, required=False
+    )
+    parser.add_argument(
+      "secrets",
+      type=functools.partial(
+        ObjectParser.url_str, name="secrets", schemes=("gcp-secret", "gs")
+      ),
+      required=False,
     )
     return parser
 
@@ -343,6 +354,7 @@ class WebTestsConfig(ConfigObject):
           extra_probes=settings.extra_probes or (),
           chrome_triggers=settings.chrome_triggers or (),
           virtual_devices=settings.virtual_devices or (),
+          secrets=settings.secrets,
           name=name,
           variant="" if variant == DEFAULT_VARIANT else variant,
           path=test_path,

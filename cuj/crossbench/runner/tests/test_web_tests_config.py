@@ -138,6 +138,27 @@ class WebTestsConfigTestCase(unittest.TestCase):
     self.assertEqual(tests[""].crossbench_args, "")
     self.assertIsNone(tests[""].page_config)
     self.assertEqual(tests[""].virtual_devices, ())
+    self.assertIsNone(tests[""].secrets)
+
+  def test_secrets(self) -> None:
+    tests = self._load(f"""
+        {{
+          {SAMPLE_DOCS}
+          defaults: {{
+            browser_flags: "./browser-flags.hjson"
+            secrets: gcp-secret://my-project/my-secret
+          }}
+          variants: {{
+            default: {{ description: "Inherits default URI." }}
+            gcs: {{
+              description: "Overrides with GCS URI."
+              secrets: gs://my-bucket/path/secrets.hjson
+            }}
+          }}
+        }}
+        """)
+    self.assertEqual(tests[""].secrets, "gcp-secret://my-project/my-secret")
+    self.assertEqual(tests["gcs"].secrets, "gs://my-bucket/path/secrets.hjson")
 
   def test_virtual_devices(self) -> None:
     tests = self._load(f"""
@@ -345,6 +366,12 @@ class WebTestsConfigTestCase(unittest.TestCase):
       f"variants: {{ default: {{ {vdesc} }} }} }}",
       "Unexpected duplicates in virtual_devices": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
       'virtual_devices: ["touchscreen", "touchscreen"] }, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "Invalid secrets: Expected scheme to be one of 'gcp-secret','gs'": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+      'secrets: "https://example.com/secrets.json" }, '
+      f"variants: {{ default: {{ {vdesc} }} }} }}",
+      "secrets(?s:.*)Non-empty string url expected": f"{{ {SAMPLE_DOCS}, defaults: {{ {flags}, "
+      'secrets: "" }, '
       f"variants: {{ default: {{ {vdesc} }} }} }}",
     }
     for message, content in cases.items():

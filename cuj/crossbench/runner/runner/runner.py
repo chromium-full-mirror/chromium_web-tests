@@ -87,6 +87,9 @@ def build_crossbench_args(
   test = config.test
   platform = run_config.platform
   extra_cb_args = shlex.split(test.crossbench_args)
+  # Skip test-configured remote secrets during hermetic --dry-run unless the
+  # caller explicitly provided --secrets on the command line.
+  secrets = run_config.secrets or (None if run_config.dry_run else test.secrets)
   return [
     test.crossbench_command,
     "--out-dir",
@@ -101,7 +104,7 @@ def build_crossbench_args(
       platform, config.clear_browser_cache, config.bypass_oobe
     ),
     *_run_option_args(
-      run_config.secrets,
+      secrets,
       config.playback,
       config.setup_delay,
       config.startup_delay,
@@ -170,7 +173,7 @@ def _browser_state_args(
 
 
 def _run_option_args(
-  secrets_file: Path | None,
+  secrets: str | None,
   playback: str | None,
   setup_delay: str | None,
   startup_delay: str | None,
@@ -180,7 +183,7 @@ def _run_option_args(
 ) -> list[str]:
   args: list[str] = []
   for flag, value in (
-    ("--secrets", secrets_file),
+    ("--secrets", secrets),
     ("--playback", playback),
     ("--setup-delay", setup_delay),
     ("--startup-delay", startup_delay),
