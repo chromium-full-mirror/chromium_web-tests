@@ -29,13 +29,21 @@ class CommonHelpersTest(unittest.TestCase):
     input_api = self._make_input_api()
     self.assertTrue(common.IsSkippedPath(input_api, "third_party/crossbench/a"))
     self.assertTrue(common.IsSkippedPath(input_api, "buildtools/foo"))
+    self.assertTrue(common.IsSkippedPath(input_api, "internal/cuj/foo.py"))
     self.assertFalse(common.IsSkippedPath(input_api, "tools/format_files.py"))
+    self.assertFalse(
+      common.IsSkippedPath(input_api, "cuj/crossbench/internal_test/foo.py")
+    )
 
   def test_get_node_executable_linux_and_windows(self) -> None:
     input_api = self._make_input_api("/repo")
     self.assertEqual(
       common.GetNodeExecutable(input_api),
       "/repo/third_party/crossbench/third_party/node/bin/node",
+    )
+    self.assertEqual(
+      common.GetNodeExecutable(input_api, public_root=Path("/public")),
+      "/public/third_party/crossbench/third_party/node/bin/node",
     )
     input_api.platform = "win32"
     self.assertEqual(
@@ -95,6 +103,29 @@ class FormatCheckTest(unittest.TestCase):
     self.assertEqual(len(results), 1)
     self.assertEqual(results[0][0], "warn")  # type: ignore[index]
 
+  def test_uses_public_root_formatter_for_internal_repo(self) -> None:
+    input_api = mock.MagicMock()
+    input_api.python3_executable = "vpython3"
+    input_api.change.RepositoryRoot.return_value = "/public/internal"
+    output_api = mock.MagicMock()
+
+    proc = subprocess.CompletedProcess([], returncode=0, stdout="", stderr="")
+    with mock.patch.object(
+      format_check.subprocess, "run", return_value=proc
+    ) as run_mock:
+      results = format_check.CheckFormattedFiles(
+        input_api,
+        output_api,
+        ["cuj/foo.hjson"],
+        on_commit=True,
+        public_root=Path("/public"),
+      )
+
+    self.assertEqual(results, [])
+    cmd = run_mock.call_args.args[0]
+    self.assertEqual(cmd[1], "/public/tools/format_files.py")
+    self.assertIn("/public/internal/cuj/foo.hjson", cmd)
+
 
 class RuffCheckTest(unittest.TestCase):
   def test_commit_does_not_pass_fix(self) -> None:
@@ -141,6 +172,32 @@ class RuffCheckTest(unittest.TestCase):
     cmd = run_mock.call_args.args[0]
     self.assertIn("--fix", cmd)
     self.assertIn("--exit-non-zero-on-fix", cmd)
+
+  def test_passes_explicit_config_path(self) -> None:
+    input_api = mock.MagicMock()
+    input_api.python3_executable = "vpython3"
+    output_api = mock.MagicMock()
+
+    with (
+      mock.patch.object(ruff_check, "GetUntrackedFiles", return_value=[]),
+      mock.patch.object(
+        ruff_check.subprocess,
+        "run",
+        return_value=subprocess.CompletedProcess([], 0, "", ""),
+      ) as run_mock,
+    ):
+      ruff_check.RunRuff(
+        input_api,
+        output_api,
+        Path("/public/internal"),
+        on_commit=True,
+        config_path=Path("/public/internal/pyproject.toml"),
+      )
+
+    cmd = run_mock.call_args.args[0]
+    self.assertIn("--config", cmd)
+    self.assertIn("/public/internal/pyproject.toml", cmd)
+    self.assertEqual(cmd[-1], "/public/internal")
 
 
 if __name__ == "__main__":

@@ -50,9 +50,16 @@ def CheckChange(
   input_api: InputApi,
   output_api: OutputApi,
   on_commit: bool,
+  public_root: Path | None = None,
+  license_header: str | None = None,
 ) -> list[object]:
-  repo_root = Path(input_api.PresubmitLocalPath())
-  tools_path = str(repo_root / "tools")
+  check_root = Path(input_api.PresubmitLocalPath()).resolve()
+  public_root = (
+    public_root.resolve() if public_root is not None else check_root
+  )
+  is_internal = check_root != public_root
+  internal_tools_dir = check_root / "tools"
+  tools_path = str(public_root / "tools")
   if tools_path not in sys.path:
     sys.path.insert(0, tools_path)
 
@@ -67,7 +74,15 @@ def CheckChange(
   # ---------------------------------------------------------------------------
   # Ruff (runs first because upload mode auto-fixes files):
   # ---------------------------------------------------------------------------
-  if ruff_errors := RunRuff(input_api, output_api, repo_root, on_commit):
+  local_config = check_root / "pyproject.toml"
+  ruff_config = (
+    local_config
+    if (is_internal and local_config.is_file())
+    else public_root / "pyproject.toml"
+  )
+  if ruff_errors := RunRuff(
+    input_api, output_api, check_root, on_commit, config_path=ruff_config
+  ):
     return ruff_errors
 
   tests: list[CommandData] = []
@@ -89,11 +104,13 @@ def CheckChange(
     input_api,
     output_api,
     excluded_paths=SOURCE_SKIP_RE,
+    license_header=license_header,
     owners_check=False,
   )
   results += input_api.canned_checks.CheckLicense(
     input_api,
     output_api,
+    license_re_param=license_header,
     source_file_filter=lambda x: input_api.FilterSourceFile(
       x,
       files_to_check=EXTRA_LICENSE_FILES,
@@ -110,32 +127,36 @@ def CheckChange(
   # Pyrefly:
   # ---------------------------------------------------------------------------
   typer_files_to_check: list[str] = TyperFilesToCheck(
-    input_api, on_commit, modified_py_files
+    input_api, on_commit, modified_py_files, public_root=public_root
   )
   if typer_files_to_check and (
     platform.system() != "Linux" or platform.machine() == "x86_64"
   ):
-    parse_pyrefly_output = _LoadCrossbenchPyreflyParser(repo_root)
+    parse_pyrefly_output = _LoadCrossbenchPyreflyParser(public_root)
+
+    pyrefly_cmd = [
+      input_api.python3_executable,
+      "-m",
+      "pyrefly",
+      "check",
+      f"--python-interpreter-path={input_api.python3_executable}",
+      "--output-format=json",
+      "-c",
+      str(public_root / "pyproject.toml"),
+    ]
+    if is_internal and internal_tools_dir.is_dir():
+      pyrefly_cmd += ["--search-path", str(internal_tools_dir)]
+    pyrefly_cmd += typer_files_to_check
 
     tests.append(
       input_api.Command(
         name="pyrefly",
-        cmd=[
-          input_api.python3_executable,
-          "-m",
-          "pyrefly",
-          "check",
-          f"--python-interpreter-path={input_api.python3_executable}",
-          "--output-format=json",
-          "-c",
-          str(repo_root / "pyproject.toml"),
-        ]
-        + typer_files_to_check,
+        cmd=pyrefly_cmd,
         message=output_api.PresubmitError,
         kwargs={},
         python3=True,
         output_parser=functools.partial(
-          parse_pyrefly_output, output_api, repo_root
+          parse_pyrefly_output, output_api, check_root
         ),
       )
     )
@@ -146,7 +167,7 @@ def CheckChange(
   results += input_api.canned_checks.CheckPatchFormatted(
     input_api, output_api, check_js=True
   )
-  node_bin = GetNodeExecutable(input_api)
+  node_bin = GetNodeExecutable(input_api, public_root=public_root)
   for js_file in ModifiedFiles(input_api, filename_pattern="*.js"):
     tests.append(
       input_api.Command(
@@ -170,7 +191,7 @@ def CheckChange(
         "analysis/**/*.test.js",
       ],
       message=output_api.PresubmitError,
-      kwargs={},
+      kwargs={"cwd": str(public_root)},
       python3=False,
     )
   )
@@ -186,14 +207,30 @@ def CheckChange(
         "-m",
         "pytest",
         "-q",
-        str(repo_root / "cuj" / "crossbench" / "runner" / "tests"),
-        str(repo_root / "tools"),
+        str(public_root / "cuj" / "crossbench" / "runner" / "tests"),
+        str(public_root / "tools"),
       ],
       message=output_api.PresubmitError,
       kwargs={},
       python3=True,
     )
   )
+  if is_internal and internal_tools_dir.is_dir():
+    tests.append(
+      input_api.Command(
+        name="internal python unit tests",
+        cmd=[
+          input_api.python3_executable,
+          "-m",
+          "pytest",
+          "-q",
+          str(internal_tools_dir),
+        ],
+        message=output_api.PresubmitError,
+        kwargs={},
+        python3=True,
+      )
+    )
 
   # ---------------------------------------------------------------------------
   # Format all supported config files:
@@ -203,6 +240,7 @@ def CheckChange(
     output_api,
     ModifiedFiles(input_api, filename_pattern="*"),
     on_commit,
+    public_root=public_root,
   )
 
   # ---------------------------------------------------------------------------
@@ -213,7 +251,7 @@ def CheckChange(
       name="crossbench dry run",
       cmd=[
         input_api.python3_executable,
-        str(repo_root / "tools" / "presubmit" / "dry_run.py"),
+        str(public_root / "tools" / "presubmit" / "dry_run.py"),
       ],
       message=output_api.PresubmitError,
       kwargs={},
@@ -232,17 +270,27 @@ def TyperFilesToCheck(
   input_api: InputApi,
   on_commit: bool,
   modified_py_files: Sequence[str],
+  public_root: Path | None = None,
 ) -> list[str]:
   from presubmit.common import IsSkippedPath
 
-  repo_root = Path(input_api.PresubmitLocalPath())
-  typer_files_to_check = {"PRESUBMIT.py"}
+  check_root = Path(input_api.PresubmitLocalPath()).resolve()
+  is_internal = public_root is not None and check_root != public_root.resolve()
+  typer_files_to_check: set[str] = set()
+  if (check_root / "PRESUBMIT.py").is_file():
+    typer_files_to_check.add("PRESUBMIT.py")
   if on_commit:
-    runner_dir = repo_root / "cuj" / "crossbench" / "runner"
-    typer_files_to_check.add(str(runner_dir / "run.py"))
-    typer_files_to_check.add(str(runner_dir / "runner"))
-    typer_files_to_check.add(str(runner_dir / "tests"))
-    typer_files_to_check.add(str(repo_root / "tools"))
+    if is_internal:
+      internal_tools = check_root / "tools"
+      if internal_tools.is_dir():
+        typer_files_to_check.add(str(internal_tools))
+      typer_files_to_check.update(modified_py_files)
+    else:
+      runner_dir = check_root / "cuj" / "crossbench" / "runner"
+      typer_files_to_check.add(str(runner_dir / "run.py"))
+      typer_files_to_check.add(str(runner_dir / "runner"))
+      typer_files_to_check.add(str(runner_dir / "tests"))
+      typer_files_to_check.add(str(check_root / "tools"))
   elif modified_py_files:
     typer_files_to_check.update(modified_py_files)
 

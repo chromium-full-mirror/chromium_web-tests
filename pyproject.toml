@@ -25,9 +25,10 @@ ignore-missing-imports = [
 
 [tool.ruff]
 extend = "third_party/crossbench/pyproject.toml"
-extend-exclude = [
+exclude = [
     "buildtools/*",
     "cuj/crossbench/runner/results/*",
+    "internal/*",
     "third_party/*",
 ]
 

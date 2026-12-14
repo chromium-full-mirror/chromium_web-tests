@@ -24,8 +24,10 @@ def CheckFormattedFiles(
   output_api: OutputApi,
   modified_files: Sequence[str],
   on_commit: bool,
+  public_root: Path | None = None,
 ) -> list[object]:
   repo_root = Path(input_api.change.RepositoryRoot())
+  tools_root = public_root if public_root is not None else repo_root
   target_files = [
     str(repo_root / file)
     for file in modified_files
@@ -34,7 +36,7 @@ def CheckFormattedFiles(
   if not target_files:
     return []
 
-  formatter = repo_root / "tools" / "format_files.py"
+  formatter = tools_root / "tools" / "format_files.py"
   cmd = [input_api.python3_executable, str(formatter)]
   if on_commit:
     cmd.append("--check")

@@ -13,11 +13,13 @@ if TYPE_CHECKING:
 
 SOURCE_SKIP_RE: Final[tuple[str, ...]] = (
   r"^buildtools/.*",
+  r"^internal/.*",
   r"^third_party/.*",
 )
 
 _SKIP_GLOBS: Final[tuple[str, ...]] = (
   "*buildtools/*",
+  "internal/*",
   "*third_party/*",
 )
 
@@ -28,14 +30,16 @@ def IsSkippedPath(input_api: InputApi, file_path: str) -> bool:
   )
 
 
-def GetNodeExecutable(input_api: InputApi) -> str:
-  node_base = (
-    Path(input_api.change.RepositoryRoot())
-    / "third_party"
-    / "crossbench"
-    / "third_party"
-    / "node"
+def GetNodeExecutable(
+  input_api: InputApi,
+  public_root: Path | None = None,
+) -> str:
+  base = (
+    public_root
+    if public_root is not None
+    else Path(input_api.change.RepositoryRoot())
   )
+  node_base = base / "third_party" / "crossbench" / "third_party" / "node"
   if input_api.platform == "win32":
     return str(node_base / "node.exe")
   return str(node_base / "bin" / "node")

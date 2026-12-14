@@ -29,6 +29,7 @@ def RunRuff(
   output_api: OutputApi,
   repo_root: Path,
   on_commit: bool,
+  config_path: Path | None = None,
 ) -> list[object]:
   ruff_cmd = [
     input_api.python3_executable,
@@ -36,6 +37,8 @@ def RunRuff(
     "ruff",
     "check",
   ]
+  if config_path is not None:
+    ruff_cmd.extend(["--config", str(config_path)])
   if not on_commit:
     ruff_cmd.extend(["--fix", "--exit-non-zero-on-fix"])
   for untracked_file in GetUntrackedFiles(input_api):
