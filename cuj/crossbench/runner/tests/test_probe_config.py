@@ -287,6 +287,35 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
     test = self._load("tracing_preset: NO_TRACING")
     self.assertEqual(test.tracing_preset, TracingPreset.NO_TRACING)
 
+  def test_internal_sql_packages_optional(self) -> None:
+    test = _cuj(tracing_preset=TracingPreset.DETAILED)
+    missing = self.test_path / "missing_sql_packages"
+    with mock.patch.object(
+      probe_config_module, "INTERNAL_SQL_PACKAGES", missing
+    ):
+      probes = {
+        p["name"]: p
+        for p in build_probe_config(test, TargetPlatform.ANDROID)["probes"]
+      }
+      self.assertEqual(
+        probes["trace_processor"]["module_paths"],
+        [str(probe_config_module.SQL_PACKAGES)],
+      )
+
+    present = self.test_path / "sql_packages_internal"
+    present.mkdir()
+    with mock.patch.object(
+      probe_config_module, "INTERNAL_SQL_PACKAGES", present
+    ):
+      probes = {
+        p["name"]: p
+        for p in build_probe_config(test, TargetPlatform.ANDROID)["probes"]
+      }
+      self.assertEqual(
+        probes["trace_processor"]["module_paths"],
+        [str(probe_config_module.SQL_PACKAGES), str(present)],
+      )
+
   def test_errors(self) -> None:
     cases = {
       "Unknown TracingPreset: 'FAST'": "tracing_preset: FAST",

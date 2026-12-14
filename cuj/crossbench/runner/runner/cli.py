@@ -47,7 +47,7 @@ from runner.logging import (
   NullLogCapture,
   setup_logging,
 )
-from runner.paths import RESULTS
+from runner.paths import INTERNAL, RESULTS
 from runner.probe_config import write_probe_config
 from runner.runner import (
   build_browser_config,
@@ -301,6 +301,13 @@ def check_submodules_status() -> None:
       # perfectly synced.
       # A '+', '-', or 'U' prefix indicates a mismatch or issue.
       status_prefix = line[0]
+
+      # The internal checkout is optional: it is not initialized unless
+      # gclient syncs with checkout_web_tests_internal.
+      if status_prefix == "-":
+        path_parts = line[1:].strip().split()[1:2]
+        if path_parts and Path(path_parts[0]).resolve() == INTERNAL:
+          continue
 
       if status_prefix != " ":
         # Parse the path.

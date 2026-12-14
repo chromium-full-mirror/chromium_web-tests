@@ -42,6 +42,7 @@ vars = {
   'buildtools_git': 'https://chromium.googlesource.com/chromium/src/buildtools.git',
   'clang_format_git': 'https://chromium.googlesource.com/external/github.com/llvm/llvm-project/clang/tools/clang-format.git',
   'crossbench_git': 'https://chromium.googlesource.com/crossbench',
+  'web_tests_internal_git': 'https://chrome-internal.googlesource.com/chrome/web-tests-internal.git',
   # This variable is overridden in Chromium's DEPS file.
   'build_with_chromium': False,
 
@@ -73,12 +74,22 @@ vars = {
   # the commit queue can handle CLs rolling the variations test seed
   # and whatever else without interference from each other.
   'variations_seed_version': '434JdIE9rUJVUk7oJtgjpFyci6LTsnp1qz6yB3NPKQkC',
+
+  # Fetch the Google-internal CUJs, metrics and tools into internal/
+  # (requires chrome-internal access).
+  'checkout_web_tests_internal': False,
+
+  # Three lines of non-changing comments so that
+  # the commit queue can handle CLs rolling web-tests-internal
+  # and whatever else without interference from each other.
+  'web_tests_internal_revision': '635f6006637747282f567af07413a37962227fb6',
 }
 
 # Only these hosts are allowed for dependencies in this DEPS file.
 # If you need to add a new host, contact chrome infrastructure team.
 allowed_hosts = [
   'chromium.googlesource.com',
+  'chrome-internal.googlesource.com',
 ]
 
 deps = {
@@ -110,6 +121,10 @@ deps = {
     ],
     'condition': 'checkout_variations_seed',
     'dep_type': 'cipd',
+  },
+  'internal': {
+    'url': Var('web_tests_internal_git') + '@' + Var('web_tests_internal_revision'),
+    'condition': 'checkout_web_tests_internal',
   },
 }
 

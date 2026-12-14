@@ -35,7 +35,11 @@ from google.protobuf import json_format, text_format
 from third_party.protoc import trace_config_pb2
 
 from runner.config import TargetPlatform, Test, TracingPreset
-from runner.paths import COMMON_METRICS_DIR, SQL_PACKAGES
+from runner.paths import (
+  COMMON_METRICS_DIR,
+  INTERNAL_SQL_PACKAGES,
+  SQL_PACKAGES,
+)
 
 if TYPE_CHECKING:
   from pathlib import Path
@@ -99,12 +103,15 @@ def build_probe_config(test: Test, platform: TargetPlatform) -> dict[str, Any]:
   assert test.tracing_preset, test.full_name
   if test.tracing_preset == TracingPreset.NO_TRACING:
     return {"probes": [_to_json(probe) for probe in NO_TRACING_PROBES]}
+  module_paths = [str(SQL_PACKAGES)]
+  if INTERNAL_SQL_PACKAGES.is_dir():
+    module_paths.append(str(INTERNAL_SQL_PACKAGES))
   probes = [
     *CAPTURE_PROBES,
     ProbeConfig(
       cb_probes.TraceProcessorProbe,
       config_dict={
-        "module_paths": [str(SQL_PACKAGES)],
+        "module_paths": module_paths,
         "metric_definitions": [
           str(path) for path in COMMON_METRICS + test.metrics
         ],

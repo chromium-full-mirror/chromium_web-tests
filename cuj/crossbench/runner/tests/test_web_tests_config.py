@@ -11,6 +11,7 @@ import textwrap
 import unittest
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest import mock
 
 from crossbench.action_runner.config import DEFAULT_VIRTUAL_DEVICES
 from crossbench.action_runner.virtual_device.mouse import (
@@ -553,6 +554,79 @@ class IndexTestCase(unittest.TestCase):
             f"{sorted(used_devices - declared_names)} not declared in "
             "virtual_devices",
           )
+
+  def test_enumerate_all_tests_optional_internal_index(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      pub_dir = root / "pub"
+      int_dir = root / "int"
+      pub_dir.mkdir()
+      int_dir.mkdir()
+      for d in (pub_dir, int_dir):
+        (d / "browser-flags.hjson").write_text("{}", encoding="utf-8")
+        (d / "page-config.hjson").write_text("{}", encoding="utf-8")
+        (d / WEB_TESTS_CONFIG_FILE).write_text(
+          f"""
+          {{
+            {SAMPLE_DOCS}
+            defaults: {{ browser_flags: "./browser-flags.hjson" }}
+            variants: {{
+              default: {{
+                description: "Default run."
+                page_config: "./page-config.hjson"
+              }}
+            }}
+          }}
+          """,
+          encoding="utf-8",
+        )
+      pub_index = root / "pub-index.hjson"
+      pub_index.write_text(
+        f'{{ cujs: {{ pub-test: "./pub/{WEB_TESTS_CONFIG_FILE}" }} }}',
+        encoding="utf-8",
+      )
+      int_index = root / "int-index.hjson"
+
+      # Absent internal index: only public tests are returned.
+      with (
+        mock.patch.object(test_discovery, "WEB_TESTS_INDEX", pub_index),
+        mock.patch.object(
+          test_discovery, "INTERNAL_WEB_TESTS_INDEX", int_index
+        ),
+      ):
+        self.assertEqual(
+          [t.name for t in test_discovery.enumerate_all_tests()], ["pub-test"]
+        )
+
+      # Present internal index: both public and internal tests are returned.
+      int_index.write_text(
+        f'{{ cujs: {{ int-test: "./int/{WEB_TESTS_CONFIG_FILE}" }} }}',
+        encoding="utf-8",
+      )
+      with (
+        mock.patch.object(test_discovery, "WEB_TESTS_INDEX", pub_index),
+        mock.patch.object(
+          test_discovery, "INTERNAL_WEB_TESTS_INDEX", int_index
+        ),
+      ):
+        self.assertEqual(
+          [t.name for t in test_discovery.enumerate_all_tests()],
+          ["pub-test", "int-test"],
+        )
+
+      # Duplicate test name across public and internal indices raises ValueError.
+      int_index.write_text(
+        f'{{ cujs: {{ pub-test: "./int/{WEB_TESTS_CONFIG_FILE}" }} }}',
+        encoding="utf-8",
+      )
+      with (
+        mock.patch.object(test_discovery, "WEB_TESTS_INDEX", pub_index),
+        mock.patch.object(
+          test_discovery, "INTERNAL_WEB_TESTS_INDEX", int_index
+        ),
+        self.assertRaisesRegex(ValueError, "Duplicate test name: pub-test"),
+      ):
+        test_discovery.enumerate_all_tests()
 
 
 if __name__ == "__main__":

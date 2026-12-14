@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from runner.paths import WEB_TESTS_INDEX
+from runner.paths import INTERNAL_WEB_TESTS_INDEX, WEB_TESTS_INDEX
 from runner.web_tests_config import load_index
 
 if TYPE_CHECKING:
@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 def enumerate_all_tests() -> list[Test]:
   """Returns the tests listed in the test index."""
   tests: list[Test] = load_index(WEB_TESTS_INDEX)
+  if INTERNAL_WEB_TESTS_INDEX.is_file():
+    tests.extend(load_index(INTERNAL_WEB_TESTS_INDEX))
   check_unique_names(tests)
   return tests
 

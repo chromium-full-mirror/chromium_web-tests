@@ -9,3 +9,7 @@
 [submodule "third_party/crossbench"]
 	path = third_party/crossbench
 	url = https://chromium.googlesource.com/crossbench
+[submodule "internal"]
+	path = internal
+	url = https://chrome-internal.googlesource.com/chrome/web-tests-internal
+	gclient-condition = checkout_web_tests_internal

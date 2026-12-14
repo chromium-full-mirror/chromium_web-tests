@@ -36,6 +36,25 @@ cd web-tests
 ```
 Don't forget to run `gclient sync` every time you pull new changes from origin.
 
+### Internal checkout (Googlers only)
+
+Google-internal CUJs and metrics live in a separate repository that is checked
+out at `internal/` when `checkout_web_tests_internal` is set in your
+`.gclient`:
+
+```py
+solutions = [{
+  "name": "web-tests",
+  "url": "https://chromium.googlesource.com/chromium/web-tests",
+  "managed": False,
+  "custom_vars": {"checkout_web_tests_internal": True},
+}]
+```
+
+After `gclient sync`, the runner also discovers the tests listed in
+`internal/cuj/crossbench/web-tests-index.hjson`. Public files must not depend
+on `internal/`.
+
 ## Running Tests
 
 Python dependencies are managed automatically using `vpython3` (included with `depot_tools`).
