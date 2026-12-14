@@ -8,7 +8,6 @@
 // runner/runner/web_tests_config.py for the format.
 {
   cujs: {
-    alice: ./cujs/alice/web-tests-config.hjson
     browser-startup: ./cujs/browser-startup/web-tests-config.hjson
     browsing: ./cujs/browsing/web-tests-config.hjson
     browsing-multitab: ./cujs/browsing-multitab/web-tests-config.hjson

@@ -160,6 +160,80 @@ test('createConfigLoader supports async browser preloading and embedded configs'
   assert.deepStrictEqual(loader.getImportantMetrics('unknown_test'), []);
 });
 
+test('createConfigLoader supports optional internal index', async () => {
+  const pubIndexUrl = new URL(
+      'https://example.com/cuj/crossbench/web-tests-index.hjson',
+  );
+  const intIndexUrl = new URL(
+      'https://example.com/internal/cuj/crossbench/web-tests-index.hjson',
+  );
+  const files = new Map([
+    [
+      pubIndexUrl.href,
+      `{
+        cujs: {
+          pub_test: "./cujs/pub_test/web-tests-config.hjson"
+        }
+      }`,
+    ],
+    [
+      'https://example.com/cuj/crossbench/cujs/pub_test/web-tests-config.hjson',
+      `{
+        defaults: { important_metrics: ["pub_metric"] }
+        variants: { default: {} }
+      }`,
+    ],
+  ]);
+
+  const readTextSync = (url) => {
+    if (!files.has(url.href)) {
+      const err = new Error(`Not found: ${url.href}`);
+      err.code = 'ENOENT';
+      throw err;
+    }
+    return files.get(url.href);
+  };
+
+  // Absent internal index: only public tests load.
+  const withoutInternal = createConfigLoader({
+    indexUrl: pubIndexUrl,
+    internalIndexUrl: intIndexUrl,
+    readTextSync,
+  });
+  assert.deepStrictEqual(withoutInternal.getImportantMetrics('pub_test'), [
+    'pub_metric',
+  ]);
+  assert.deepStrictEqual(withoutInternal.getImportantMetrics('int_test'), []);
+
+  // Present internal index: both public and internal tests load.
+  files.set(
+      intIndexUrl.href,
+      `{
+        cujs: {
+          int_test: "./cujs/int_test/web-tests-config.hjson"
+        }
+      }`,
+  );
+  files.set(
+      'https://example.com/internal/cuj/crossbench/cujs/int_test/web-tests-config.hjson',
+      `{
+        defaults: { important_metrics: ["int_metric"] }
+        variants: { default: {} }
+      }`,
+  );
+  const withInternal = createConfigLoader({
+    indexUrl: pubIndexUrl,
+    internalIndexUrl: intIndexUrl,
+    readTextSync,
+  });
+  assert.deepStrictEqual(withInternal.getImportantMetrics('pub_test'), [
+    'pub_metric',
+  ]);
+  assert.deepStrictEqual(withInternal.getImportantMetrics('int_test'), [
+    'int_metric',
+  ]);
+});
+
 test('getImportantMetricsForTest loads from real repo web-tests-config.hjson', async () => {
   const docsMetrics = getImportantMetricsForTest('docs');
   assert.ok(docsMetrics.includes('EventLatency.KeyPressed.TotalLatency'));
@@ -216,9 +290,6 @@ test('getImportantMetricsForTest loads from real repo web-tests-config.hjson', a
       ),
   );
 
-  assert.ok(
-      getImportantMetricsForTest('alice').includes('EventLatency.TotalLatency'),
-  );
   assert.deepStrictEqual(getImportantMetricsForTest('drive-cleanup'), []);
   assert.deepStrictEqual(getImportantMetricsForTest('nonexistent-test'), []);
 

@@ -7,6 +7,11 @@ const DEFAULT_INDEX_URL = new URL(
     import.meta.url,
 );
 
+const DEFAULT_INTERNAL_INDEX_URL = new URL(
+    '../../internal/cuj/crossbench/web-tests-index.hjson',
+    import.meta.url,
+);
+
 const IS_NODE =
   typeof process !== 'undefined' && Boolean(process.versions?.node);
 
@@ -118,6 +123,7 @@ export function resolveImportantMetrics(config, variant, indexDefaults = null) {
  * Creates a cached loader for web-tests-index.hjson and per-test configs.
  * @param {{
  *   indexUrl?: URL,
+ *   internalIndexUrl?: URL|null,
  *   readTextSync?: (url: URL) => string,
  *   readTextAsync?: (url: URL) => Promise<string>,
  *   parse?: (text: string) => object,
@@ -126,22 +132,34 @@ export function resolveImportantMetrics(config, variant, indexDefaults = null) {
  */
 export function createConfigLoader(options = {}) {
   const indexUrl = options.indexUrl || DEFAULT_INDEX_URL;
+  const internalIndexUrl = options.internalIndexUrl !== undefined ?
+      options.internalIndexUrl :
+      options.indexUrl ? null :
+                         DEFAULT_INTERNAL_INDEX_URL;
   const parse = options.parse || parseHjson;
   const readTextSync = options.readTextSync || null;
   const readTextAsync = options.readTextAsync || null;
 
-  let indexData = null;
   let entriesMap = null;
   const configCache = new Map();
 
-  function setIndexData(parsed) {
-    indexData = parsed || {};
-    entriesMap = new Map();
+  function isNotFoundError(err) {
+    return err?.code === 'ENOENT' || err?.status === 404;
+  }
+
+  function addIndexEntries(parsed, baseUrl, rejectDuplicates = false) {
+    const data = parsed || {};
+    const indexDefaults = data.defaults || null;
     for (const section of ['cujs', 'benchmarks']) {
-      const group = indexData[section];
+      const group = data[section];
       if (group && typeof group === 'object') {
         for (const [name, entry] of Object.entries(group)) {
-          entriesMap.set(name, entry);
+          if (rejectDuplicates && entriesMap.has(name)) {
+            throw new Error(
+                `Internal test '${name}' has the same name as a public test.`,
+            );
+          }
+          entriesMap.set(name, {entry, baseUrl, indexDefaults});
         }
       }
     }
@@ -150,7 +168,21 @@ export function createConfigLoader(options = {}) {
   function ensureIndexSync() {
     if (entriesMap) return;
     if (!readTextSync) return;
-    setIndexData(parse(readTextSync(indexUrl)));
+    entriesMap = new Map();
+    addIndexEntries(parse(readTextSync(indexUrl)), indexUrl);
+    if (internalIndexUrl) {
+      let internalText = null;
+      try {
+        internalText = readTextSync(internalIndexUrl);
+      } catch (err) {
+        if (!isNotFoundError(err)) {
+          throw err;
+        }
+      }
+      if (internalText !== null) {
+        addIndexEntries(parse(internalText), internalIndexUrl, true);
+      }
+    }
   }
 
   async function ensureIndexAsync() {
@@ -160,7 +192,22 @@ export function createConfigLoader(options = {}) {
       return;
     }
     if (!readTextAsync) return;
-    setIndexData(parse(await readTextAsync(indexUrl)));
+    const publicParsed = parse(await readTextAsync(indexUrl));
+    let internalParsed = null;
+    if (internalIndexUrl) {
+      try {
+        internalParsed = parse(await readTextAsync(internalIndexUrl));
+      } catch (err) {
+        if (!isNotFoundError(err)) {
+          throw err;
+        }
+      }
+    }
+    entriesMap = new Map();
+    addIndexEntries(publicParsed, indexUrl);
+    if (internalParsed !== null) {
+      addIndexEntries(internalParsed, internalIndexUrl, true);
+    }
   }
 
   function loadTestConfigSync(testName) {
@@ -171,11 +218,11 @@ export function createConfigLoader(options = {}) {
     if (configCache.has(testName)) {
       return configCache.get(testName);
     }
-    const entry = entriesMap.get(testName);
+    const {entry, baseUrl} = entriesMap.get(testName);
     let config = null;
     if (typeof entry === 'string') {
       if (!readTextSync) return null;
-      config = parse(readTextSync(new URL(entry, indexUrl)));
+      config = parse(readTextSync(new URL(entry, baseUrl)));
     } else if (entry && typeof entry === 'object') {
       config = entry;
     }
@@ -191,10 +238,10 @@ export function createConfigLoader(options = {}) {
     if (configCache.has(testName)) {
       return configCache.get(testName);
     }
-    const entry = entriesMap.get(testName);
+    const {entry, baseUrl} = entriesMap.get(testName);
     let config = null;
     if (typeof entry === 'string') {
-      const configUrl = new URL(entry, indexUrl);
+      const configUrl = new URL(entry, baseUrl);
       const text = readTextSync ?
         readTextSync(configUrl) :
         await readTextAsync(configUrl);
@@ -235,7 +282,8 @@ export function createConfigLoader(options = {}) {
     const config = configCache.has(test) ?
       configCache.get(test) :
       loadTestConfigSync(test);
-    return resolveImportantMetrics(config, variant, indexData?.defaults);
+    const indexDefaults = entriesMap?.get(test)?.indexDefaults ?? null;
+    return resolveImportantMetrics(config, variant, indexDefaults);
   }
 
   return {
@@ -246,18 +294,21 @@ export function createConfigLoader(options = {}) {
 
 const defaultLoader = createConfigLoader({
   indexUrl: DEFAULT_INDEX_URL,
+  internalIndexUrl: DEFAULT_INTERNAL_INDEX_URL,
   readTextSync: IS_NODE ?
-    (url) => nodeFs.readFileSync(nodeFileURLToPath(url), 'utf8') :
-    null,
+      (url) => nodeFs.readFileSync(nodeFileURLToPath(url), 'utf8') :
+      null,
   readTextAsync: IS_NODE ?
-    null :
-    async (url) => {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} fetching ${url}`);
-      }
-      return await response.text();
-    },
+      null :
+      async (url) => {
+        const response = await fetch(url);
+        if (!response.ok) {
+          const err = new Error(`HTTP ${response.status} fetching ${url}`);
+          err.status = response.status;
+          throw err;
+        }
+        return await response.text();
+      },
 });
 
 /**
