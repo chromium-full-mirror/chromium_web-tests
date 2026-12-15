@@ -16,11 +16,21 @@ This will create a new commit with the updated dependency.
 
 ### Step 2: Update vpython.toml Packages
 
-The `vpython.toml` file in the project root needs to be synchronized with the one
-in the newly updated `crossbench` dependency. Copy the package versions from
-`third_party/crossbench/vpython.toml` to the root `vpython.toml` file.
+The `vpython.toml` file in the project root is generated from
+`third_party/crossbench/vpython.toml` (enforced by `PRESUBMIT.py`). Regenerate
+it from the project root:
 
-Then regenerate the vpython.toml.uv.lock file by running `gclient sync` again.
+```bash
+vpython3 tools/generate_vpython_spec.py
+```
+
+If `third_party/crossbench/vpython.toml` changed, this updates `vpython.toml`
+and regenerates `vpython.toml.uv.lock`. Add any changed files to your commit:
+
+```bash
+git add vpython.toml vpython.toml.uv.lock
+git commit --amend
+```
 
 ### Step 3: Update Poetry Dependencies
 

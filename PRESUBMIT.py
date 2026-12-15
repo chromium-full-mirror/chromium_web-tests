@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import difflib
 import functools
 import importlib.util
 import platform
@@ -54,15 +55,14 @@ def CheckChange(
   license_header: str | None = None,
 ) -> list[object]:
   check_root = Path(input_api.PresubmitLocalPath()).resolve()
-  public_root = (
-    public_root.resolve() if public_root is not None else check_root
-  )
+  public_root = public_root.resolve() if public_root is not None else check_root
   is_internal = check_root != public_root
   internal_tools_dir = check_root / "tools"
   tools_path = str(public_root / "tools")
   if tools_path not in sys.path:
     sys.path.insert(0, tools_path)
 
+  from generate_vpython_spec import generate_vpython_toml
   from presubmit.common import (
     SOURCE_SKIP_RE,
     GetNodeExecutable,
@@ -96,6 +96,34 @@ def CheckChange(
   # ---------------------------------------------------------------------------
   if platform.system() in ("Linux", "Darwin"):
     tests += input_api.canned_checks.CheckVPythonSpec(input_api, output_api)
+  if not is_internal:
+    wt_vpython = public_root / "vpython.toml"
+    expected = generate_vpython_toml(public_root)
+    actual = (
+      wt_vpython.read_text(encoding="utf-8") if wt_vpython.is_file() else ""
+    )
+    if actual != expected:
+      diff = "".join(
+        difflib.unified_diff(
+          actual.splitlines(keepends=True),
+          expected.splitlines(keepends=True),
+          fromfile="vpython.toml",
+          tofile="expected vpython.toml",
+        )
+      )
+      result_cls = (
+        output_api.PresubmitError
+        if on_commit
+        else output_api.PresubmitPromptWarning
+      )
+      results.append(
+        result_cls(
+          "vpython.toml is out of sync with "
+          "third_party/crossbench/vpython.toml.\n"
+          "Run 'vpython3 tools/generate_vpython_spec.py' to regenerate.",
+          long_text=diff,
+        )
+      )
 
   # ---------------------------------------------------------------------------
   # PanProject & License Checks:
