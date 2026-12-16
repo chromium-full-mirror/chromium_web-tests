@@ -7,10 +7,13 @@
 Responsibilities:
 1. Point `gclient` (`git_cache`), `vpython3` (`VPYTHON_VIRTUALENV_ROOT`), and
    `cipd` (`CIPD_CACHE_DIR`) at concurrency-safe shared caches under
-   `--cache-dir`.
-2. Sync an isolated per-invocation `gclient` workspace under `--work-dir`,
-   check out the requested `git_ref` (including `origin/main`, branches, full
-   commit SHAs, or Gerrit `refs/changes/*`), and run `gclient runhooks`.
+   `--cache-dir`, and configure `git-credential-luci` for
+   `chrome-internal.googlesource.com` from `GOOGLE_APPLICATION_CREDENTIALS`.
+2. Sync an isolated per-invocation `gclient` workspace under `--work-dir`
+   (including the `internal/` `web-tests-internal` checkout), check out the
+   requested `git_ref` and optional `internal_git_ref` (including `origin/main`,
+   branches, full commit SHAs, or Gerrit `refs/changes/*`), and run
+   `gclient runhooks`.
 3. Write `test_config.json` and run `cuj/crossbench/runner/run.py`.
 4. Copy standalone `web_tests_results.json`, `metrics.json`, and any
    `--extract-file` artifacts into `--results-dir`, archive `results.zip`, and
@@ -24,6 +27,7 @@ import json
 import logging
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -41,6 +45,10 @@ DEFAULT_EXTRACT_FILES = (
   "metrics.json",
 )
 WEB_TESTS_REPO_URL = "https://chromium.googlesource.com/chromium/web-tests"
+CHROME_INTERNAL_HOST_URL = "https://chrome-internal.googlesource.com"
+WEB_TESTS_INTERNAL_REPO_URL = (
+  f"{CHROME_INTERNAL_HOST_URL}/chrome/web-tests-internal"
+)
 SETUP_FAILURE_EXIT_CODE = 3
 SETUP_CMD_TIMEOUT_SEC = 1800
 ABBREV_HEX_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,39}$")
@@ -94,7 +102,7 @@ def validate_extract_filename(name: str) -> str:
 
 
 def configure_cache_env(cache_dir: Path) -> None:
-  """Configures concurrency-safe vpython/CIPD cache env vars."""
+  """Configures concurrency-safe vpython/CIPD cache and git auth env vars."""
   vpython_dir = cache_dir / "vpython"
   cipd_dir = cache_dir / "cipd"
   vpython_dir.mkdir(parents=True, exist_ok=True)
@@ -104,15 +112,73 @@ def configure_cache_env(cache_dir: Path) -> None:
   os.environ.setdefault("DEPOT_TOOLS_UPDATE", "0")
   os.environ.setdefault("DEPOT_TOOLS_METRICS", "0")
   os.environ.setdefault("GCLIENT_SUPPRESS_GIT_VERSION_WARNING", "1")
+  os.environ.setdefault("GIT_TERMINAL_PROMPT", "0")
+
+  luci_auth_dir = cache_dir / "luci_auth"
+  luci_auth_dir.mkdir(parents=True, exist_ok=True)
+  helper_key = f"credential.{CHROME_INTERNAL_HOST_URL}.helper"
+  os.environ["GIT_CONFIG_COUNT"] = "2"
+  os.environ["GIT_CONFIG_KEY_0"] = helper_key
+  os.environ["GIT_CONFIG_VALUE_0"] = ""
+  os.environ["GIT_CONFIG_KEY_1"] = helper_key
+  os.environ["GIT_CONFIG_VALUE_1"] = (
+    "!git-credential-luci"
+    f" -secrets-dir {shlex.quote(str(luci_auth_dir))}"
+    " -service-account-json "
+    f"{shlex.quote(os.environ['GOOGLE_APPLICATION_CREDENTIALS'])}"
+  )
+
+
+def _checkout_git_ref(
+  repo_dir: Path,
+  repo_url: str,
+  ref: str,
+  label: str,
+) -> None:
+  fetch_spec = (
+    f"refs/heads/{ref.removeprefix('origin/')}"
+    if ref.startswith("origin/")
+    else ref
+  )
+  logging.info("Checking out %s ref: %s", label, ref)
+  run_cmd(
+    [
+      "git",
+      "fetch",
+      "--no-tags",
+      "--depth=1",
+      repo_url,
+      "--",
+      fetch_spec,
+    ],
+    cwd=repo_dir,
+    timeout=SETUP_CMD_TIMEOUT_SEC,
+  )
+  run_cmd(
+    ["git", "checkout", "--force", "--detach", "FETCH_HEAD"],
+    cwd=repo_dir,
+    timeout=SETUP_CMD_TIMEOUT_SEC,
+  )
+  head_line = run_cmd(
+    ["git", "log", "-1", "--oneline"],
+    cwd=repo_dir,
+    timeout=SETUP_CMD_TIMEOUT_SEC,
+    capture_output=True,
+  ).stdout.strip()
+  logging.info("Checked out %s HEAD: %s", label, head_line)
 
 
 def checkout_workspace(
   work_dir: Path,
   cache_dir: Path,
   git_ref: str,
+  internal_git_ref: str = "",
 ) -> Path:
   """Syncs an isolated web-tests workspace backed by shared caches."""
   ref = validate_git_ref(git_ref)
+  internal_ref = (
+    validate_git_ref(internal_git_ref) if internal_git_ref.strip() else ""
+  )
   configure_cache_env(cache_dir)
   git_cache_dir = cache_dir / "git_cache"
   git_cache_dir.mkdir(parents=True, exist_ok=True)
@@ -131,6 +197,7 @@ def checkout_workspace(
     '    "custom_vars": {\n'
     '      "checkout_web_tests_dev": False,\n'
     '      "checkout_variations_seed": True,\n'
+    '      "checkout_web_tests_internal": True,\n'
     "    },\n"
     "  },\n"
     "]\n"
@@ -146,42 +213,22 @@ def checkout_workspace(
   deps_path = web_tests_dir / "DEPS"
   prev_deps = deps_path.read_bytes() if deps_path.is_file() else None
 
-  fetch_spec = (
-    f"refs/heads/{ref.removeprefix('origin/')}"
-    if ref.startswith("origin/")
-    else ref
+  _checkout_git_ref(
+    web_tests_dir, WEB_TESTS_REPO_URL, ref, "chromium/web-tests"
   )
-  logging.info("Checking out chromium/web-tests ref: %s", ref)
-  run_cmd(
-    [
-      "git",
-      "fetch",
-      "--no-tags",
-      "--depth=1",
-      WEB_TESTS_REPO_URL,
-      "--",
-      fetch_spec,
-    ],
-    cwd=web_tests_dir,
-    timeout=SETUP_CMD_TIMEOUT_SEC,
-  )
-  run_cmd(
-    ["git", "checkout", "--force", "--detach", "FETCH_HEAD"],
-    cwd=web_tests_dir,
-    timeout=SETUP_CMD_TIMEOUT_SEC,
-  )
-  head_line = run_cmd(
-    ["git", "log", "-1", "--oneline"],
-    cwd=web_tests_dir,
-    timeout=SETUP_CMD_TIMEOUT_SEC,
-    capture_output=True,
-  ).stdout.strip()
-  logging.info("Checked out web-tests HEAD: %s", head_line)
 
   curr_deps = deps_path.read_bytes() if deps_path.is_file() else None
   if curr_deps != prev_deps:
     logging.info("DEPS changed for %s; re-running gclient sync...", ref)
     run_cmd(sync_cmd, cwd=workspace_dir, timeout=SETUP_CMD_TIMEOUT_SEC)
+
+  if internal_ref:
+    _checkout_git_ref(
+      web_tests_dir / "internal",
+      WEB_TESTS_INTERNAL_REPO_URL,
+      internal_ref,
+      "chrome/web-tests-internal",
+    )
 
   run_cmd(
     ["gclient", "runhooks"], cwd=workspace_dir, timeout=SETUP_CMD_TIMEOUT_SEC
@@ -286,6 +333,9 @@ def main(argv: Sequence[str]) -> int:
       ]
       payload = load_config_payload(args)
       git_ref = validate_git_ref(str(payload.get("git_ref") or "origin/main"))
+      internal_git_ref = str(payload.get("internal_git_ref") or "").strip()
+      if internal_git_ref:
+        internal_git_ref = validate_git_ref(internal_git_ref)
       platform = str(payload.get("platform") or "adb").strip()
       browser = str(payload.get("browser") or "").strip()
       debug = bool(payload.get("debug"))
@@ -313,7 +363,12 @@ def main(argv: Sequence[str]) -> int:
       test_config_path.write_text(
         json.dumps(test_config, indent=2), encoding="utf-8"
       )
-      web_tests_dir = checkout_workspace(args.work_dir, args.cache_dir, git_ref)
+      web_tests_dir = checkout_workspace(
+        args.work_dir,
+        args.cache_dir,
+        git_ref,
+        internal_git_ref=internal_git_ref,
+      )
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
       logging.error("web-tests setup failed: %s", exc)
       return SETUP_FAILURE_EXIT_CODE

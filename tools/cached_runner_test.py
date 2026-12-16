@@ -63,6 +63,8 @@ class CachedCheckoutTests(unittest.TestCase):
       root = Path(tmp)
       work_dir = root / "work"
       cache_dir = root / "cache"
+      sa_file = root / "sa.json"
+      sa_file.write_text("{}", encoding="utf-8")
       seen_cmds: list[list[str]] = []
 
       def fake_run_cmd(cmd, *, cwd=None, **_kwargs):
@@ -85,7 +87,11 @@ class CachedCheckoutTests(unittest.TestCase):
       with mock.patch.object(
         cached_runner, "run_cmd", side_effect=fake_run_cmd
       ):
-        with mock.patch.dict(os.environ, {}, clear=False):
+        with mock.patch.dict(
+          os.environ,
+          {"GOOGLE_APPLICATION_CREDENTIALS": str(sa_file)},
+          clear=False,
+        ):
           wt = cached_runner.checkout_workspace(
             work_dir, cache_dir, "refs/changes/12/12345/1"
           )
@@ -102,6 +108,7 @@ class CachedCheckoutTests(unittest.TestCase):
       )
       self.assertIn('"checkout_web_tests_dev": False', gclient_text)
       self.assertIn('"checkout_variations_seed": True', gclient_text)
+      self.assertIn('"checkout_web_tests_internal": True', gclient_text)
       self.assertIn(
         f"cache_dir = {str(cache_dir / 'git_cache')!r}", gclient_text
       )
@@ -121,6 +128,106 @@ class CachedCheckoutTests(unittest.TestCase):
         sum(1 for c in seen_cmds if c[:2] == ["gclient", "sync"]), 2
       )
       self.assertEqual(seen_cmds[-1], ["gclient", "runhooks"])
+
+  def test_checks_out_internal_git_ref_after_deps_resync(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      work_dir = root / "work"
+      cache_dir = root / "cache"
+      sa_file = root / "sa.json"
+      sa_file.write_text("{}", encoding="utf-8")
+      seen_calls: list[tuple[list[str], Path | None]] = []
+
+      def fake_run_cmd(cmd, *, cwd=None, **_kwargs):
+        seen_calls.append((list(cmd), Path(cwd) if cwd else None))
+        if cmd[:2] == ["gclient", "sync"]:
+          assert cwd is not None
+          wt = Path(cwd) / "web-tests"
+          (wt / "internal").mkdir(parents=True, exist_ok=True)
+          (wt / "DEPS").write_text("deps = {}\n", encoding="utf-8")
+        elif cmd[:2] == ["git", "checkout"] and cwd == (
+          work_dir / "workspace" / "web-tests"
+        ):
+          assert cwd is not None
+          (Path(cwd) / "DEPS").write_text(
+            "deps = {'a': 'b'}\n", encoding="utf-8"
+          )
+        elif cmd[:2] == ["git", "log"]:
+          return subprocess.CompletedProcess(cmd, 0, stdout="def5678 subject\n")
+        return subprocess.CompletedProcess(cmd, 0, stdout="")
+
+      with mock.patch.object(
+        cached_runner, "run_cmd", side_effect=fake_run_cmd
+      ):
+        with mock.patch.dict(
+          os.environ,
+          {"GOOGLE_APPLICATION_CREDENTIALS": str(sa_file)},
+          clear=False,
+        ):
+          wt = cached_runner.checkout_workspace(
+            work_dir,
+            cache_dir,
+            "origin/main",
+            internal_git_ref="refs/changes/18/10229018/2",
+          )
+
+      internal_dir = wt / "internal"
+      internal_fetch = (
+        [
+          "git",
+          "fetch",
+          "--no-tags",
+          "--depth=1",
+          cached_runner.WEB_TESTS_INTERNAL_REPO_URL,
+          "--",
+          "refs/changes/18/10229018/2",
+        ],
+        internal_dir,
+      )
+      self.assertIn(internal_fetch, seen_calls)
+      last_sync_idx = max(
+        i
+        for i, (cmd, _) in enumerate(seen_calls)
+        if cmd[:2] == ["gclient", "sync"]
+      )
+      internal_fetch_idx = seen_calls.index(internal_fetch)
+      runhooks_idx = seen_calls.index(
+        (["gclient", "runhooks"], work_dir / "workspace")
+      )
+      self.assertGreater(internal_fetch_idx, last_sync_idx)
+      self.assertLess(internal_fetch_idx, runhooks_idx)
+
+  def test_configures_git_credential_luci_from_adc(self) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      cache_dir = root / "cache"
+      sa_file = root / "sa key.json"
+
+      with mock.patch.dict(
+        os.environ, {"GOOGLE_APPLICATION_CREDENTIALS": str(sa_file)}, clear=True
+      ):
+        cached_runner.configure_cache_env(cache_dir)
+
+        self.assertEqual(os.environ["GIT_TERMINAL_PROMPT"], "0")
+        self.assertEqual(os.environ["GIT_CONFIG_COUNT"], "2")
+        self.assertEqual(
+          os.environ["GIT_CONFIG_KEY_0"],
+          "credential.https://chrome-internal.googlesource.com.helper",
+        )
+        self.assertEqual(os.environ["GIT_CONFIG_VALUE_0"], "")
+        self.assertEqual(
+          os.environ["GIT_CONFIG_KEY_1"],
+          "credential.https://chrome-internal.googlesource.com.helper",
+        )
+        self.assertIn(
+          "!git-credential-luci -secrets-dir ",
+          os.environ["GIT_CONFIG_VALUE_1"],
+        )
+        self.assertIn(
+          f"-service-account-json '{sa_file}'",
+          os.environ["GIT_CONFIG_VALUE_1"],
+        )
+        self.assertTrue((cache_dir / "luci_auth").is_dir())
 
 
 class ArchiveAndMainTests(unittest.TestCase):
@@ -174,6 +281,7 @@ class ArchiveAndMainTests(unittest.TestCase):
         json.dumps(
           {
             "git_ref": "origin/main",
+            "internal_git_ref": "refs/changes/18/10229018/3",
             "platform": "adb",
             "browser": "com.android.chrome",
             "runner_args": ["--variations-seed=new"],
@@ -203,7 +311,7 @@ class ArchiveAndMainTests(unittest.TestCase):
       with (
         mock.patch.object(
           cached_runner, "checkout_workspace", return_value=wt_dir
-        ),
+        ) as mock_checkout,
         mock.patch.object(cached_runner, "run_cmd", side_effect=fake_run_cmd),
       ):
         rc = cached_runner.main(
@@ -226,6 +334,12 @@ class ArchiveAndMainTests(unittest.TestCase):
         )
 
       self.assertEqual(rc, 1)
+      mock_checkout.assert_called_once_with(
+        work_dir,
+        cache_dir,
+        "origin/main",
+        internal_git_ref="refs/changes/18/10229018/3",
+      )
       self.assertEqual(len(seen_cmds), 1)
       self.assertEqual(
         seen_cmds[0][:3], ["vpython3", "run.py", "adb:127.0.0.1:5555"]
