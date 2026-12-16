@@ -22,6 +22,7 @@ if TYPE_CHECKING:
   from crossbench.action_runner.config import VirtualDeviceConfig
   from crossbench.cli.config.probe import ProbeConfig
   from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
+  from crossbench.runner.cooldown import CooldownConfig
 
 
 def parse_inline_page_config(value: object) -> dict[str, Any]:
@@ -101,6 +102,7 @@ class Test:
   chrome_triggers: tuple[ChromeTriggerConfig, ...] = ()
   virtual_devices: tuple[VirtualDeviceConfig, ...] = ()
   secrets: str | None = None
+  cooldown: CooldownConfig | None = None
 
   @property
   def full_name(self) -> str:

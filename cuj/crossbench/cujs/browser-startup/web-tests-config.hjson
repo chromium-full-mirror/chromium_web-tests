@@ -15,6 +15,7 @@
   defaults: {
     browser_flags: ./baseline.browser-flags.hjson
     tracing_preset: DETAILED
+    cooldown: STEADY_STATE_BEFORE_BROWSER
   }
   variants: {
     baseline: {

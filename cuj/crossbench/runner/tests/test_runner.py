@@ -18,9 +18,11 @@ from crossbench.action_runner.config import (
   VirtualDeviceConfig,
 )
 from crossbench.benchmarks.loading.input_source import InputSource
+from crossbench.runner.cooldown import CooldownConfig
 from runner import runner as runner_module
 from runner.config import CliConfig, Cuj, RunConfig, TargetPlatform
 from runner.config import TestInvocationConfig as InvocationConfig
+from runner.cooldown_config import CooldownPreset
 from runner.logging import LogCapture
 
 
@@ -33,6 +35,7 @@ def _crossbench_args(
   virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
   test_secrets: str | None = None,
   cli_secrets: str | None = None,
+  cooldown: CooldownConfig | None = None,
   dry_run: bool = True,
 ) -> list[str]:
   config = InvocationConfig(
@@ -45,6 +48,7 @@ def _crossbench_args(
       crossbench_args=crossbench_args,
       virtual_devices=virtual_devices,
       secrets=test_secrets,
+      cooldown=cooldown,
     )
   )
   run_config = RunConfig(
@@ -94,6 +98,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     self,
     platform: TargetPlatform,
     virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
+    cooldown: CooldownConfig | None = None,
     dry_run: bool = True,
   ) -> None:
     self.cmd = _crossbench_args(
@@ -101,6 +106,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       self.results_path,
       self.log_buffer,
       virtual_devices=virtual_devices,
+      cooldown=cooldown,
       dry_run=dry_run,
     )
 
@@ -145,6 +151,25 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
   def test_empty_virtual_devices_omits_action_runner_config(self) -> None:
     self._execute(platform=TargetPlatform.ANDROID, virtual_devices=())
     self.assertNotIn("--action-runner-config", self.cmd)
+
+  def test_cooldown_passed_via_cooldown_config(self) -> None:
+    steady = CooldownPreset.STEADY_STATE.to_cooldown_config()
+    for platform in (TargetPlatform.ANDROID, TargetPlatform.CHROME_OS):
+      with self.subTest(platform=platform):
+        self._execute(platform=platform, cooldown=steady, dry_run=False)
+        idx = self.cmd.index("--cooldown-config")
+        self.assertEqual(CooldownConfig.parse(self.cmd[idx + 1]), steady)
+
+  def test_cooldown_passed_on_local_linux(self) -> None:
+    steady = CooldownPreset.STEADY_STATE.to_cooldown_config()
+    with mock.patch("sys.platform", "linux"):
+      self._execute(platform=TargetPlatform.LOCAL, cooldown=steady)
+    idx = self.cmd.index("--cooldown-config")
+    self.assertEqual(CooldownConfig.parse(self.cmd[idx + 1]), steady)
+
+  def test_none_cooldown_omits_cooldown_config(self) -> None:
+    self._execute(platform=TargetPlatform.ANDROID, cooldown=None)
+    self.assertNotIn("--cooldown-config", self.cmd)
 
   def test_env_validation_defaults_to_warn(self) -> None:
     self._execute(platform=TargetPlatform.ANDROID, dry_run=False)

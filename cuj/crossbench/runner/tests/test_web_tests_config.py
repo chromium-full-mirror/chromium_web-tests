@@ -19,9 +19,15 @@ from crossbench.action_runner.virtual_device.mouse import (
 )
 from crossbench.benchmarks.loading.config.pages import PagesConfig
 from crossbench.benchmarks.loading.input_source import InputSource
+from crossbench.runner.cooldown import (
+  CooldownConfig,
+  CooldownTiming,
+  CpuIdleGate,
+)
 from runner import test_discovery
 from runner.config import Benchmark, Cuj, TracingPreset
-from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_ROOT
+from runner.cooldown_config import CooldownPreset
+from runner.paths import BENCHMARKS, CUJS, WEB_TESTS_INDEX, WEB_TESTS_ROOT
 from runner.web_tests_config import (
   WEB_TESTS_CONFIG_FILE,
   WebTestsConfig,
@@ -190,6 +196,46 @@ class WebTestsConfigTestCase(unittest.TestCase):
       ),
     )
     self.assertEqual(tests["disabled"].virtual_devices, ())
+
+  def test_cooldown_presets_and_inline_override(self) -> None:
+    tests = self._load(f"""
+        {{
+          {SAMPLE_DOCS}
+          defaults: {{
+            browser_flags: "./browser-flags.hjson"
+            cooldown: STEADY_STATE
+          }}
+          variants: {{
+            default: {{ description: "Inherits preset." }}
+            disabled: {{
+              description: "Disables cooldown."
+              cooldown: NONE
+            }}
+            custom: {{
+              description: "Custom inline cooldown."
+              cooldown: {{
+                when: "before_browser"
+                timeout: "2m"
+                gates: ["cpu_idle"]
+              }}
+            }}
+          }}
+        }}
+        """)
+    self.assertEqual(
+      tests[""].cooldown, CooldownPreset.STEADY_STATE.to_cooldown_config()
+    )
+    self.assertEqual(
+      tests["disabled"].cooldown, CooldownPreset.NONE.to_cooldown_config()
+    )
+    self.assertEqual(
+      tests["custom"].cooldown,
+      CooldownConfig(
+        when=CooldownTiming.BEFORE_BROWSER,
+        timeout=CooldownConfig.parse({"timeout": "2m"}).timeout,
+        gates=(CpuIdleGate(),),
+      ),
+    )
 
   def test_documentation_fields(self) -> None:
     self._write_config("""
@@ -452,6 +498,56 @@ class IndexTestCase(unittest.TestCase):
   def test_empty_index(self) -> None:
     self.assertEqual(self._load_index("{ cujs: {}, benchmarks: {} }"), {})
 
+  def test_index_defaults_precedence(self) -> None:
+    override_dir = self.base_path / "cujs" / "override"
+    override_dir.mkdir(parents=True)
+    for name in ("browser-flags.hjson", "page-config.hjson"):
+      (override_dir / name).write_text("{}", encoding="utf-8")
+    (override_dir / WEB_TESTS_CONFIG_FILE).write_text(
+      textwrap.dedent(f"""
+            {{
+              {SAMPLE_DOCS}
+              defaults: {{
+                browser_flags: "./browser-flags.hjson"
+                cooldown: NONE
+              }}
+              variants: {{
+                default: {{
+                  description: "Test default override."
+                  page_config: "./page-config.hjson"
+                }}
+                moderate: {{
+                  description: "Variant override."
+                  page_config: "./page-config.hjson"
+                  cooldown: THERMAL_MODERATE
+                }}
+              }}
+            }}
+            """),
+      encoding="utf-8",
+    )
+    tests = self._load_index("""
+        {
+          defaults: {
+            cooldown: STEADY_STATE
+          }
+          cujs: {
+            sample: ./cujs/sample/web-tests-config.hjson
+            override: ./cujs/override/web-tests-config.hjson
+          }
+        }
+        """)
+    self.assertEqual(
+      tests["sample"].cooldown, CooldownPreset.STEADY_STATE.to_cooldown_config()
+    )
+    self.assertEqual(
+      tests["override"].cooldown, CooldownPreset.NONE.to_cooldown_config()
+    )
+    self.assertEqual(
+      tests["override_moderate"].cooldown,
+      CooldownPreset.THERMAL_MODERATE.to_cooldown_config(),
+    )
+
   def test_errors(self) -> None:
     cases = {
       "unused properties: 'test'": "{ test: {} }",
@@ -460,6 +556,7 @@ class IndexTestCase(unittest.TestCase):
       "test 'a': expected a config file path or a map": "{ cujs: { a: [] } }",
       "test 'a'(?s:.*)required config option 'variants'": "{ benchmarks: { a: {} } }",
       "benchmarks(?s:.*)Expected dict": "{ benchmarks: [] }",
+      "description must be set on variants, not defaults": '{ defaults: { description: "bad" } }',
     }
     for message, content in cases.items():
       with self.subTest(message=message):
@@ -581,6 +678,21 @@ class IndexTestCase(unittest.TestCase):
             f"{sorted(used_devices - declared_names)} not declared in "
             "virtual_devices",
           )
+
+  def test_repository_cooldown_configs(self) -> None:
+    expected_overrides = {
+      "browser-startup": CooldownPreset.STEADY_STATE_BEFORE_BROWSER,
+      "drive-cleanup": CooldownPreset.NONE,
+      "loadline-tablet": CooldownPreset.THERMAL_MODERATE,
+      "loadline2-tablet": CooldownPreset.THERMAL_MODERATE,
+      "web-power": CooldownPreset.NONE,
+    }
+    for test in load_index(WEB_TESTS_INDEX):
+      expected_preset = expected_overrides.get(
+        test.name, CooldownPreset.STEADY_STATE
+      )
+      with self.subTest(test=test.full_name):
+        self.assertEqual(test.cooldown, expected_preset.to_cooldown_config())
 
   def test_enumerate_all_tests_optional_internal_index(self) -> None:
     with tempfile.TemporaryDirectory() as tmp:

@@ -13,6 +13,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from crossbench.runner.cooldown import CooldownConfig
 from runner.cli import describe_test_config, print_config
 from runner.config import (
   CliConfig,
@@ -22,6 +23,7 @@ from runner.config import (
   TracingPreset,
 )
 from runner.config import TestInvocationConfig as InvocationConfig
+from runner.cooldown_config import CooldownPreset
 
 
 class PrintConfigTestCase(unittest.TestCase):
@@ -43,6 +45,7 @@ class PrintConfigTestCase(unittest.TestCase):
     self,
     variant: str = "",
     tracing_preset: TracingPreset | None = TracingPreset.DETAILED,
+    cooldown: CooldownConfig | None = None,
   ) -> InvocationConfig:
     return InvocationConfig(
       Cuj(
@@ -54,6 +57,7 @@ class PrintConfigTestCase(unittest.TestCase):
         crossbench_args="--fast",
         page_config=self.test_path / "page-config.hjson",
         tracing_preset=tracing_preset,
+        cooldown=cooldown,
       )
     )
 
@@ -159,6 +163,15 @@ class PrintConfigTestCase(unittest.TestCase):
     self.assertTrue(
       (self.results_root / "sample_mobile" / "browser-config.json").is_file()
     )
+
+  def test_print_config_includes_cooldown_config(self) -> None:
+    steady = CooldownPreset.STEADY_STATE.to_cooldown_config()
+    config = self._config(cooldown=steady)
+    with mock.patch("os.name", "posix"), mock.patch("sys.platform", "linux"):
+      text = describe_test_config(config, self._run_config(config))
+    command = self._command(text)
+    idx = command.index("--cooldown-config")
+    self.assertEqual(CooldownConfig.parse(command[idx + 1]), steady)
 
 
 class PrintConfigFlagTestCase(unittest.TestCase):

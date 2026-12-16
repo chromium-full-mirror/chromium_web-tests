@@ -80,11 +80,12 @@ only runs the tests listed in the index.
   `<test_name>`, any other one as `<test_name>_<variant_name>`.
 - Each variant can set `page_config` (CUJs), `browser_flags` (required),
   `extensions`, `cb_args`, `important_metrics`, `virtual_devices` (CUJs using
-  native input) and the probe settings (`tracing_preset`, see
-  [Probes and Metrics](#probes-and-metrics)). A key set in a variant replaces
-  the same key in `defaults` (`description` must be set on each variant, not
-  `defaults`). Setting `important_metrics: []` on a variant clears inherited
-  `defaults.important_metrics`.
+  native input), `cooldown` (pre-run cooldown preset or inline Crossbench
+  `CooldownConfig`), and the probe settings (`tracing_preset`, see
+  [Probes and Metrics](#probes-and-metrics)). Settings merge in order:
+  `web-tests-index.hjson` `defaults` → test `defaults` → variant (`description`
+  must be set on each variant, not `defaults`). Setting `important_metrics: []`
+  on a variant clears inherited `defaults.important_metrics`.
 - Paths are relative to `web-tests-config.hjson`.
 
 Then add the test to `cuj/crossbench/web-tests-index.hjson`:
@@ -216,6 +217,51 @@ Crossbench's default virtual devices (`default_keyboard`, `default_touchscreen`,
 Crossbench `VirtualDeviceConfig` maps (e.g.
 `{ type: mouse, polling_rate_hz: 1000 }`) are also accepted when custom device
 parameters are needed.
+
+### `cooldown` (Optional)
+
+Pre-run device cooldown is declared via `cooldown` (defaulting to
+`STEADY_STATE` in `cuj/crossbench/web-tests-index.hjson` `defaults`) instead
+of passing raw `--cool-down-*` / `--no-cool-down` flags in `cb_args`. The
+runner adapts the configured cooldown gates to the target platform (dropping
+Android-only `thermal_status` and `hal_temperature` off Android, and dropping
+POSIX sysfs/procfs gates on macOS and Windows) and passes the result to
+Crossbench via `--cooldown-config`. On targets without EC fan control (e.g.
+non-desktop Android devices or local desktop hosts), Crossbench's
+`--env-validation=warn` logs a warning and skips `fan_boost`.
+
+Named presets (`CooldownPreset` in `cuj/crossbench/runner/runner/cooldown_config.py`):
+
+- **`STEADY_STATE`** (index default): Runs after browser startup
+  (`when: after_browser`) with `fan_boost: true`, `timeout: 5m`,
+  `poll_interval: 1s`, and gates `thermal_steady` (`max_stddev_c: 3.0`,
+  `max_timeout_temp_c: 37.5`, `window_size: 60`), `cpu_idle`, and `io_idle`
+  (`window_size: 60`).
+- **`STEADY_STATE_BEFORE_BROWSER`**: Same steady-state gates and fan boost as
+  `STEADY_STATE`, executed before launching the browser (`when: before_browser`,
+  e.g. for `browser-startup`).
+- **`THERMAL_MODERATE`**: Waits before browser launch until Android
+  `thermalservice` status drops below `MODERATE` (e.g. for `loadline-tablet`
+  and `loadline2-tablet`).
+- **`NONE`**: Disables pre-run cooldown (`min_delay: 0s`, `gates: []`),
+  overriding benchmark defaults such as `web-power`'s 2-minute cooldown.
+
+Any native Crossbench `CooldownConfig` input is also accepted when custom
+thresholds or gates are needed:
+
+```hjson
+defaults: {
+  cooldown: {
+    when: after_browser
+    timeout: 3m
+    fan_boost: true
+    gates: [
+      { type: thermal_steady, max_stddev_c: 2.0, window_size: 30 }
+      cpu_idle
+    ]
+  }
+}
+```
 
 ### `cb_args` (Optional)
 

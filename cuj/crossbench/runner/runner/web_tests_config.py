@@ -92,7 +92,13 @@ A variant can also set virtual_devices (Crossbench VirtualDeviceConfig entries,
 either shorthand strings such as "keyboard", "touchscreen", "mouse" or full
 dicts) to pre-initialize virtual input devices via --action-runner-config, and
 secrets (a gcp-secret:// or gs:// URI) to pass to Crossbench's --secrets flag
-when --secrets is not overridden on the CLI.
+when --secrets is not overridden on the CLI, and
+cooldown (a CooldownPreset name such as "STEADY_STATE",
+"STEADY_STATE_BEFORE_BROWSER", "THERMAL_MODERATE", or "NONE", or any inline
+Crossbench CooldownConfig) to configure pre-run cooldown via
+--cooldown-config. The test index may also set top-level `defaults` (e.g.
+`cooldown: STEADY_STATE`), which are overridden by a test's `defaults` and
+then by each variant.
 """
 
 from __future__ import annotations
@@ -102,7 +108,7 @@ import functools
 import re
 import shlex
 from pathlib import Path
-from typing import Self, TypeVar, override
+from typing import TYPE_CHECKING, Self, TypeVar, override
 
 from crossbench import exception
 from crossbench.action_runner.config import (
@@ -115,7 +121,11 @@ from crossbench.parse import ObjectParser, PathParser
 from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
 
 from runner.config import Benchmark, Cuj, Test, TracingPreset
+from runner.cooldown_config import parse_cooldown_config
 from runner.paths import WEB_TESTS_ROOT
+
+if TYPE_CHECKING:
+  from crossbench.runner.cooldown import CooldownConfig
 
 WEB_TESTS_CONFIG_FILE = "web-tests-config.hjson"
 DEFAULT_VARIANT = "default"
@@ -190,6 +200,7 @@ class TestSettings(ConfigObject):
   important_metrics: tuple[str, ...] | None = None
   virtual_devices: tuple[VirtualDeviceConfig, ...] | None = None
   secrets: str | None = None
+  cooldown: CooldownConfig | None = None
 
   @classmethod
   @override
@@ -234,6 +245,7 @@ class TestSettings(ConfigObject):
       ),
       required=False,
     )
+    parser.add_argument("cooldown", type=parse_cooldown_config, required=False)
     return parser
 
   @classmethod
@@ -341,11 +353,16 @@ class WebTestsConfig(ConfigObject):
         settings.check_probe_settings()
 
   def tests(
-    self, name: str, test_path: Path, test_class: type[TestT]
+    self,
+    name: str,
+    test_path: Path,
+    test_class: type[TestT],
+    index_defaults: TestSettings = TestSettings(),
   ) -> list[TestT]:
     tests: list[TestT] = []
+    base_defaults = index_defaults.merge(self.defaults)
     for variant, variant_settings in self.variants.items():
-      settings = self.defaults.merge(variant_settings)
+      settings = base_defaults.merge(variant_settings)
       assert settings.browser_flags, "checked by validate()"
       tests.append(
         test_class(
@@ -355,6 +372,7 @@ class WebTestsConfig(ConfigObject):
           chrome_triggers=settings.chrome_triggers or (),
           virtual_devices=settings.virtual_devices or (),
           secrets=settings.secrets,
+          cooldown=settings.cooldown,
           name=name,
           variant="" if variant == DEFAULT_VARIANT else variant,
           path=test_path,
@@ -394,6 +412,7 @@ class WebTestsIndex(ConfigObject):
 
   cujs: dict[str, tuple[Path, WebTestsConfig]]
   benchmarks: dict[str, tuple[Path, WebTestsConfig]]
+  defaults: TestSettings = TestSettings()
 
   @classmethod
   @override
@@ -401,6 +420,7 @@ class WebTestsIndex(ConfigObject):
     parser = ConfigParser(
       cls, unused_properties_mode=UnusedPropertiesMode.ERROR
     )
+    parser.add_argument("defaults", type=TestSettings, default=TestSettings())
     parser.add_argument("cujs", type=_parse_index_entries, default={})
     parser.add_argument("benchmarks", type=_parse_index_entries, default={})
     return parser
@@ -410,10 +430,15 @@ class WebTestsIndex(ConfigObject):
   def parse_str(cls, value: str) -> Self:
     raise ValueError(f"index file not found: {value}")
 
+  @override
+  def validate(self) -> None:
+    if self.defaults.description is not None:
+      raise ValueError("description must be set on variants, not defaults")
+
   def tests(self) -> list[Test]:
     tests: list[Test] = []
     for name, (test_path, config) in self.cujs.items():
-      tests.extend(config.tests(name, test_path, Cuj))
+      tests.extend(config.tests(name, test_path, Cuj, self.defaults))
     for name, (test_path, config) in self.benchmarks.items():
-      tests.extend(config.tests(name, test_path, Benchmark))
+      tests.extend(config.tests(name, test_path, Benchmark, self.defaults))
     return tests

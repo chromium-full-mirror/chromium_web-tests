@@ -16,6 +16,7 @@
     browser_flags: ./browser-flags.hjson
     secrets: gcp-secret://web-tests-prod/wt-default
     tracing_preset: DETAILED
+    cooldown: NONE
     virtual_devices: [
       keyboard
       touchscreen

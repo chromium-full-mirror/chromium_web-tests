@@ -3,10 +3,14 @@
 // found in the LICENSE file.
 //
 // Lists the web tests by name: CUJs in `cujs`, benchmarks in `benchmarks`.
-// Each entry is the path of the test's web-tests-config.hjson, relative to
-// this file, or the same config embedded here. See
-// runner/runner/web_tests_config.py for the format.
+// Top-level `defaults` apply to every test unless overridden by a test's
+// `defaults` or variant settings. Each entry is the path of the test's
+// web-tests-config.hjson, relative to this file, or the same config embedded
+// here. See runner/runner/web_tests_config.py for the format.
 {
+  defaults: {
+    cooldown: STEADY_STATE
+  }
   cujs: {
     browser-startup: ./cujs/browser-startup/web-tests-config.hjson
     browsing: ./cujs/browsing/web-tests-config.hjson

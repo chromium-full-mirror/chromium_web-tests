@@ -38,6 +38,7 @@ from runner.config import (
   TestInvocationState,
   TestStatus,
 )
+from runner.cooldown_config import build_cooldown_args
 from runner.dry_run_worker import run_crossbench_dry_run
 from runner.logging import DirectLogCapture, LogCapture, NullLogCapture
 from runner.paths import WEB_TESTS_ROOT
@@ -100,6 +101,7 @@ def build_crossbench_args(
     str(browser_config_file),
     "--viewport=maximized",
     *_action_runner_args(test.virtual_devices),
+    *build_cooldown_args(test.cooldown, platform),
     *_browser_state_args(
       platform, config.clear_browser_cache, config.bypass_oobe
     ),
