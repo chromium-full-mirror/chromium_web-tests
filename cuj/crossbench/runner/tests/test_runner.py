@@ -54,7 +54,6 @@ def _crossbench_args(
   run_config = RunConfig(
     platform=platform,
     device=None,
-    adb_bin=None,
     browser=None,
     secrets=cli_secrets,
     upload=False,
@@ -187,7 +186,6 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     dry_run_cfg = RunConfig(
       platform=TargetPlatform.LOCAL,
       device=None,
-      adb_bin=None,
       browser="dry-run",
       secrets=None,
       upload=False,
@@ -205,7 +203,6 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     chrome_cfg = RunConfig(
       platform=TargetPlatform.LOCAL,
       device=None,
-      adb_bin=None,
       browser="chrome",
       secrets=None,
       upload=False,

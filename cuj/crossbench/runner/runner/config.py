@@ -260,20 +260,12 @@ class TestGroupConfig(ConfigObject):
     cls,
     tests: str,
     variants: str,
-    record_video: bool | None = None,
-    bypass_oobe: bool | None = None,
-    clear_browser_cache: bool | None = None,
   ) -> TestGroupConfig:
     return TestGroupConfig(
       groups=[
         TestGroup(
           filter_regex=tests,
           variants_filter_regex=variants,
-          record_video=bool(record_video),
-          bypass_oobe=(True if bypass_oobe is None else bypass_oobe),
-          clear_browser_cache=(
-            True if clear_browser_cache is None else clear_browser_cache
-          ),
         )
       ]
     )
@@ -290,7 +282,6 @@ VARIATIONS_SEEDS: dict[str, str] = {
 class CliConfig:
   platform: TargetPlatform
   device: str | None
-  adb_bin: Path | None
   browser: str | None
   tests: list[tuple[str, str]]
   secrets: str | None
@@ -301,9 +292,6 @@ class CliConfig:
   dry_run: bool
   no_symlinks: bool
   list_tests: bool
-  record_video: bool | None = None
-  bypass_oobe: bool | None = None
-  clear_browser_cache: bool | None = None
   variations_seed: Path | None = None
   print_config: bool = False
 
@@ -316,7 +304,6 @@ class CliConfig:
     parser.add_argument(
       "--device", type=ObjectParser.non_empty_str, required=False
     )
-    parser.add_argument("--adb-bin", type=Path, required=False)
     parser.add_argument(
       "--browser", type=ObjectParser.non_empty_str, required=False
     )
@@ -341,35 +328,6 @@ class CliConfig:
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--no-symlinks", action="store_true", default=False)
-    parser.add_argument(
-      "--record-video",
-      dest="record_video",
-      action=argparse.BooleanOptionalAction,
-      default=None,
-      help=(
-        "Enable full-screen video recording via Crossbench VideoProbe "
-        "(default: False)."
-      ),
-    )
-    parser.add_argument(
-      "--bypass-oobe",
-      dest="bypass_oobe",
-      action=argparse.BooleanOptionalAction,
-      default=None,
-      help=(
-        "Dismiss Android SetupWizard OOBE automatically before tests "
-        "(default: True)."
-      ),
-    )
-    parser.add_argument(
-      "--clear-browser-cache",
-      dest="clear_browser_cache",
-      action=argparse.BooleanOptionalAction,
-      default=None,
-      help=(
-        "Clear browser cache and app data before each session (default: True)."
-      ),
-    )
     parser.add_argument("--list", action="store_true", default=False)
     parser.add_argument(
       "--print-config",
@@ -447,10 +405,6 @@ class CliConfig:
       parsed.out_dir.resolve() if parsed.out_dir else None
     )
 
-    adb_bin_path: Path | None = (
-      parsed.adb_bin.resolve() if parsed.adb_bin else None
-    )
-
     variations_seed: Path | None = None
     if parsed.variations_seed:
       if parsed.variations_seed in VARIATIONS_SEEDS:
@@ -473,7 +427,6 @@ class CliConfig:
     return CliConfig(
       platform=parsed.platform,
       device=parsed.device,
-      adb_bin=adb_bin_path,
       browser=parsed.browser,
       tests=tests_variants,
       secrets=secrets,
@@ -484,9 +437,6 @@ class CliConfig:
       dry_run=parsed.dry_run,
       no_symlinks=parsed.no_symlinks,
       list_tests=parsed.list,
-      record_video=parsed.record_video,
-      bypass_oobe=parsed.bypass_oobe,
-      clear_browser_cache=parsed.clear_browser_cache,
       variations_seed=variations_seed,
       print_config=parsed.print_config,
     )
@@ -496,7 +446,6 @@ class CliConfig:
 class RunConfig:
   platform: TargetPlatform
   device: str | None
-  adb_bin: Path | None
   browser: str | None
   secrets: str | None
   upload: bool

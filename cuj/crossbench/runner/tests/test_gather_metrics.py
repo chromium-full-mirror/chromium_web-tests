@@ -24,7 +24,6 @@ def _make_run_config(
   return RunConfig(
     platform=platform,
     device="localhost:5555",
-    adb_bin=None,
     browser=browser,
     secrets=None,
     upload=False,

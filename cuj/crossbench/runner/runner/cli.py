@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import contextlib
 import copy
-import dataclasses
 import json
 import logging
 import os
@@ -183,44 +182,12 @@ def generate_run_config(argv: list[str]) -> RunConfig:
     groups: list[TestGroup] = []
     for test_str, variant_str in cli_config.tests:
       if Path(test_str).is_file():
-        file_groups = TestGroupConfig.parse(test_str).groups
-        if (
-          cli_config.record_video is not None
-          or cli_config.bypass_oobe is not None
-          or cli_config.clear_browser_cache is not None
-        ):
-          updated_groups: list[TestGroup] = []
-          for group in file_groups:
-            updated_groups.append(
-              dataclasses.replace(
-                group,
-                record_video=(
-                  cli_config.record_video
-                  if cli_config.record_video is not None
-                  else group.record_video
-                ),
-                bypass_oobe=(
-                  cli_config.bypass_oobe
-                  if cli_config.bypass_oobe is not None
-                  else group.bypass_oobe
-                ),
-                clear_browser_cache=(
-                  cli_config.clear_browser_cache
-                  if cli_config.clear_browser_cache is not None
-                  else group.clear_browser_cache
-                ),
-              )
-            )
-          file_groups = updated_groups
-        groups.extend(file_groups)
+        groups.extend(TestGroupConfig.parse(test_str).groups)
       else:
         groups.extend(
           TestGroupConfig.from_cmdline_flags(
             tests=test_str,
             variants=variant_str,
-            record_video=cli_config.record_video,
-            bypass_oobe=cli_config.bypass_oobe,
-            clear_browser_cache=cli_config.clear_browser_cache,
           ).groups
         )
     test_group_config = TestGroupConfig(groups=groups)
@@ -234,7 +201,6 @@ def generate_run_config(argv: list[str]) -> RunConfig:
   return RunConfig(
     platform=cli_config.platform,
     device=cli_config.device,
-    adb_bin=cli_config.adb_bin,
     browser=cli_config.browser,
     secrets=cli_config.secrets,
     upload=cli_config.upload,

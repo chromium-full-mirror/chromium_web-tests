@@ -41,7 +41,6 @@ def _crossbench_args(
   run_config = RunConfig(
     platform=platform,
     device=None,
-    adb_bin=None,
     browser=None,
     secrets=None,
     upload=False,

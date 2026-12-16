@@ -65,7 +65,6 @@ class PrintConfigTestCase(unittest.TestCase):
     return RunConfig(
       platform=TargetPlatform.LOCAL,
       device=None,
-      adb_bin=None,
       browser="/opt/chrome/chrome",
       secrets=None,
       upload=False,

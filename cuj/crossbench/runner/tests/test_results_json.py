@@ -44,7 +44,6 @@ def _make_run_config(
   return runner_config.RunConfig(
     platform=runner_config.TargetPlatform.ANDROID,
     device="192.168.231.100:5555",
-    adb_bin=None,
     browser=None,
     secrets=None,
     upload=False,

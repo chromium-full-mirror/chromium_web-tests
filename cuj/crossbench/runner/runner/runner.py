@@ -328,8 +328,6 @@ def get_android_browser_config(
       "bypass_oobe": bypass_oobe,
     },
   }
-  if run_config.adb_bin:
-    driver_config["adb_bin"] = str(run_config.adb_bin)
 
   return {
     "flags": str(browser_flags_file),
