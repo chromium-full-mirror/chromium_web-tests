@@ -15,7 +15,7 @@ This skill provides comprehensive instructions for executing, debugging, and ana
 
 ## Running Web Tests
 
-Always run tests using the repository's pre-configured **`vpython3`** environment. Do **not** source python virtualenvs or run poetry manually unless explicitly requested. Sourcing `vpython3` handles all dependency resolution natively and matches Google developer infrastructure.
+Always run tests using the repository's pre-configured **`vpython3`** environment. Do **not** source python virtualenvs manually. Using `vpython3` handles all dependency resolution natively and matches Google developer infrastructure.
 
 ### Command Invocation
 

@@ -27,7 +27,7 @@ if [ -z "$TARGET" ]; then
   usage
 fi
 
-CMD=("poetry" "run" "python" "./run.py" "--device" "$TARGET")
+CMD=("vpython3" "./run.py" "--device" "$TARGET")
 
 if adb -s "$TARGET" shell true 2> /dev/null; then
   CMD+=("--platform" "adb")

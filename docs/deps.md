@@ -32,28 +32,7 @@ git add vpython.toml vpython.toml.uv.lock
 git commit --amend
 ```
 
-### Step 3: Update Poetry Dependencies
-
-The python project at `cuj/crossbench/runner` uses Poetry for dependency
-management. Navigate to that directory and update the dependencies:
-
-```bash
-cd cuj/crossbench/runner
-poetry lock
-poetry install
-```
-
-This will update the `poetry.lock` file and install the new package versions.
-After this, add the changed `poetry.lock` file to your commit and amend it
-again.
-
-```bash
-git add poetry.lock
-git commit --amend
-```
-
-
-### Step 4: Verify the Update
+### Step 3: Verify the Update
 
 After `roll-dep` completes, run the presubmit checks to ensure that the new
 version of `crossbench` doesn't introduce any breaking changes:
@@ -62,7 +41,7 @@ version of `crossbench` doesn't introduce any breaking changes:
 git cl presubmit
 ```
 
-### Step 5: Fix Breaking Changes (If Necessary)
+### Step 4: Fix Breaking Changes (If Necessary)
 
 If the presubmit checks fail, you will need to fix the issues. Once you have
 fixed the breaking changes, amend the commit created by `roll-dep` to include

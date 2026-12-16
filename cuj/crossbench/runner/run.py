@@ -7,20 +7,9 @@ import sys
 
 from runner.paths import THIRD_PARTY_CROSSBENCH
 
-# This is the earliest entrypoint into the runner.
-# Try to import some simple crossbench package here to
-# check that crossbench is setup properly.
-try:
-  from crossbench.types import Json  # noqa: F401
-except ImportError:
-  # Manually add crossbench to the path.
-  # This is necessary when running under vpython within web-tests
-  # (such as when running presubmit).
-  sys.path.append(str(THIRD_PARTY_CROSSBENCH))
-
+sys.path.append(str(THIRD_PARTY_CROSSBENCH))
 sys.path.append(str(THIRD_PARTY_CROSSBENCH / "third_party" / "protoc" / "gen"))
 
-# pylint: disable=wrong-import-position,ungrouped-imports
 from runner.cli import runner_cli
 
 if __name__ == "__main__":
