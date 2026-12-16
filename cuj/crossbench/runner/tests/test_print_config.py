@@ -68,7 +68,6 @@ class PrintConfigTestCase(unittest.TestCase):
       adb_bin=None,
       browser="/opt/chrome/chrome",
       secrets=None,
-      wpr=None,
       upload=False,
       results_root=self.results_root,
       tag=None,

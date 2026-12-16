@@ -20,7 +20,6 @@ from datetime import datetime as dt
 from pathlib import Path
 from typing import Any, NoReturn
 
-import debugpy  # noqa: T100
 from crossbench.benchmarks.loading.config.pages import PagesConfig
 from crossbench.helper.cwd import change_cwd
 from rich.console import Console, Group
@@ -97,7 +96,7 @@ def generate_test_invocations(
             if test.page_config is None and group.page_config is None:
               raise ValueError(
                 f"Test '{test.full_name}' has no page_config and "
-                "requires a page_config (--page-config) to be provided."
+                "requires an inline page_config in its TestGroup."
               )
             if group.page_config is not None:
               if test.page_config is not None:
@@ -119,10 +118,6 @@ def generate_test_invocations(
             test,
             group.min_successes,
             group.max_consecutive_failures,
-            group.playback,
-            group.setup_delay,
-            group.startup_delay,
-            group.stories,
             group.page_config,
             group.record_video,
             group.bypass_oobe,
@@ -138,7 +133,7 @@ def _print_usage_and_available_tests() -> NoReturn:
   logging.error("  --tests <test_regex> : Specify which tests to run.")
   logging.error("  --variants <variant_regex> : Specify which variants to run.")
   logging.error("")
-  logging.error("Run 'run.py list' to see all available tests and variants.")
+  logging.error("Run 'run.py --list' to see all available tests and variants.")
   sys.exit(1)
 
 
@@ -155,12 +150,6 @@ def generate_run_config(argv: list[str]) -> RunConfig:
 
   cli_config = CliConfig.from_cmdline(argv)
 
-  if cli_config.wait_for_debugger:
-    debug_port = 5678
-    debugpy.listen(("localhost", debug_port))  # noqa: T100
-    logging.info("Waiting for python debugger on port %d...", debug_port)
-    debugpy.wait_for_client()  # noqa: T100
-
   tests: list[TestInvocationConfig] = []
 
   if (
@@ -175,16 +164,13 @@ def generate_run_config(argv: list[str]) -> RunConfig:
     results_root = cli_config.out_dir
   else:
     tag_prefix = f"{cli_config.tag}_" if cli_config.tag else ""
-    results_prefix = (
-      f"{cli_config.results_prefix}_" if cli_config.results_prefix else ""
-    )
 
     out_dir = cli_config.out_dir if cli_config.out_dir else RESULTS
     # Configs printed by --print-config are not results: their own name keeps
     # them apart from runs.
     config_prefix = "cb-config_" if cli_config.print_config else ""
     results_root = out_dir / dt.now().strftime(
-      f"{config_prefix}{results_prefix}{tag_prefix}%Y-%m-%d_%H%M%S"
+      f"{config_prefix}{tag_prefix}%Y-%m-%d_%H%M%S"
     )
 
     if not cli_config.list_tests:
@@ -199,31 +185,15 @@ def generate_run_config(argv: list[str]) -> RunConfig:
       if Path(test_str).is_file():
         file_groups = TestGroupConfig.parse(test_str).groups
         if (
-          cli_config.page_config is not None
-          or cli_config.record_video is not None
+          cli_config.record_video is not None
           or cli_config.bypass_oobe is not None
           or cli_config.clear_browser_cache is not None
         ):
           updated_groups: list[TestGroup] = []
           for group in file_groups:
-            if (
-              cli_config.page_config is not None
-              and group.page_config is not None
-            ):
-              logging.warning(
-                "Overriding page_config in test group '%s' from '%s' with "
-                "--page-config.",
-                group.filter_regex,
-                test_str,
-              )
             updated_groups.append(
               dataclasses.replace(
                 group,
-                page_config=(
-                  cli_config.page_config
-                  if cli_config.page_config is not None
-                  else group.page_config
-                ),
                 record_video=(
                   cli_config.record_video
                   if cli_config.record_video is not None
@@ -248,11 +218,6 @@ def generate_run_config(argv: list[str]) -> RunConfig:
           TestGroupConfig.from_cmdline_flags(
             tests=test_str,
             variants=variant_str,
-            playback=cli_config.playback,
-            setup_delay=cli_config.setup_delay,
-            startup_delay=cli_config.startup_delay,
-            stories=cli_config.stories,
-            page_config=cli_config.page_config,
             record_video=cli_config.record_video,
             bypass_oobe=cli_config.bypass_oobe,
             clear_browser_cache=cli_config.clear_browser_cache,
@@ -272,7 +237,6 @@ def generate_run_config(argv: list[str]) -> RunConfig:
     adb_bin=cli_config.adb_bin,
     browser=cli_config.browser,
     secrets=cli_config.secrets,
-    wpr=cli_config.wpr,
     upload=cli_config.upload,
     results_root=results_root,
     tag=cli_config.tag,

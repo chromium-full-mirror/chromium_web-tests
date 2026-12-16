@@ -20,9 +20,6 @@ if TYPE_CHECKING:
 WEB_TESTS_ROOT = Path(__file__).resolve().parents[2]
 RUNNER_SCRIPT = WEB_TESTS_ROOT / "cuj" / "crossbench" / "runner" / "run.py"
 
-# alice has no page-config.hjson and requires --page-config.
-DEFAULT_TESTS_REGEX = "^(?!.*alice).*$"
-
 
 def _report_failed_tests(out_dir: Path) -> None:
   for results_json in sorted(out_dir.rglob("web_tests_results.json")):
@@ -46,7 +43,7 @@ def _report_failed_tests(out_dir: Path) -> None:
 
 
 def run_dry_run(
-  tests_regex: str = DEFAULT_TESTS_REGEX,
+  tests_regex: str = ".*",
   python_executable: str = sys.executable,
 ) -> int:
   with tempfile.TemporaryDirectory(prefix="web_tests_dry_run_") as tmp_dir:
@@ -75,8 +72,8 @@ def main(argv: Sequence[str]) -> int:
   )
   parser.add_argument(
     "--tests",
-    default=DEFAULT_TESTS_REGEX,
-    help="Regex of tests to dry-run (default excludes known incompatible).",
+    default=".*",
+    help="Regex of tests to dry-run (default: all tests).",
   )
   args = parser.parse_args(argv)
   return run_dry_run(tests_regex=args.tests)

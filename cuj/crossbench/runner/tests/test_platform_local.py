@@ -39,7 +39,6 @@ def _crossbench_args(
     adb_bin=None,
     browser=None,
     secrets=None,
-    wpr=None,
     upload=False,
     results_root=results_path.parent,
     tag=None,

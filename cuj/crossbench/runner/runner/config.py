@@ -136,10 +136,6 @@ class TestInvocationConfig:
   test: Test
   min_successes: int | None = None
   max_consecutive_failures: int | None = None
-  playback: str | None = None
-  setup_delay: str | None = None
-  startup_delay: str | None = None
-  stories: str | None = None
   page_config: dict[str, Any] | None = None
   record_video: bool = False
   bypass_oobe: bool = True
@@ -193,10 +189,6 @@ class TestGroup(ConfigObject):
   variants_filter_regex: str = ".*"
   min_successes: int | None = None
   max_consecutive_failures: int | None = None
-  playback: str | None = None
-  setup_delay: str | None = None
-  startup_delay: str | None = None
-  stories: str | None = None
   page_config: dict[str, Any] | None = None
   record_video: bool = False
   bypass_oobe: bool = True
@@ -222,23 +214,10 @@ class TestGroup(ConfigObject):
       default=5,
     )
     parser.add_argument(
-      "playback", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
-      "setup_delay", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
-      "startup_delay", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
-      "stories", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
       "page_config", type=parse_inline_page_config, required=False
     )
     parser.add_argument(
       "record_video",
-      aliases=("screen_recording",),
       type=ObjectParser.bool,
       required=False,
       default=False,
@@ -248,7 +227,6 @@ class TestGroup(ConfigObject):
     )
     parser.add_argument(
       "clear_browser_cache",
-      aliases=("clear_cache",),
       type=ObjectParser.bool,
       required=False,
       default=True,
@@ -282,11 +260,6 @@ class TestGroupConfig(ConfigObject):
     cls,
     tests: str,
     variants: str,
-    playback: str | None,
-    setup_delay: str | None,
-    startup_delay: str | None,
-    stories: str | None = None,
-    page_config: dict[str, Any] | None = None,
     record_video: bool | None = None,
     bypass_oobe: bool | None = None,
     clear_browser_cache: bool | None = None,
@@ -296,11 +269,6 @@ class TestGroupConfig(ConfigObject):
         TestGroup(
           filter_regex=tests,
           variants_filter_regex=variants,
-          playback=playback,
-          setup_delay=setup_delay,
-          startup_delay=startup_delay,
-          stories=stories,
-          page_config=page_config,
           record_video=bool(record_video),
           bypass_oobe=(True if bypass_oobe is None else bypass_oobe),
           clear_browser_cache=(
@@ -328,17 +296,9 @@ class CliConfig:
   secrets: str | None
   upload: bool
   out_dir: Path | None
-  results_prefix: str | None
   tag: str | None
   debug: bool
   dry_run: bool
-  playback: str | None
-  setup_delay: str | None
-  startup_delay: str | None
-  stories: str | None
-  page_config: dict[str, Any] | None
-  wpr: str | None
-  wait_for_debugger: bool
   no_symlinks: bool
   list_tests: bool
   record_video: bool | None = None
@@ -361,21 +321,6 @@ class CliConfig:
       "--browser", type=ObjectParser.non_empty_str, required=False
     )
     parser.add_argument(
-      "--playback", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
-      "--startup-delay", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
-      "--setup-delay", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
-      "--stories", type=ObjectParser.non_empty_str, required=False
-    )
-    parser.add_argument(
-      "--page-config", type=parse_inline_page_config, required=False
-    )
-    parser.add_argument(
       "--tests", type=ObjectParser.non_empty_str, action=TestVariantAction
     )
     parser.add_argument(
@@ -390,24 +335,14 @@ class CliConfig:
         "to secrets config, overriding any test-configured secrets."
       ),
     )
-    parser.add_argument(
-      "--wpr", type=ObjectParser.non_empty_str, required=False
-    )
     parser.add_argument("--upload", action="store_true", default=False)
     parser.add_argument("--out-dir", type=Path, required=False)
-    parser.add_argument(
-      "--results-prefix", type=ObjectParser.any_str, default=""
-    )
     parser.add_argument("--tag", type=ObjectParser.safe_filename, default=None)
     parser.add_argument("--debug", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument(
-      "--wait-for-debugger", action="store_true", default=False
-    )
     parser.add_argument("--no-symlinks", action="store_true", default=False)
     parser.add_argument(
       "--record-video",
-      "--screen-recording",
       dest="record_video",
       action=argparse.BooleanOptionalAction,
       default=None,
@@ -508,16 +443,6 @@ class CliConfig:
           parser.error(f"--secrets file not found: {secrets_file}")
         secrets = str(secrets_file)
 
-    wpr: str | None = None
-    if parsed.wpr:
-      if parsed.wpr.startswith("gs://"):
-        wpr = parsed.wpr
-      else:
-        wpr_file = Path(parsed.wpr).expanduser().resolve()
-        if not wpr_file.is_file():
-          parser.error(f"--wpr archive not found: {wpr_file}")
-        wpr = str(wpr_file)
-
     out_dir_path: Path | None = (
       parsed.out_dir.resolve() if parsed.out_dir else None
     )
@@ -551,20 +476,12 @@ class CliConfig:
       adb_bin=adb_bin_path,
       browser=parsed.browser,
       tests=tests_variants,
-      playback=parsed.playback,
-      setup_delay=parsed.setup_delay,
-      startup_delay=parsed.startup_delay,
-      stories=parsed.stories,
-      page_config=parsed.page_config,
       secrets=secrets,
-      wpr=wpr,
       upload=parsed.upload,
       out_dir=out_dir_path,
-      results_prefix=parsed.results_prefix,
       tag=parsed.tag,
       debug=parsed.debug,
       dry_run=parsed.dry_run,
-      wait_for_debugger=parsed.wait_for_debugger,
       no_symlinks=parsed.no_symlinks,
       list_tests=parsed.list,
       record_video=parsed.record_video,
@@ -582,7 +499,6 @@ class RunConfig:
   adb_bin: Path | None
   browser: str | None
   secrets: str | None
-  wpr: str | None
   upload: bool
   results_root: Path
   tag: str | None

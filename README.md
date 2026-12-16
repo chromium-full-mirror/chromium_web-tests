@@ -128,21 +128,10 @@ For each variant, the runner writes the browser and probe configs to the results
 directory and prints them with the page config and the Crossbench command line.
 
 ### Secrets
-Some CUJs require secrets to perform privileged actions (such as a test account username/password, or auth tokens for the Google Meet Bond API). Place your secrets in `secrets.hjson` and pass the file to the runner:
+Authenticated CUJs configure their default secrets URI directly in their `web-tests-config.hjson`, so no `--secrets` flag is required for standard runs. To override with a local `secrets.hjson` file or alternate URI, pass `--secrets`:
 
 ```bash
 vpython3 run.py --platform adb --device <DEVICE ID> --secrets /home/me/secrets.hjson --tests docs
-```
-
-### Looping Tests
-Tests can be repeated for a number of iterations or for a specified amount of time using the `--playback` flag. This flag is supported by crossbench and will iterate the post-setup sections of a CUJ and collect metrics for the entire invocation (instead of splitting metrics by iteration).
-
-```bash
-vpython3 run.py --platform adb --device <DEVICE ID> --tests tab-stress --variants blank-tab --playback 50x
-```
-
-```bash
-vpython3 run.py --platform adb --device <DEVICE ID> --tests tab-stress --variants blank-tab --playback 2h
 ```
 
 ### Field Trials (Finch)

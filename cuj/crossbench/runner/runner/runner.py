@@ -107,16 +107,12 @@ def build_crossbench_args(
     ),
     *_run_option_args(
       secrets,
-      config.playback,
-      config.setup_delay,
-      config.startup_delay,
-      config.stories,
       run_config.debug,
       run_config.dry_run,
     ),
     *_host_args(platform, run_config.no_symlinks, log_buffer),
     "--throw",
-    *_test_args(platform, extra_cb_args, run_config.wpr),
+    *_test_args(platform, extra_cb_args),
   ]
 
 
@@ -176,23 +172,12 @@ def _browser_state_args(
 
 def _run_option_args(
   secrets: str | None,
-  playback: str | None,
-  setup_delay: str | None,
-  startup_delay: str | None,
-  stories: str | None,
   debug: bool,
   dry_run: bool,
 ) -> list[str]:
   args: list[str] = []
-  for flag, value in (
-    ("--secrets", secrets),
-    ("--playback", playback),
-    ("--setup-delay", setup_delay),
-    ("--startup-delay", startup_delay),
-    ("--stories", stories),
-  ):
-    if value:
-      args += [flag, str(value)]
+  if secrets:
+    args += ["--secrets", secrets]
   if debug:
     args.append("--debug")
   if dry_run:
@@ -225,10 +210,9 @@ def _host_args(
 def _test_args(
   platform: TargetPlatform | None,
   extra_cb_args: list[str],
-  wpr_path: str | None,
 ) -> list[str]:
   """Returns the test's own crossbench args, without the ones the platform
-  doesn't support, and --wpr."""
+  doesn't support."""
   args: list[str] = []
   skip_next = False
   for arg in extra_cb_args:
@@ -243,9 +227,6 @@ def _test_args(
       if arg.startswith("--cool-down-threshold="):
         continue
     args.append(arg)
-  # The command-line value of wpr takes precedence over any --wpr from cb-args
-  if wpr_path:
-    args += ["--wpr", wpr_path]
   return args
 
 

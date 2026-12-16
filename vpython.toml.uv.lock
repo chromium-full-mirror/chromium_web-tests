@@ -79,14 +79,6 @@ cryptography==45.0.5 \
     # via
     #   google-auth
     #   pyopenssl
-debugpy==1.8.16 \
-    --hash=sha256:0825cdb07956788e3e3bb671543e05c4710eb11f3cf72f13753ea63a5559ead3 \
-    --hash=sha256:39d1e0d8b18fb2dc93f48f41ebd3115a4a1a5f038ff0f9cd16ead6e0083e2a92 \
-    --hash=sha256:5b28dbefbd626b16814fb061cd64d0889bc9ab78baab21a8f1f01c1f7dfc9f88 \
-    --hash=sha256:984f51e17faba93cd6cd93cac8588ac7dc3e35fffca1dda90883be9644e62067 \
-    --hash=sha256:9f7a952c11547f0ae48ee5206c5fef13a9f80a38447d0f15ca0cbd3e87f7bd0b \
-    --hash=sha256:ac2aa688d646a051d53d2511d615cfdf2fc1a19fe7e799d31e5b09df54caf3cd \
-    --hash=sha256:c28ca6b5baa931268fd913570817d0b6e021d2f74b7c08a68ab3c8663e151344
 execnet==2.1.1 \
     --hash=sha256:26dee51f1b80cebd6d0ca8e74dd8745419761d3bef34163928cbebbdc4749fdc \
     --hash=sha256:58d6d58362e52bfab78f40ebfed9575a3334c41593bee4eb5fcda518290018dc

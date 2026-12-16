@@ -47,7 +47,6 @@ def _make_run_config(
     adb_bin=None,
     browser=None,
     secrets=None,
-    wpr=None,
     upload=False,
     results_root=results_root,
     tag=None,

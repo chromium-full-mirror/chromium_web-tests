@@ -32,7 +32,7 @@ vpython3 run.py --platform adb --tests <test_pattern> --variants <variant_patter
 | `--platform` | Target execution environment: `adb` (Android), `cros` (ChromeOS), `local` (Desktop on this machine: Linux, macOS or Windows). |
 | `--tests` | Python regex matching the test/cuj name (e.g., `heavy-meet-note`, `speedometer.*`). |
 | `--variants` | Python regex matching variant page-configs (e.g., `4p`, `9p-background-blur`). |
-| `--secrets` | Path to local secrets HJSON file containing testing account credentials (`~/secrets.hjson`). |
+| `--secrets` | Optional path or URI (`gcp-secret://...`, `gs://...`) overriding the default secrets configured in `web-tests-config.hjson`. |
 
 ---
 
@@ -184,12 +184,12 @@ When authoring or debugging HJSON action blocks in Crossbench, the following act
 
 ## Crossbench HJSON Config & Template Schema Guidelines
 
-Follow these rules to implement robust, repeatable loading benchmarks that support the `--playback` repetition loop argument without compiler exceptions:
+Follow these rules to implement robust, repeatable loading benchmarks that support Crossbench's `playback` repetition loop (configured via `cb_args` in `web-tests-config.hjson` or `playback` in `page-config.hjson`) without compiler exceptions:
 
 ### 1. Setup/Actions/Teardown Execution Model
 To partition execution into setup, loops, and teardown:
 * **`setup: [ ... ]`**: A list of action objects executed exactly **once** at the very start of the test run.
-* **`actions: [ ... ]` (alias `blocks`)**: A list of action objects executed **multiple times** (looping) based on the `--playback` CLI parameter (e.g., `2x`, `5x`).
+* **`actions: [ ... ]` (alias `blocks`)**: A list of action objects executed **multiple times** (looping) based on the configured Crossbench `playback` setting (e.g., `2x`, `5x`).
 * **`teardown: [ ... ]`**: A list of action objects executed exactly **once** at the very end of the entire story run (after all loops conclude).
 
 ### 2. Nested Template Block Arguments

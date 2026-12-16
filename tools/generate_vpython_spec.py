@@ -14,10 +14,7 @@ from typing import Final
 WEB_TESTS_ROOT: Final[Path] = Path(__file__).resolve().parent.parent
 
 # Dependencies required by web-tests beyond third_party/crossbench/vpython.toml.
-WEB_TESTS_DEPS: Final[tuple[str, ...]] = (
-  "rich==13.2.0",
-  "debugpy==1.8.16",
-)
+WEB_TESTS_DEPS: Final[tuple[str, ...]] = ("rich==13.2.0",)
 
 
 def generate_vpython_toml(repo_root: Path = WEB_TESTS_ROOT) -> str:

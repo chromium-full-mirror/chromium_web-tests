@@ -82,7 +82,7 @@
       ]
     }
     real-tab-extensions: {
-      description: Aliases `real-tab` (100 real-world tabs) with 11 Chrome Web Store extensions installed; loads pages over live network unless `--wpr` is explicitly passed on the CLI.
+      description: Aliases `real-tab` (100 real-world tabs) with 11 Chrome Web Store extensions installed; loads pages over live network without WPR.
       page_config: ./real-tab-extensions.page-config.hjson
       extensions: ./real-tab-extensions.extensions.hjson
     }
