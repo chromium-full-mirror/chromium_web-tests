@@ -4,3 +4,7 @@ chinglinyu@chromium.org
 sxm@google.com
 sxm-reports@google.com
 cbruni@chromium.org
+
+# Dependency rolls.
+per-file DEPS=chromium-autoroll@skia-public.iam.gserviceaccount.com
+per-file third_party/crossbench=chromium-autoroll@skia-public.iam.gserviceaccount.com
