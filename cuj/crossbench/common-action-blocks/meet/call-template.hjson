@@ -1,0 +1,90 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Generic template for Meet call scenarios.
+//
+// Flow:
+//   1. Create a meeting with bot participants and join it
+//      (create-and-join-meeting.hjson).
+//   2. IN_CALL_SETUP_ACTIONS: e.g. bot scripts, layout changes, presenting.
+//   3. MEASURE_ACTIONS: the measured workload. Use
+//      `performance.mark('meet-phase', {detail: '<name>'})` to delimit
+//      phases for per-phase metrics (e.g. `cuj.meet_system.*`).
+//   4. Leave the call cleanly (leave-call.hjson).
+//
+// Args:
+//   BOTS, SEND_RESOLUTION, RECEIVE_RESOLUTION, BACKGROUND_BLUR: see
+//     create-and-join-meeting.hjson.
+//   MEDIA_PERMISSION_ACTIONS: actions that grant camera and microphone access,
+//     or [] if --use-fake-ui-for-media-stream grants it. They run before
+//     meet-latency.greenroom_ready is recorded, so they shouldn't wait for
+//     prompts that never appear.
+//   POST_CREATION_ACTIONS: actions run right after joining (before waiting
+//     for remote video).
+//   IN_CALL_SETUP_ACTIONS, MEASURE_ACTIONS: lists of actions.
+{
+  args: {
+    CLICK_INPUT_SOURCE: touch
+  }
+  unbound_args: [
+    BOTS
+    SEND_RESOLUTION
+    RECEIVE_RESOLUTION
+    BACKGROUND_BLUR
+    MEDIA_PERMISSION_ACTIONS
+    POST_CREATION_ACTIONS
+    IN_CALL_SETUP_ACTIONS
+    MEASURE_ACTIONS
+  ]
+  template: {
+    pages: {
+      Meet-Call: {
+        login: google
+        blocks: {
+          meet-setup: {
+            template: ./create-and-join-meeting.hjson
+            args: {
+              MEET_TARGET: _self
+              JOIN_LABEL: ""
+              PERMISSION_ACTIONS: [
+                {
+                  action: js
+                  script: performance.mark('meet-phase', {detail: 'setup'})
+                }
+                $[...MEDIA_PERMISSION_ACTIONS]
+              ]
+            }
+            unbound_args: [
+              BOTS
+              SEND_RESOLUTION
+              RECEIVE_RESOLUTION
+              BACKGROUND_BLUR
+              CLICK_INPUT_SOURCE
+              POST_CREATION_ACTIONS
+            ]
+          }
+          in-call-setup: {
+            actions: [
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'in-call-setup'})
+              }
+              $[...IN_CALL_SETUP_ACTIONS]
+            ]
+          }
+          measure: {
+            actions: [
+              $[...MEASURE_ACTIONS]
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'teardown'})
+              }
+            ]
+          }
+          leave: ./leave-call.hjson
+        }
+      }
+    }
+  }
+}

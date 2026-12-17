@@ -1,0 +1,196 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Meet call-action latency sequence:
+//
+//  * Cold join: on a fresh browser session (Meet's HTTP cache is already cold;
+//    do not call `clear_cache` after login because Crossbench also clears
+//    cookies), create a meeting, verify the greenroom is ready and join with
+//    audio/video unmuted (meet-latency.greenroom_ready.cold,
+//    meet-latency.join_to_video.cold), stay for 1 minute.
+//  * Mic mute/unmute 10x and camera off/on 10x through the in-call controls.
+//  * Remote mute by another participant (remote bot) (meet-latency.remote_mute).
+//  * Leave cleanly (meet-latency.leave).
+//  * Warm join of a new meeting in the same browser session
+//    (meet-latency.*.warm), stay for 1 minute, leave.
+//
+// Out of scope for browser automation: camera LED state,
+// physical peripheral switching / hotplug, external monitors, open-speaker
+// AEC / noise suppression quality, OS sleep/wake and reboot recovery.
+{
+  args: {
+    CLICK_INPUT_SOURCE: touch
+  }
+  template: {
+    pages: {
+      Meet-Actions: {
+        login: google
+        blocks: {
+          cold-join: {
+            template: ../../common-action-blocks/meet/create-and-join-meeting.hjson
+            args: {
+              BOTS: {
+                num_of_bots: 1
+                ttl_secs: 900
+                video_fps: 30
+              }
+              // Force the English UI once url_params is supported in Crossbench.
+              SEND_RESOLUTION: High definition (720p)
+              RECEIVE_RESOLUTION: Full high definition (1080p)
+              BACKGROUND_BLUR: "false"
+              MEET_TARGET: _self
+              JOIN_LABEL: .cold
+              PERMISSION_ACTIONS: [
+                {
+                  action: js
+                  script: performance.mark('meet-phase', {detail: 'setup'})
+                }
+                // Grant camera and microphone permissions on the Android
+                // system dialogue if present.
+                {
+                  action: click
+                  position: {
+                    text: Allow while visiting the site
+                    required: false
+                  }
+                  source: touch
+                  timeout: 5s
+                }
+              ]
+              POST_CREATION_ACTIONS: []
+            }
+            unbound_args: [
+              CLICK_INPUT_SOURCE
+            ]
+          }
+          call-cold: {
+            actions: [
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'call-cold'})
+              }
+              {
+                action: wait
+                duration: 60s
+              }
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'mic-toggle'})
+              }
+            ]
+          }
+          mic-toggle-10x: {
+            template: [
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+            ]
+            args: {
+              TOGGLE: ../../common-action-blocks/meet/in-call/toggle-microphone.hjson
+            }
+          }
+          camera-toggle-10x: {
+            template: [
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'camera-toggle'})
+              }
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+              $[...TOGGLE]
+            ]
+            args: {
+              TOGGLE: ../../common-action-blocks/meet/in-call/toggle-camera.hjson
+            }
+          }
+          remote-mute: {
+            template: [
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'remote-mute'})
+              }
+              $[...REMOTE_MUTE]
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'teardown'})
+              }
+            ]
+            args: {
+              REMOTE_MUTE: ../../common-action-blocks/meet/in-call/remote-mute.hjson
+            }
+          }
+          leave-cold: ../../common-action-blocks/meet/leave-call.hjson
+          warm-join: {
+            template: ../../common-action-blocks/meet/create-and-join-meeting.hjson
+            args: {
+              BOTS: {
+                num_of_bots: 1
+                ttl_secs: 600
+                video_fps: 30
+              }
+              // Force the English UI once url_params is supported in Crossbench.
+              SEND_RESOLUTION: High definition (720p)
+              RECEIVE_RESOLUTION: Full high definition (1080p)
+              BACKGROUND_BLUR: "false"
+              MEET_TARGET: _self
+              JOIN_LABEL: .warm
+              PERMISSION_ACTIONS: [
+                {
+                  action: js
+                  script: performance.mark('meet-phase', {detail: 'setup'})
+                }
+                // Grant camera and microphone permissions on the Android
+                // system dialogue if present.
+                {
+                  action: click
+                  position: {
+                    text: Allow while visiting the site
+                    required: false
+                  }
+                  source: touch
+                  timeout: 5s
+                }
+              ]
+              POST_CREATION_ACTIONS: []
+            }
+            unbound_args: [
+              CLICK_INPUT_SOURCE
+            ]
+          }
+          call-warm: {
+            actions: [
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'call-warm'})
+              }
+              {
+                action: wait
+                duration: 60s
+              }
+              {
+                action: js
+                script: performance.mark('meet-phase', {detail: 'teardown'})
+              }
+            ]
+          }
+          leave-warm: ../../common-action-blocks/meet/leave-call.hjson
+        }
+      }
+    }
+  }
+}

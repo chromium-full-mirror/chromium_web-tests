@@ -1,0 +1,52 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  description: Benchmarks Google Meet tab and screen presentation as well as viewing a remote presentation.
+  workflow: {
+    prerequisites: Requires Google test account credentials, meeting bot credentials, and Android SystemUI MediaProjection picker support.
+    main_actions: Presents local slides or 30fps motion content across tab or entire screen, or views a bot presentation, while collecting latency, jank, and power/thermal metrics.
+    teardown: Stops presenting, leaves the call, and removes bot participants.
+  }
+  invariants: [
+    Serve local presentation content via --local-file-server and use the real MediaProjection picker.
+  ]
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    secrets: gcp-secret://web-tests-prod/wt-default
+    cb_args: [
+      --local-file-server=$[WEB_TESTS]/cuj/crossbench/cujs/meet-present/www/
+    ]
+    tracing_preset: DETAILED
+    metrics: [
+      ../../common-metrics/meet_jank.textproto
+    ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
+  }
+  variants: {
+    present-screen-motion: {
+      description: Present full screen with 30fps motion content.
+      page_config: ./present-screen-motion.page-config.hjson
+    }
+    present-screen-slides: {
+      description: Present full screen with static slides content.
+      page_config: ./present-screen-slides.page-config.hjson
+    }
+    present-tab-motion: {
+      description: Present browser tab with 30fps motion content.
+      page_config: ./present-tab-motion.page-config.hjson
+    }
+    present-tab-slides: {
+      description: Present browser tab with static slides content.
+      page_config: ./present-tab-slides.page-config.hjson
+    }
+    view-bot-presentation: {
+      description: View a remote bot presentation for 300s.
+      page_config: ./view-bot-presentation.page-config.hjson
+    }
+  }
+}

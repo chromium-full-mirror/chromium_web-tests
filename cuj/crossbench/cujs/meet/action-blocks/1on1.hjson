@@ -1,0 +1,46 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// 1:1 bidirectional A/V call.
+//
+// The device under test (DUT) joins a call with a single bot that sends
+// 30 fps video and audio, and stays in the call for CALL_DURATION. Metrics are
+// collected for the 'call' phase (cuj.meet_system.*, cuj.meet_jank.*).
+{
+  template: ../../../common-action-blocks/meet/call-template.hjson
+  args: {
+    BOTS: {
+      num_of_bots: 1
+      ttl_secs: 900
+      video_fps: 30
+    }
+    // TODO: Pass URL_PARAMS: { hl: en } once meet_create supports url_params.
+    RECEIVE_RESOLUTION: Full high definition (1080p)
+    BACKGROUND_BLUR: "false"
+    MEDIA_PERMISSION_ACTIONS: []
+    POST_CREATION_ACTIONS: []
+    IN_CALL_SETUP_ACTIONS: [
+      // Ask the bot to send its highest resolution.
+      {
+        action: meet_script
+        script: @b1 set_resolution 1920 1080
+        timeout: 30s
+      }
+    ]
+    MEASURE_ACTIONS: [
+      {
+        action: js
+        script: performance.mark('meet-phase', {detail: 'call'})
+      }
+      {
+        action: wait
+        duration: $[CALL_DURATION]
+      }
+    ]
+  }
+  unbound_args: [
+    SEND_RESOLUTION
+    CALL_DURATION
+  ]
+}

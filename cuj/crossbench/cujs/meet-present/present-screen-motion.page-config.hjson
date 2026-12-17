@@ -1,0 +1,13 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  template: ./action-blocks/present.hjson
+  args: {
+    CONTENT: motion.html
+    CONTENT_TARGET: _new_window
+    PICKER_ACTIONS: ../../common-action-blocks/meet/in-call/picker-screen-android.hjson
+    PHASE: present-screen-motion
+    PRESENT_DURATION: 180s
+  }
+}

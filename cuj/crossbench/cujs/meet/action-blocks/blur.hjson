@@ -1,0 +1,40 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Call with background blur ON or OFF.
+//
+// Compare the `cuj.meet_system.*` / `cuj.meet_jank.*` metrics of the
+// *-blur variants against the matching *-noblur baselines (paired A/B).
+// The effects processing load shows up in CPU usage, power, and smoothness.
+{
+  template: ../../../common-action-blocks/meet/call-template.hjson
+  args: {
+    BOTS: {
+      num_of_bots: $[NUM_BOTS]
+      ttl_secs: 900
+      video_fps: 30
+    }
+    // TODO: Pass URL_PARAMS: { hl: en } once meet_create supports url_params.
+    RECEIVE_RESOLUTION: Full high definition (1080p)
+    MEDIA_PERMISSION_ACTIONS: []
+    POST_CREATION_ACTIONS: []
+    IN_CALL_SETUP_ACTIONS: []
+    MEASURE_ACTIONS: [
+      {
+        action: js
+        script: performance.mark('meet-phase', {detail: 'call'})
+      }
+      {
+        action: wait
+        duration: $[CALL_DURATION]
+      }
+    ]
+  }
+  unbound_args: [
+    NUM_BOTS
+    SEND_RESOLUTION
+    BACKGROUND_BLUR
+    CALL_DURATION
+  ]
+}

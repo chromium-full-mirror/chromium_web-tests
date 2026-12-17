@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!--
+Copyright 2026 The Chromium Authors
+Use of this source code is governed by a BSD-style license that can be
+found in the LICENSE file.
+
+Highly dynamic "video-like" content for the Meet presentation CUJ: a
+full-window canvas rendered at a fixed frame rate (default 30 fps, override
+with ?fps=60) with moving gradients, shapes and text, so every captured frame
+differs substantially from the previous one.
+-->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Meet Motion Video</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const FPS = Number(params.get('fps') || 30);
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let frame = 0;
+    let last = 0;
+
+    function resize() {
+      canvas.width = Math.round(canvas.clientWidth * devicePixelRatio);
+      canvas.height = Math.round(canvas.clientHeight * devicePixelRatio);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Deterministic pseudo random generator.
+    function rand(seed) {
+      const x = Math.sin(seed) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function draw() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const t = frame / FPS;
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, `hsl(${(t * 40) % 360}, 70%, 45%)`);
+      g.addColorStop(1, `hsl(${(t * 40 + 180) % 360}, 70%, 35%)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 60; i++) {
+        const r = (0.02 + 0.05 * rand(i)) * h;
+        const x = (rand(i * 3) * w + t * (50 + 300 * rand(i * 7))) % (w + 2 * r) - r;
+        const y = h / 2 + Math.sin(t * (0.5 + rand(i * 11) * 3) + i) * h * 0.4;
+        ctx.fillStyle = `hsla(${(i * 37 + t * 90) % 360}, 80%, 60%, 0.8)`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      // Fine detail: noise stripes.
+      for (let y = 0; y < h; y += 8) {
+        ctx.fillStyle = `rgba(255,255,255,${0.05 * rand(y + frame)})`;
+        ctx.fillRect(0, y, w, 4);
+      }
+      ctx.fillStyle = '#fff';
+      ctx.font = `${Math.round(h / 12)}px monospace`;
+      ctx.fillText(`frame ${frame}  t=${t.toFixed(2)}s`, w * 0.05, h * 0.12);
+      ctx.font = `${Math.round(h / 30)}px sans-serif`;
+      const ticker = 'Meet presentation — dynamic video content. ';
+      ctx.fillText(ticker.repeat(4), w - ((t * 400) % (w * 3)), h * 0.95);
+      frame++;
+    }
+
+    function tick(now) {
+      if (now - last >= 1000 / FPS - 1) {
+        last = now;
+        draw();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

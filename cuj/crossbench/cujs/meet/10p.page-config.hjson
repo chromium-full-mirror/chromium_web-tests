@@ -1,0 +1,20 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  template: ./action-blocks/grid.hjson
+  args: {
+    NUM_BOTS: 9
+    BOT_TTL_SECS: 900
+    MEASURE_ACTIONS: [
+      {
+        action: js
+        script: performance.mark('meet-phase', {detail: 'grid'})
+      }
+      {
+        action: wait
+        duration: 300s
+      }
+    ]
+  }
+}

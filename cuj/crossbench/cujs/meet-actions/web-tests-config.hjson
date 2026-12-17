@@ -1,0 +1,33 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  description: Benchmarks Google Meet call-action latencies (cold/warm join, mic mute, camera off/on, remote mute, leave).
+  workflow: {
+    prerequisites: Requires Google test account credentials and meeting bot credentials.
+    main_actions: Runs cold join, 1 min call, mic mute/unmute 10x, camera off/on 10x, remote mute, leave, warm join, 1 min call, and leave while measuring action latencies.
+    teardown: Leaves the call and removes bot participants.
+  }
+  invariants: [
+    Measure cold and warm greenroom/join, remote mute, and leave latencies alongside 10x mic and camera toggles.
+  ]
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    secrets: gcp-secret://web-tests-prod/wt-default
+    tracing_preset: DETAILED
+    metrics: [
+      ../../common-metrics/meet_jank.textproto
+    ]
+    virtual_devices: [
+      keyboard
+      touchscreen
+      mouse
+    ]
+  }
+  variants: {
+    default: {
+      description: Standard Meet call-action latency sequence.
+      page_config: ./page-config.hjson
+    }
+  }
+}

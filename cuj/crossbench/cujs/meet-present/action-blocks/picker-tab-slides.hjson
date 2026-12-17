@@ -1,0 +1,17 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// SystemUI picker: share the "Meet Static Slides" Chrome tab.
+[
+  {
+    action: click
+    position: {
+      pkg: com.android.systemui
+      text: Meet Static Slides
+      required: true
+    }
+    source: touch
+    timeout: 10s
+  }
+]

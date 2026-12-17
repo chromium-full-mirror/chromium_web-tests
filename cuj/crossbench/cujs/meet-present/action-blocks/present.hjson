@@ -1,0 +1,85 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Presenter side: the DUT presents local
+// content (www/slides.html or www/motion.html, served by the crossbench local
+// file server) as a tab, app window or entire screen to one bot viewer.
+//
+// Args:
+//   CONTENT: content page file name (slides.html / motion.html).
+//   CONTENT_TARGET: _new_tab or _new_window.
+//   PICKER_ACTIONS: path to an action list selecting the capture source in
+//     the SystemUI picker (see ./picker-*.hjson).
+//   PHASE: phase label for the measured presentation.
+//
+// Key metrics: cuj.meet_jank.*, cuj.meet_system.* (CPU / power), and
+// cuj.meet_latency.* (join / leave).
+{
+  template: ../../../common-action-blocks/meet/call-template.hjson
+  args: {
+    BOTS: {
+      num_of_bots: 1
+      ttl_secs: 900
+      video_fps: 30
+    }
+    // TODO: Pass URL_PARAMS: { hl: en } once meet_create supports url_params.
+    SEND_RESOLUTION: High definition (720p)
+    RECEIVE_RESOLUTION: Full high definition (1080p)
+    BACKGROUND_BLUR: "false"
+    MEDIA_PERMISSION_ACTIONS: ../../../common-action-blocks/meet/accept-media-permissions.hjson
+    POST_CREATION_ACTIONS: []
+    IN_CALL_SETUP_ACTIONS: []
+    MEASURE_ACTIONS: {
+      template: [
+        {
+          action: get
+          url: http://127.0.0.1:8000/$[CONTENT]
+          ready_state: complete
+          target: $[CONTENT_TARGET]
+          timeout: 30s
+        }
+        // Switches to the Meet tab and opens the SystemUI picker.
+        $[...OPEN_PICKER]
+        $[...PICKER_ACTIONS]
+        $[...CONFIRM_PICKER]
+        // Still on the Meet tab, where phase marks are recorded.
+        {
+          action: js
+          script: performance.mark('meet-phase', {detail: '$[PHASE]'})
+        }
+        // Bring the presented content to the front, as a presenter would.
+        {
+          action: switch_tab
+          url: http://127.0.0.1:8000/$[CONTENT]
+          timeout: 15s
+        }
+        {
+          action: wait
+          duration: $[PRESENT_DURATION]
+        }
+        // Switches back to the Meet tab and stops presenting.
+        $[...STOP_PRESENTING]
+      ]
+      args: {
+        OPEN_PICKER: ../../../common-action-blocks/meet/in-call/start-presenting-android-open-picker.hjson
+        CONFIRM_PICKER: ../../../common-action-blocks/meet/in-call/start-presenting-android-confirm.hjson
+        STOP_PRESENTING: ../../../common-action-blocks/meet/in-call/stop-presenting.hjson
+      }
+      unbound_args: [
+        CONTENT
+        CONTENT_TARGET
+        PICKER_ACTIONS
+        PHASE
+        PRESENT_DURATION
+      ]
+    }
+  }
+  unbound_args: [
+    CONTENT
+    CONTENT_TARGET
+    PICKER_ACTIONS
+    PHASE
+    PRESENT_DURATION
+  ]
+}

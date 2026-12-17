@@ -1,0 +1,59 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Viewer side: bot b1 presents and the
+// DUT views the presentation.
+//
+// Key metrics: cuj.meet_jank.*, cuj.meet_system.*, and cuj.meet_latency.*.
+//
+// NOTE: Uses the default remote bot presentation stream.
+{
+  template: ../../../common-action-blocks/meet/call-template.hjson
+  args: {
+    BOTS: {
+      num_of_bots: 1
+      ttl_secs: 900
+      video_fps: 30
+    }
+    // TODO: Pass URL_PARAMS: { hl: en } once meet_create supports url_params.
+    SEND_RESOLUTION: High definition (720p)
+    RECEIVE_RESOLUTION: Full high definition (1080p)
+    BACKGROUND_BLUR: "false"
+    MEDIA_PERMISSION_ACTIONS: ../../../common-action-blocks/meet/accept-media-permissions.hjson
+    POST_CREATION_ACTIONS: []
+    IN_CALL_SETUP_ACTIONS: [
+      {
+        action: meet_script
+        script: @b1 start_presenting
+        timeout: 30s
+      }
+      // Wait for the bot's presentation indicator to appear (in a 1:1 call Meet
+      // keeps only 2 <video> elements: the presentation and self-view).
+      {
+        action: wait_for_element
+        selector: "[aria-label$='is presenting']"
+        or_more: true
+        timeout: 30s
+      }
+    ]
+    MEASURE_ACTIONS: [
+      {
+        action: js
+        script: performance.mark('meet-phase', {detail: 'view-presentation'})
+      }
+      {
+        action: wait
+        duration: $[VIEW_DURATION]
+      }
+      {
+        action: meet_script
+        script: @b1 stop_presenting
+        timeout: 30s
+      }
+    ]
+  }
+  unbound_args: [
+    VIEW_DURATION
+  ]
+}

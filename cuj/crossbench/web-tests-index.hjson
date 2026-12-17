@@ -28,8 +28,10 @@
     internet-speed-test: ./cujs/internet-speed-test/web-tests-config.hjson
     local-conference: ./cujs/local-conference/web-tests-config.hjson
     meet: ./cujs/meet/web-tests-config.hjson
+    meet-actions: ./cujs/meet-actions/web-tests-config.hjson
     meet-note: ./cujs/meet-note/web-tests-config.hjson
     meet-pip-note: ./cujs/meet-pip-note/web-tests-config.hjson
+    meet-present: ./cujs/meet-present/web-tests-config.hjson
     meet-share-note: ./cujs/meet-share-note/web-tests-config.hjson
     memory-pressure: ./cujs/memory-pressure/web-tests-config.hjson
     open: ./cujs/open/web-tests-config.hjson

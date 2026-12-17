@@ -1,0 +1,44 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// 30-minute soak of the 49-tile grid. Browser memory is snapshotted at
+// minute 5 and minute 30 (cuj.meet_soak.pss_growth_pct).
+// Thermal throttling is reported per phase by cuj.meet_system.thermal_*.
+{
+  template: ./action-blocks/grid.hjson
+  args: {
+    NUM_BOTS: 48
+    BOT_TTL_SECS: 2400
+    MEASURE_ACTIONS: [
+      {
+        action: js
+        script: performance.mark('meet-phase', {detail: 'soak-0-5m'})
+      }
+      {
+        action: wait
+        duration: 5m
+      }
+      {
+        action: meminfo
+        title: minute-5
+        system: true
+        timeout: 60s
+      }
+      {
+        action: js
+        script: performance.mark('meet-phase', {detail: 'soak-5-30m'})
+      }
+      {
+        action: wait
+        duration: 25m
+      }
+      {
+        action: meminfo
+        title: minute-30
+        system: true
+        timeout: 60s
+      }
+    ]
+  }
+}

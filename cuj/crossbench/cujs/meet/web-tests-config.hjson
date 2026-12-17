@@ -59,5 +59,50 @@
       description: 9 total participants (8 Bond bots + 1 user) in a 4x4 tiled layout; camera background blur enabled.
       page_config: ./9p-background-blur.page-config.hjson
     }
+    2p-1080p: {
+      description: 1:1 bidirectional call at 1080p send resolution (300s).
+      page_config: ./2p-1080p.page-config.hjson
+    }
+    2p-1080p-background-blur: {
+      description: 1:1 bidirectional call at 1080p send resolution with background blur enabled (300s).
+      page_config: ./2p-1080p-background-blur.page-config.hjson
+    }
+    2p-720p: {
+      description: 1:1 bidirectional call at 720p send resolution (300s).
+      page_config: ./2p-720p.page-config.hjson
+    }
+    2p-720p-background-blur: {
+      description: 1:1 bidirectional call at 720p send resolution with background blur enabled (300s).
+      page_config: ./2p-720p-background-blur.page-config.hjson
+    }
+    2p-720p-blur-ab: {
+      description: 1:1 call at 720p send resolution comparing baseline and background blur phases in one call.
+      page_config: ./2p-720p-blur-ab.page-config.hjson
+    }
+    5p-1080p: {
+      description: 5 total participants at 1080p send resolution; background blur disabled (300s).
+      page_config: ./5p-1080p.page-config.hjson
+    }
+    5p-1080p-background-blur: {
+      description: 5 total participants at 1080p send resolution; background blur enabled (300s).
+      page_config: ./5p-1080p-background-blur.page-config.hjson
+    }
+    5p-720p: {
+      description: 5 total participants at 720p send resolution; background blur disabled (300s).
+      page_config: ./5p-720p.page-config.hjson
+    }
+    5p-720p-background-blur: {
+      description: 5 total participants at 720p send resolution; background blur enabled (300s).
+      page_config: ./5p-720p-background-blur.page-config.hjson
+    }
+    10p: {
+      description: 10 total participants in tiled layout (300s).
+      page_config: ./10p.page-config.hjson
+    }
+    49p-soak-30m: {
+      description: 49 total participants in tiled layout for a 30-minute soak with memory snapshots.
+      page_config: ./49p-soak-30m.page-config.hjson
+      tracing_preset: LONG_RUNNING
+    }
   }
 }

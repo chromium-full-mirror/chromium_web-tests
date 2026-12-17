@@ -1,0 +1,57 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Has bot b1 remotely mute all participants and verifies that the local
+// microphone is shown as muted, then unmutes locally again.
+[
+  {
+    action: wait_for_element
+    selector: button[aria-label^='Turn off microphone']
+    timeout: 5s
+  }
+  {
+    action: js
+    script: performance.mark("meet-click.remote-mute")
+  }
+  {
+    action: meet_script
+    script: @b1 remote_mute @all
+    timeout: 30s
+  }
+  {
+    action: wait_for_element
+    selector: button[aria-label^='Turn on microphone']
+    timeout: 15s
+  }
+  {
+    action: js
+    script: performance.measure("meet-latency.remote_mute", "meet-click.remote-mute")
+  }
+  // Dismiss the "You've been muted" notice if shown.
+  {
+    action: click
+    position: {
+      selector: xpath///*[(self::button or @role='button') and (contains(., 'Dismiss') or contains(., 'Got it') or contains(., 'OK'))]
+      required: false
+      wait: true
+    }
+    source: touch
+    timeout: 3s
+  }
+  {
+    action: click
+    position: {
+      selector: button[aria-label^='Turn on microphone']
+      required: true
+      wait: true
+    }
+    source: touch
+    timeout: 5s
+  }
+  {
+    action: wait_for_element
+    selector: button[aria-label^='Turn off microphone']
+    timeout: 5s
+  }
+]

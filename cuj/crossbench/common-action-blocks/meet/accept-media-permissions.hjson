@@ -1,0 +1,33 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Grants Meet camera and microphone access without
+// --use-fake-ui-for-media-stream, e.g. in presentation tests, where that flag
+// breaks the Android screen-share picker.
+[
+  // Accept Meet's "Do you want people to see and hear you in the meeting?"
+  // dialog. Its button is either a <usermedia> element or a regular button.
+  {
+    action: click
+    position: {
+      selector: xpath///*[self::usermedia or self::button[.//span[text()='Allow microphone and camera']]]
+      required: false
+      wait: true
+    }
+    source: touch
+    timeout: 10s
+  }
+  // Tapping it opens Chrome's own site permission prompt. That is native UI, so
+  // Crossbench has to set up UI Automator to tap it, which can take ~20s. This
+  // is why meet-latency.greenroom_ready isn't meaningful with these actions.
+  {
+    action: click
+    position: {
+      text: Allow while visiting the site
+      required: false
+    }
+    source: touch
+    timeout: 5s
+  }
+]

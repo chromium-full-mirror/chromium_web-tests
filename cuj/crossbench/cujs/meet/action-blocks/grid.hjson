@@ -1,0 +1,133 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Multiparty grid call.
+//
+// NUM_BOTS bots send 30 fps video (only bot b1 speaks). The DUT switches
+// to the "Tiled" layout with the maximum tile count (49) in Adjust view, so
+// every participant is rendered (window size permitting).
+//
+// Key metrics: cuj.meet_jank.*, cuj.meet_system.*, and cuj.meet_latency.*.
+{
+  template: ../../../common-action-blocks/meet/call-template.hjson
+  args: {
+    BOTS: {
+      num_of_bots: $[NUM_BOTS]
+      ttl_secs: $[BOT_TTL_SECS]
+      video_fps: 30
+      mute_audio: true
+      requested_layout: BRADY_BUNCH_7_7
+    }
+    // TODO: Pass URL_PARAMS: { hl: en } once meet_create supports url_params.
+    SEND_RESOLUTION: High definition (720p)
+    RECEIVE_RESOLUTION: Full high definition (1080p)
+    BACKGROUND_BLUR: "false"
+    MEDIA_PERMISSION_ACTIONS: []
+    POST_CREATION_ACTIONS: []
+    IN_CALL_SETUP_ACTIONS: [
+      // Switch to the "Tiled (legacy)"
+      // layout with the maximum number of tiles (49, subject to the window
+      // size) via More options > Adjust view, like the Meet webdriver
+      // TileLayoutStateProvider.selectTiledLayout().
+      {
+        action: click
+        position: {
+          selector: button[aria-label='More options']
+          required: true
+          wait: true
+        }
+        source: touch
+        verify: xpath///*[@role='menuitem' and contains(., 'Adjust view')]
+        attempts: 3
+        timeout: 5s
+      }
+      // Wait for the menu animation to finish.
+      {
+        action: wait
+        duration: 1s
+      }
+      {
+        action: click
+        position: {
+          selector: xpath///*[@role='menuitem' and contains(., 'Adjust view')]
+          required: true
+          wait: true
+        }
+        source: touch
+        verify: input[type='range'][aria-label='Tiles']
+        attempts: 3
+        timeout: 5s
+      }
+      // Wait for the Adjust view dialog animation to finish.
+      {
+        action: wait
+        duration: 1s
+      }
+      {
+        action: click
+        position: {
+          selector: xpath///label[contains(., 'Tiled')]
+          required: true
+          wait: true
+        }
+        source: touch
+        // Tiled is the second option; check that its radio button is selected.
+        verify: "[role='radiogroup'][aria-label='Adjust view'] > label:nth-child(2):has(input:checked)"
+        attempts: 3
+        timeout: 5s
+      }
+      // Tap the slider to focus it, then press End to move it to the maximum.
+      {
+        action: click
+        position: {
+          selector: input[type='range'][aria-label='Tiles']
+          required: true
+          wait: true
+        }
+        source: touch
+        verify: input[type='range'][aria-label='Tiles']:focus
+        attempts: 3
+        timeout: 5s
+      }
+      {
+        action: text_input
+        source: keyboard
+        keyevent: End
+      }
+      {
+        action: wait_for_element
+        selector: input[type='range'][aria-label='Tiles'][aria-valuetext='49 tiles']
+        timeout: 5s
+      }
+      // Scope to the MDC dialog Close button so unrelated overlays such as
+      // "Camera might be blocked" do not match.
+      {
+        action: click
+        position: {
+          selector: "[role='dialog'] button[aria-label='Close'][data-mdc-dialog-action='close']"
+          required: true
+          wait: true
+        }
+        source: touch
+        timeout: 5s
+      }
+      // One remote speaker in addition to the DUT.
+      {
+        action: meet_script
+        script: @b1 unmute_audio
+        timeout: 30s
+      }
+      // Let all tiles subscribe and settle.
+      {
+        action: wait
+        duration: 30s
+      }
+    ]
+  }
+  unbound_args: [
+    NUM_BOTS
+    BOT_TTL_SECS
+    MEASURE_ACTIONS
+  ]
+}

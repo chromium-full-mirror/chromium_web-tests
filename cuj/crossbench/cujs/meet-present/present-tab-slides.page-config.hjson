@@ -1,0 +1,13 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  template: ./action-blocks/present.hjson
+  args: {
+    CONTENT: slides.html
+    CONTENT_TARGET: _new_tab
+    PICKER_ACTIONS: ./action-blocks/picker-tab-slides.hjson
+    PHASE: present-tab-slides
+    PRESENT_DURATION: 180s
+  }
+}

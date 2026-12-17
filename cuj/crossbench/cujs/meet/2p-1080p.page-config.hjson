@@ -1,0 +1,10 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  template: ./action-blocks/1on1.hjson
+  args: {
+    SEND_RESOLUTION: Full high definition (1080p)
+    CALL_DURATION: 300s
+  }
+}

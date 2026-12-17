@@ -1,0 +1,61 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// In-call A/B background blur variant: the same call is measured with
+// background blur OFF ('baseline' phase) and then ON ('blur' phase) to remove
+// call-to-call variance from the comparison. Note that thermal state differs
+// between the two phases; prefer the separate *-blur / *-noblur variants for
+// absolute numbers.
+{
+  template: ../../../common-action-blocks/meet/call-template.hjson
+  args: {
+    BOTS: {
+      num_of_bots: $[NUM_BOTS]
+      ttl_secs: 1200
+      video_fps: 30
+    }
+    // TODO: Pass URL_PARAMS: { hl: en } once meet_create supports url_params.
+    RECEIVE_RESOLUTION: Full high definition (1080p)
+    BACKGROUND_BLUR: "false"
+    MEDIA_PERMISSION_ACTIONS: []
+    POST_CREATION_ACTIONS: []
+    IN_CALL_SETUP_ACTIONS: []
+    MEASURE_ACTIONS: {
+      template: [
+        {
+          action: js
+          script: performance.mark('meet-phase', {detail: 'baseline'})
+        }
+        {
+          action: wait
+          duration: $[PHASE_DURATION]
+        }
+        {
+          action: js
+          script: performance.mark('meet-phase', {detail: 'enable-blur'})
+        }
+        $[...ENABLE_BLUR_ACTIONS]
+        {
+          action: js
+          script: performance.mark('meet-phase', {detail: 'blur'})
+        }
+        {
+          action: wait
+          duration: $[PHASE_DURATION]
+        }
+      ]
+      args: {
+        ENABLE_BLUR_ACTIONS: ../../../common-action-blocks/meet/in-call/enable-background-blur.hjson
+      }
+      unbound_args: [
+        PHASE_DURATION
+      ]
+    }
+  }
+  unbound_args: [
+    NUM_BOTS
+    SEND_RESOLUTION
+    PHASE_DURATION
+  ]
+}
