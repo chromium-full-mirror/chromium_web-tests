@@ -17,6 +17,8 @@
     tracing_preset: DETAILED
     metrics: [
       ../../common-metrics/meet_jank.textproto
+      ../../common-metrics/meet_latency.textproto
+      ../../common-metrics/meet_power_thermal.textproto
     ]
     virtual_devices: [
       keyboard

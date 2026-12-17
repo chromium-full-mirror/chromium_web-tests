@@ -21,6 +21,8 @@
     tracing_preset: DETAILED
     metrics: [
       ../../common-metrics/meet_jank.textproto
+      ../../common-metrics/meet_latency.textproto
+      ../../common-metrics/meet_power_thermal.textproto
     ]
     important_metrics: [
       cuj.meet_jank-Graphics.Smoothness.PercentDroppedFrames4.AllSequences
@@ -103,6 +105,12 @@
       description: 49 total participants in tiled layout for a 30-minute soak with memory snapshots.
       page_config: ./49p-soak-30m.page-config.hjson
       tracing_preset: LONG_RUNNING
+      metrics: [
+        ../../common-metrics/meet_jank.textproto
+        ../../common-metrics/meet_latency.textproto
+        ../../common-metrics/meet_power_thermal.textproto
+        ../../common-metrics/meet_soak_memory.textproto
+      ]
     }
   }
 }

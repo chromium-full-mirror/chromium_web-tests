@@ -1,0 +1,28 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# Latencies of Meet user actions (join, blur UI, remote mute, leave).
+# See sql_packages/queries/meet_latency.sql.
+
+query {
+  id: "meet_latency_samples_query"
+  table {
+    table_name: "meet_latency_samples"
+    module_name: "sql_packages.queries.meet_latency"
+    column_names: "latency_name"
+    column_names: "dur_ms"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_latency"
+  dimensions: "latency_name"
+  value: "dur_ms"
+  dimension_uniqueness: NOT_UNIQUE
+  unit: TIME_MILLIS
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_latency_samples_query"
+  }
+}

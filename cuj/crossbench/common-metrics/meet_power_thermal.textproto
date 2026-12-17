@@ -1,0 +1,71 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# System CPU, power and thermal metrics per Meet call phase.
+# See sql_packages/queries/meet_power_thermal.sql.
+
+query {
+  id: "meet_power_thermal_query"
+  table {
+    table_name: "meet_power_thermal_output"
+    module_name: "sql_packages.queries.meet_power_thermal"
+    column_names: "phase"
+    column_names: "cpu_busy_pct"
+    column_names: "battery_power_mw"
+    column_names: "rails_power_mw"
+    column_names: "thermal_max_c"
+    column_names: "thermal_hottest_zone_avg_c"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_system.cpu_busy_pct"
+  dimensions: "phase"
+  value: "cpu_busy_pct"
+  unit: PERCENTAGE
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_power_thermal_query"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_system.battery_power_mw"
+  dimensions: "phase"
+  value: "battery_power_mw"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_power_thermal_query"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_system.rails_power_mw"
+  dimensions: "phase"
+  value: "rails_power_mw"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_power_thermal_query"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_system.thermal_max_c"
+  dimensions: "phase"
+  value: "thermal_max_c"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_power_thermal_query"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_system.thermal_hottest_zone_avg_c"
+  dimensions: "phase"
+  value: "thermal_hottest_zone_avg_c"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_power_thermal_query"
+  }
+}

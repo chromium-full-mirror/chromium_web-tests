@@ -1,0 +1,46 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+# Browser memory growth between minute 5 and minute 30 of a Meet soak call.
+# See sql_packages/queries/meet_soak_memory.sql.
+
+query {
+  id: "meet_soak_memory_query"
+  table {
+    table_name: "meet_soak_memory_output"
+    module_name: "sql_packages.queries.meet_soak_memory"
+    column_names: "pss_minute_5_mb"
+    column_names: "pss_minute_30_mb"
+    column_names: "pss_growth_pct"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_soak.pss_minute_5_mb"
+  value: "pss_minute_5_mb"
+  unit: MEGABYTES
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_soak_memory_query"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_soak.pss_minute_30_mb"
+  value: "pss_minute_30_mb"
+  unit: MEGABYTES
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_soak_memory_query"
+  }
+}
+
+metric_spec: {
+  id: "cuj.meet_soak.pss_growth_pct"
+  value: "pss_growth_pct"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "meet_soak_memory_query"
+  }
+}
