@@ -7,4 +7,6 @@ cbruni@chromium.org
 
 # Dependency rolls.
 per-file DEPS=chromium-autoroll@skia-public.iam.gserviceaccount.com
+per-file DEPS=chromium-internal-autoroll@skia-corp.google.com.iam.gserviceaccount.com
+per-file internal=chromium-internal-autoroll@skia-corp.google.com.iam.gserviceaccount.com
 per-file third_party/crossbench=chromium-autoroll@skia-public.iam.gserviceaccount.com
