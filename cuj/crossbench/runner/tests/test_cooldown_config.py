@@ -10,6 +10,7 @@ import json
 import unittest
 from unittest import mock
 
+from crossbench.cli.config.driver_type import BrowserDriverType
 from crossbench.plt.thermal import ThermalStatus
 from crossbench.runner.cooldown import (
   CooldownConfig,
@@ -21,7 +22,6 @@ from crossbench.runner.cooldown import (
   ThermalStatusGate,
   ThermalSteadyGate,
 )
-from runner.config import TargetPlatform
 from runner.cooldown_config import (
   CooldownPreset,
   build_cooldown_args,
@@ -170,14 +170,16 @@ class CooldownPlatformAdaptationTestCase(unittest.TestCase):
   ) -> None:
     steady = CooldownPreset.STEADY_STATE.to_cooldown_config()
     self.assertEqual(
-      resolve_cooldown_for_platform(steady, TargetPlatform.CHROME_OS), steady
+      resolve_cooldown_for_platform(steady, BrowserDriverType.CHROMEOS_SSH),
+      steady,
     )
     self.assertEqual(
-      resolve_cooldown_for_platform(steady, TargetPlatform.ANDROID), steady
+      resolve_cooldown_for_platform(steady, BrowserDriverType.ANDROID), steady
     )
     with mock.patch("sys.platform", "linux"):
       self.assertEqual(
-        resolve_cooldown_for_platform(steady, TargetPlatform.LOCAL), steady
+        resolve_cooldown_for_platform(steady, BrowserDriverType.WEB_DRIVER),
+        steady,
       )
 
   def test_steady_state_on_local_macos_and_windows_returns_none(self) -> None:
@@ -186,7 +188,7 @@ class CooldownPlatformAdaptationTestCase(unittest.TestCase):
       with self.subTest(host_platform=host_platform):
         with mock.patch("sys.platform", host_platform):
           self.assertIsNone(
-            resolve_cooldown_for_platform(steady, TargetPlatform.LOCAL)
+            resolve_cooldown_for_platform(steady, BrowserDriverType.WEB_DRIVER)
           )
 
   def test_min_delay_preserved_when_all_gates_filtered(self) -> None:
@@ -196,7 +198,9 @@ class CooldownPlatformAdaptationTestCase(unittest.TestCase):
       gates=(CpuIdleGate(),),
     )
     with mock.patch("sys.platform", "darwin"):
-      resolved = resolve_cooldown_for_platform(cfg, TargetPlatform.LOCAL)
+      resolved = resolve_cooldown_for_platform(
+        cfg, BrowserDriverType.WEB_DRIVER
+      )
     self.assertEqual(
       resolved,
       CooldownConfig(
@@ -209,25 +213,31 @@ class CooldownPlatformAdaptationTestCase(unittest.TestCase):
   def test_thermal_moderate_android_only(self) -> None:
     moderate = CooldownPreset.THERMAL_MODERATE.to_cooldown_config()
     self.assertEqual(
-      resolve_cooldown_for_platform(moderate, TargetPlatform.ANDROID),
+      resolve_cooldown_for_platform(moderate, BrowserDriverType.ANDROID),
       moderate,
     )
-    for platform in (TargetPlatform.CHROME_OS, TargetPlatform.LOCAL):
+    for platform in (
+      BrowserDriverType.CHROMEOS_SSH,
+      BrowserDriverType.WEB_DRIVER,
+    ):
       with self.subTest(platform=platform):
         self.assertIsNone(resolve_cooldown_for_platform(moderate, platform))
 
   def test_hal_temperature_android_only(self) -> None:
     hal_cfg = CooldownConfig(gates=(HalTemperatureGate(max_temp_c=34.0),))
     self.assertEqual(
-      resolve_cooldown_for_platform(hal_cfg, TargetPlatform.ANDROID),
+      resolve_cooldown_for_platform(hal_cfg, BrowserDriverType.ANDROID),
       hal_cfg,
     )
-    args = build_cooldown_args(hal_cfg, TargetPlatform.ANDROID)
+    args = build_cooldown_args(hal_cfg, BrowserDriverType.ANDROID)
     self.assertEqual(len(args), 2)
     self.assertEqual(args[0], "--cooldown-config")
     self.assertEqual(CooldownConfig.parse(args[1]), hal_cfg)
 
-    for platform in (TargetPlatform.CHROME_OS, TargetPlatform.LOCAL):
+    for platform in (
+      BrowserDriverType.CHROMEOS_SSH,
+      BrowserDriverType.WEB_DRIVER,
+    ):
       with self.subTest(platform=platform):
         self.assertIsNone(resolve_cooldown_for_platform(hal_cfg, platform))
         self.assertEqual(build_cooldown_args(hal_cfg, platform), [])
@@ -237,7 +247,9 @@ class CooldownPlatformAdaptationTestCase(unittest.TestCase):
       gates=(HalTemperatureGate(max_temp_c=34.0),),
     )
     self.assertEqual(
-      resolve_cooldown_for_platform(hal_with_delay, TargetPlatform.CHROME_OS),
+      resolve_cooldown_for_platform(
+        hal_with_delay, BrowserDriverType.CHROMEOS_SSH
+      ),
       CooldownConfig(
         min_delay=dt.timedelta(seconds=5),
         fan_boost=False,
@@ -248,11 +260,11 @@ class CooldownPlatformAdaptationTestCase(unittest.TestCase):
   def test_none_preset_emitted_on_all_platforms(self) -> None:
     none_cfg = CooldownPreset.NONE.to_cooldown_config()
     for platform, host in (
-      (TargetPlatform.ANDROID, "linux"),
-      (TargetPlatform.CHROME_OS, "linux"),
-      (TargetPlatform.LOCAL, "linux"),
-      (TargetPlatform.LOCAL, "darwin"),
-      (TargetPlatform.LOCAL, "win32"),
+      (BrowserDriverType.ANDROID, "linux"),
+      (BrowserDriverType.CHROMEOS_SSH, "linux"),
+      (BrowserDriverType.WEB_DRIVER, "linux"),
+      (BrowserDriverType.WEB_DRIVER, "darwin"),
+      (BrowserDriverType.WEB_DRIVER, "win32"),
     ):
       with self.subTest(platform=platform, host=host):
         with mock.patch("sys.platform", host):
@@ -263,7 +275,7 @@ class CooldownPlatformAdaptationTestCase(unittest.TestCase):
         self.assertEqual(parsed, none_cfg)
 
   def test_build_cooldown_args_none_config(self) -> None:
-    self.assertEqual(build_cooldown_args(None, TargetPlatform.ANDROID), [])
+    self.assertEqual(build_cooldown_args(None, BrowserDriverType.ANDROID), [])
 
 
 if __name__ == "__main__":

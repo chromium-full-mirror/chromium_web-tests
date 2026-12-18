@@ -14,7 +14,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib
 from datetime import UTC
 from datetime import datetime as dt
 from pathlib import Path
@@ -29,11 +28,11 @@ from crossbench.action_runner.config import (
   ActionRunnerConfig,
   VirtualDeviceConfig,
 )
+from crossbench.cli.config.driver_type import BrowserDriverType
 from crossbench.helper.cwd import change_cwd
 
 from runner.config import (
   RunConfig,
-  TargetPlatform,
   TestInvocationConfig,
   TestInvocationState,
   TestStatus,
@@ -86,7 +85,7 @@ def build_crossbench_args(
 ) -> list[str]:
   """Returns the crossbench arguments of a run of a test."""
   test = config.test
-  platform = run_config.platform
+  driver_type = run_config.driver_type
   extra_cb_args = shlex.split(test.crossbench_args)
   # Skip test-configured remote secrets during hermetic --dry-run unless the
   # caller explicitly provided --secrets on the command line.
@@ -96,23 +95,23 @@ def build_crossbench_args(
     "--out-dir",
     str(results_path),
     *_config_args(test.page_config, config.page_config, probe_config_file),
-    *_platform_probe_args(platform, config.record_video),
+    *_platform_probe_args(driver_type, config.record_video),
     "--browser-config",
     str(browser_config_file),
     "--viewport=maximized",
     *_action_runner_args(test.virtual_devices),
-    *build_cooldown_args(test.cooldown, platform),
+    *build_cooldown_args(test.cooldown, driver_type),
     *_browser_state_args(
-      platform, config.clear_browser_cache, config.bypass_oobe
+      driver_type, config.clear_browser_cache, config.bypass_oobe
     ),
     *_run_option_args(
       secrets,
       run_config.debug,
       run_config.dry_run,
     ),
-    *_host_args(platform, run_config.no_symlinks, log_buffer),
+    *_host_args(driver_type, run_config.no_symlinks, log_buffer),
     "--throw",
-    *_test_args(platform, extra_cb_args),
+    *_test_args(driver_type, extra_cb_args),
   ]
 
 
@@ -132,17 +131,17 @@ def _config_args(
 
 
 def _platform_probe_args(
-  platform: TargetPlatform | None, record_video: bool
+  driver_type: BrowserDriverType, record_video: bool
 ) -> list[str]:
   args: list[str] = []
-  if platform == TargetPlatform.ANDROID:
+  if driver_type.is_android:
     args += ["--probe", "logcat", "--env", "{audio_muted:true}"]
   if record_video:
     video_opts = (
       "generate_timestrip:false,merge_runs:false,"
       "max_height:480,bit_rate:1000000,time_limit:0"
     )
-    if platform == TargetPlatform.ANDROID:
+    if driver_type.is_android:
       video_opts += ",codec_name:'c2.android.avc.encoder'"
     args += ["--probe", f"video:{{{video_opts}}}"]
   return args
@@ -160,12 +159,14 @@ def _action_runner_args(
 
 
 def _browser_state_args(
-  platform: TargetPlatform | None, clear_browser_cache: bool, bypass_oobe: bool
+  driver_type: BrowserDriverType,
+  clear_browser_cache: bool,
+  bypass_oobe: bool,
 ) -> list[str]:
   args: list[str] = []
   if not clear_browser_cache:
     args.append("--keep-browser-cache")
-  if platform == TargetPlatform.ANDROID and not bypass_oobe:
+  if driver_type.is_android and not bypass_oobe:
     args += ["--no-start-browser", "--no-splash"]
   return args
 
@@ -188,12 +189,12 @@ def _run_option_args(
 
 
 def _host_args(
-  platform: TargetPlatform | None,
+  driver_type: BrowserDriverType,
   no_symlinks: bool,
   log_buffer: LogCapture | DirectLogCapture | NullLogCapture,
 ) -> list[str]:
   args: list[str] = []
-  if platform in (None, TargetPlatform.LOCAL):
+  if driver_type.is_local_browser:
     # DownloadsProbe only supports Android and ChromeOS.
     args.append("--no-probe=downloads")
   if os.name == "nt" and not no_symlinks:
@@ -208,7 +209,7 @@ def _host_args(
 
 
 def _test_args(
-  platform: TargetPlatform | None,
+  driver_type: BrowserDriverType,
   extra_cb_args: list[str],
 ) -> list[str]:
   """Returns the test's own crossbench args, without the ones the platform
@@ -220,7 +221,7 @@ def _test_args(
       skip_next = False
       continue
     # Thermal cooldown thresholds are only supported on Android.
-    if platform != TargetPlatform.ANDROID:
+    if not driver_type.is_android:
       if arg == "--cool-down-threshold":
         skip_next = True
         continue
@@ -308,108 +309,6 @@ def execute_crossbench_in_pool(
     raise RuntimeError(error_message)
 
 
-def get_android_browser_config(
-  run_config: RunConfig,
-  browser_flags_file: Path,
-  extensions: object,
-  bypass_oobe: bool = True,
-  clear_browser_cache: bool = True,
-) -> dict[str, Any]:
-  # Default to normal chrome for android
-  browser_string = "chrome"
-
-  if run_config.browser:
-    browser_string = run_config.browser
-
-  driver_config: dict[str, Any] = {
-    "type": "adb",
-    "device_id": run_config.device,
-    "settings": {
-      "bypass_oobe": bypass_oobe,
-    },
-  }
-
-  return {
-    "flags": str(browser_flags_file),
-    "browsers": {
-      browser_string: {
-        "browser": browser_string,
-        "flags": ["flags"],
-        "extensions": extensions,
-        "clear_cache": clear_browser_cache,
-        "driver": driver_config,
-      }
-    },
-  }
-
-
-def get_chromeos_browser_config(
-  run_config: RunConfig,
-  browser_flags_file: Path,
-  extensions: object,
-  clear_browser_cache: bool = True,
-) -> dict[str, Any]:
-  # Default to normal chrome for ChromeOS
-  browser_string = "/opt/google/chrome/chrome"
-
-  if run_config.browser:
-    browser_string = run_config.browser
-
-  ssh_info = urllib.parse.urlparse(f"ssh://{run_config.device}")
-
-  return {
-    "flags": str(browser_flags_file),
-    "browsers": {
-      browser_string: {
-        "browser": browser_string,
-        "flags": ["flags"],
-        "extensions": extensions,
-        "clear_cache": clear_browser_cache,
-        "driver": {
-          "type": "chromeos-ssh",
-          "settings": {
-            "host": ssh_info.hostname,
-            "ssh_port": ssh_info.port if ssh_info.port else 22,
-            "ssh_user": "root",
-          },
-        },
-      }
-    },
-  }
-
-
-def get_local_browser_config(
-  run_config: RunConfig,
-  browser_flags_file: Path,
-  extensions: object,
-  clear_browser_cache: bool = True,
-) -> dict[str, Any]:
-
-  # Default to normal chrome for local (Linux, macOS and Windows)
-  browser_string = "chrome"
-
-  if run_config.browser:
-    browser_string = run_config.browser
-
-  browser_entry: dict[str, Any] = {
-    "browser": browser_string,
-    "flags": ["flags"],
-    "extensions": extensions,
-    "clear_cache": clear_browser_cache,
-  }
-  if run_config.dry_run and browser_string == "dry-run":
-    # Avoid downloading private GCS WPR archives or building wpr during
-    # hermetic dry-run validation.
-    browser_entry["network"] = "live"
-
-  return {
-    "flags": str(browser_flags_file),
-    "browsers": {
-      browser_string: browser_entry,
-    },
-  }
-
-
 def get_browser_config(
   run_config: RunConfig,
   browser_flags_file: Path,
@@ -417,41 +316,48 @@ def get_browser_config(
   bypass_oobe: bool = True,
   clear_browser_cache: bool = True,
 ) -> str:
-  # TODO support different chrome versions (i.e. dev/beta)
-
-  if run_config.platform == TargetPlatform.ANDROID:
-    config_dict = get_android_browser_config(
-      run_config,
-      browser_flags_file,
-      extensions,
-      bypass_oobe=bypass_oobe,
-      clear_browser_cache=clear_browser_cache,
-    )
-  elif run_config.platform == TargetPlatform.CHROME_OS:
-    config_dict = get_chromeos_browser_config(
-      run_config,
-      browser_flags_file,
-      extensions,
-      clear_browser_cache=clear_browser_cache,
-    )
-  elif run_config.platform == TargetPlatform.LOCAL:
-    config_dict = get_local_browser_config(
-      run_config,
-      browser_flags_file,
-      extensions,
-      clear_browser_cache=clear_browser_cache,
-    )
+  driver_type = run_config.driver_type
+  if run_config.browser:
+    browser_string = run_config.browser
+  elif driver_type == BrowserDriverType.CHROMEOS_SSH:
+    browser_string = "/opt/google/chrome/chrome"
   else:
-    raise ValueError(f"Unsupported platform type: {run_config.platform}")
+    browser_string = "chrome"
+
+  browser_entry: dict[str, Any] = {
+    "browser": browser_string,
+    "flags": ["flags"],
+    "extensions": extensions,
+    "clear_cache": clear_browser_cache,
+  }
+  if driver_type.is_remote_browser:
+    driver_dict = run_config.driver.to_json()
+    if driver_type.is_android:
+      existing_settings = driver_dict.get("settings")
+      settings: dict[str, Any] = (
+        dict(existing_settings) if isinstance(existing_settings, dict) else {}
+      )
+      settings["bypass_oobe"] = bypass_oobe
+      driver_dict["settings"] = settings
+    browser_entry["driver"] = driver_dict
+  elif run_config.dry_run and browser_string == "dry-run":
+    # Avoid downloading private GCS WPR archives or building wpr during
+    # hermetic dry-run validation.
+    browser_entry["network"] = "live"
 
   if run_config.variations_seed:
     # Crossbench pushes the seed to remote devices.
-    for browser in config_dict["browsers"].values():
-      browser["flags"] += [
-        f"--variations-test-seed-path={run_config.variations_seed}",
-        "--accept-empty-variations-seed-signature",
-      ]
+    browser_entry["flags"] += [
+      f"--variations-test-seed-path={run_config.variations_seed}",
+      "--accept-empty-variations-seed-signature",
+    ]
 
+  config_dict = {
+    "flags": str(browser_flags_file),
+    "browsers": {
+      browser_string: browser_entry,
+    },
+  }
   return json.dumps(config_dict)
 
 
@@ -550,7 +456,7 @@ def run_test(
       # Kept next to the results as a record of the probes used.
       probe_config_file = write_probe_config(
         inv_state.config.test,
-        run_config.platform,
+        run_config.driver_type,
         test_results_root / f"{timestamp}_probe-config.json",
       )
 

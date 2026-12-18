@@ -13,13 +13,13 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from crossbench.cli.config.driver import DriverConfig
 from crossbench.runner.cooldown import CooldownConfig
 from runner.cli import describe_test_config, print_config
 from runner.config import (
   CliConfig,
   Cuj,
   RunConfig,
-  TargetPlatform,
   TracingPreset,
 )
 from runner.config import TestInvocationConfig as InvocationConfig
@@ -63,8 +63,7 @@ class PrintConfigTestCase(unittest.TestCase):
 
   def _run_config(self, *configs: InvocationConfig) -> RunConfig:
     return RunConfig(
-      platform=TargetPlatform.LOCAL,
-      device=None,
+      driver=DriverConfig.default(),
       browser="/opt/chrome/chrome",
       secrets=None,
       upload=False,

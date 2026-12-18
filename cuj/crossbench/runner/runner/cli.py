@@ -199,8 +199,7 @@ def generate_run_config(argv: list[str]) -> RunConfig:
     )
 
   return RunConfig(
-    platform=cli_config.platform,
-    device=cli_config.device,
+    driver=cli_config.driver,
     browser=cli_config.browser,
     secrets=cli_config.secrets,
     upload=cli_config.upload,
@@ -314,7 +313,7 @@ def describe_test_config(
     json.dumps(browser_config, indent=2) + "\n", encoding="utf-8"
   )
   probe_config_file = write_probe_config(
-    test, run_config.platform, out_dir / "probe-config.json"
+    test, run_config.driver_type, out_dir / "probe-config.json"
   )
   crossbench_args = build_crossbench_args(
     config,
@@ -549,7 +548,7 @@ def run_tests(
         logging.error("  - %s%s", test_name, variant_arg)
     logging.error("")
     logging.error(
-      "Run 'vpython3 run.py --platform local --dry-run "
+      "Run 'vpython3 run.py --dry-run "
       "--tests <test_name> <variant_args>' to debug."
     )
     logging.error(

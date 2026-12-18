@@ -319,19 +319,19 @@ def main(argv: Sequence[str]) -> int:
       return SETUP_FAILURE_EXIT_CODE
 
     runner_dir = web_tests_dir / "cuj" / "crossbench" / "runner"
-    cmd = [
-      "vpython3",
-      "run.py",
-      "--platform",
-      platform,
-      "--device",
-      args.device.strip(),
-      "--out-dir",
-      str(cb_out_dir),
-      "--no-symlinks",
-      "--tests",
-      str(test_config_path),
-    ]
+    device = args.device.strip()
+    cmd = ["vpython3", "run.py"]
+    if platform != "local":
+      cmd.append(f"{platform}:{device}" if device else platform)
+    cmd.extend(
+      [
+        "--out-dir",
+        str(cb_out_dir),
+        "--no-symlinks",
+        "--tests",
+        str(test_config_path),
+      ]
+    )
     if secrets_path is not None:
       cmd.extend(["--secrets", str(secrets_path)])
     if browser:

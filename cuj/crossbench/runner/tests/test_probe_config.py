@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from crossbench.cli.config.driver_type import BrowserDriverType
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.cli.config.probe_list import ProbeListConfig
 from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
@@ -22,7 +23,6 @@ from runner import probe_config as probe_config_module
 from runner.config import (
   TRACE_CONFIG_SUFFIX,
   Cuj,
-  TargetPlatform,
   TracingPreset,
 )
 from runner.config import Test as WebTest
@@ -84,22 +84,23 @@ class ProbeConfigTestCase(unittest.TestCase):
         tests.setdefault(key, test)
     self.assertGreater(len(tests), 0)
     for index, test in enumerate(tests.values()):
-      for platform in (
-        TargetPlatform.ANDROID,
-        TargetPlatform.CHROME_OS,
-        TargetPlatform.LOCAL,
+      for driver_type in (
+        BrowserDriverType.ANDROID,
+        BrowserDriverType.CHROMEOS_SSH,
+        BrowserDriverType.WEB_DRIVER,
       ):
-        with self.subTest(test=test.full_name, platform=platform.value):
+        with self.subTest(test=test.full_name, platform=driver_type.to_json()):
           generated = write_probe_config(
             test,
-            platform,
-            self.tmp_path / f"probe-config-{index}-{platform.value}.json",
+            driver_type,
+            self.tmp_path
+            / f"probe-config-{index}-{driver_type.to_json()}.json",
           )
           assert generated
           self.assertTrue(_probe_summary(generated))
 
   def _probes(
-    self, platform: TargetPlatform, host_os_name: str = "posix"
+    self, driver_type: BrowserDriverType, host_os_name: str = "posix"
   ) -> dict[str, dict[str, Any]]:
     test = _cuj(
       tracing_preset=TracingPreset.DETAILED,
@@ -107,7 +108,7 @@ class ProbeConfigTestCase(unittest.TestCase):
     )
     fake_os = types.SimpleNamespace(name=host_os_name)
     with mock.patch.object(probe_config_module, "os", fake_os):
-      config = build_probe_config(test, platform)
+      config = build_probe_config(test, driver_type)
     json.dumps(config)
     return {probe["name"]: probe for probe in config["probes"]}
 
@@ -125,7 +126,7 @@ class ProbeConfigTestCase(unittest.TestCase):
     )
     perfetto = {
       probe["name"]: probe
-      for probe in build_probe_config(test, TargetPlatform.ANDROID)["probes"]
+      for probe in build_probe_config(test, BrowserDriverType.ANDROID)["probes"]
     }["perfetto"]
     self.assertEqual(
       perfetto["chrome_triggers"],
@@ -144,17 +145,17 @@ class ProbeConfigTestCase(unittest.TestCase):
       ChromeTriggerConfig.parse(perfetto["chrome_triggers"][0]), trigger
     )
     self.assertEqual(
-      self._probes(TargetPlatform.ANDROID)["perfetto"]["chrome_triggers"], []
+      self._probes(BrowserDriverType.ANDROID)["perfetto"]["chrome_triggers"], []
     )
 
   def test_desktop_drops_downloads_probe(self) -> None:
-    self.assertIn("downloads", self._probes(TargetPlatform.ANDROID))
-    probes = self._probes(TargetPlatform.LOCAL)
+    self.assertIn("downloads", self._probes(BrowserDriverType.ANDROID))
+    probes = self._probes(BrowserDriverType.WEB_DRIVER)
     self.assertNotIn("downloads", probes)
     self.assertIn("dump_heap", probes)
 
   def test_trace_config_path_on_posix(self) -> None:
-    perfetto = self._probes(TargetPlatform.LOCAL)["perfetto"]
+    perfetto = self._probes(BrowserDriverType.WEB_DRIVER)["perfetto"]
     self.assertEqual(
       perfetto["textproto"], str(TracingPreset.DETAILED.trace_config)
     )
@@ -162,7 +163,9 @@ class ProbeConfigTestCase(unittest.TestCase):
   def test_windows_trace_config_drops_write_into_file(self) -> None:
     original = TracingPreset.DETAILED.trace_config.read_text(encoding="utf-8")
     self.assertIn("write_into_file", original)
-    perfetto = self._probes(TargetPlatform.LOCAL, host_os_name="nt")["perfetto"]
+    perfetto = self._probes(BrowserDriverType.WEB_DRIVER, host_os_name="nt")[
+      "perfetto"
+    ]
     trace_config = perfetto["textproto"]
     self.assertIsInstance(trace_config, dict)
     for field in ("writeIntoFile", "fileWritePeriodMs", "maxFileSizeBytes"):
@@ -178,7 +181,7 @@ class ProbeConfigTestCase(unittest.TestCase):
     fake_os = types.SimpleNamespace(name="nt")
     with mock.patch.object(probe_config_module, "os", fake_os):
       generated = write_probe_config(
-        test, TargetPlatform.LOCAL, self.tmp_path / "probe-config.json"
+        test, BrowserDriverType.WEB_DRIVER, self.tmp_path / "probe-config.json"
       )
     assert generated is not None
     names = [name for name, _ in _probe_summary(generated)]
@@ -279,7 +282,7 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
     self.assertIsNone(test.tracing_preset)
     self.assertIsNone(
       write_probe_config(
-        test, TargetPlatform.LOCAL, self.test_path / "probe-config.json"
+        test, BrowserDriverType.WEB_DRIVER, self.test_path / "probe-config.json"
       )
     )
 
@@ -295,7 +298,7 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
     ):
       probes = {
         p["name"]: p
-        for p in build_probe_config(test, TargetPlatform.ANDROID)["probes"]
+        for p in build_probe_config(test, BrowserDriverType.ANDROID)["probes"]
       }
       self.assertEqual(
         probes["trace_processor"]["module_paths"],
@@ -309,7 +312,7 @@ class WebTestsConfigProbeSettingsTestCase(unittest.TestCase):
     ):
       probes = {
         p["name"]: p
-        for p in build_probe_config(test, TargetPlatform.ANDROID)["probes"]
+        for p in build_probe_config(test, BrowserDriverType.ANDROID)["probes"]
       }
       self.assertEqual(
         probes["trace_processor"]["module_paths"],

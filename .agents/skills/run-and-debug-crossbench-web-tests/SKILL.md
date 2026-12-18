@@ -22,14 +22,14 @@ Always run tests using the repository's pre-configured **`vpython3`** environmen
 Run tests from the runner directory:
 ```bash
 cd cuj/crossbench/runner
-vpython3 run.py --platform adb --tests <test_pattern> --variants <variant_pattern> --secrets ~/secrets.hjson
+vpython3 run.py adb --tests <test_pattern> --variants <variant_pattern>
 ```
 
 ### Common Arguments
 
 | Argument | Description |
 | :--- | :--- |
-| `--platform` | Target execution environment: `adb` (Android), `cros` (ChromeOS), `local` (Desktop on this machine: Linux, macOS or Windows). |
+| `<device>` | Optional positional target device: omit for local browser on this machine, `adb` / `adb:<serial>` / `<serial>` / `<host>:<port>` (Android), or `cros:<host[:port]>` (ChromeOS). |
 | `--tests` | Python regex matching the test/cuj name (e.g., `heavy-meet-note`, `speedometer.*`). |
 | `--variants` | Python regex matching variant page-configs (e.g., `4p`, `9p-background-blur`). |
 | `--secrets` | Optional path or URI (`gcp-secret://...`, `gs://...`) overriding the default secrets configured in `web-tests-config.hjson`. |

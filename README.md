@@ -67,10 +67,10 @@ adb devices
 > 192.168.20.194:5555     device
 ```
 
-Replace `<DEVICE ID>` below with the actual device ID from `adb devices`:
+Replace `<DEVICE ID>` below with the actual device ID from `adb devices` (or pass `adb` when only one device is connected):
 ```bash
 cd cuj/crossbench/runner
-vpython3 run.py --platform adb --device <DEVICE ID>
+vpython3 run.py <DEVICE ID>
 ```
 
 ### ChromeOS
@@ -79,24 +79,24 @@ Before running a test against a ChromeOS target, make sure passwordless SSH is a
 Replace `<DEVICE>` below with the IP address or hostname of your device:
 ```bash
 cd cuj/crossbench/runner
-vpython3 run.py --platform cros --device <DEVICE>
+vpython3 run.py cros:<DEVICE>
 ```
 
 ### Local
-`local` runs against a browser on this machine: Linux, macOS or Windows.
+Omit the device argument to run against a browser on this machine: Linux, macOS or Windows.
 *Running against a local browser is minimally supported, but may require manual changes to test configuration.*
 
 ```bash
 cd cuj/crossbench/runner
-vpython3 run.py --platform local
+vpython3 run.py
 ```
 
 ### Windows
-Windows is supported through the `local` platform. Run the same command from a
+Windows is supported by running locally. Run the same command from a
 Windows shell (PowerShell or cmd):
 ```
 cd cuj\crossbench\runner
-vpython3 run.py --platform local
+vpython3 run.py
 ```
 `chrome` resolves to the installed Chrome stable; use `--browser <path to chrome.exe>`
 for other channels. Crossbench result symlinks are disabled on Windows, and the
@@ -107,12 +107,12 @@ The minimal invocation of the runner will attempt to run all benchmarks, CUJs, a
 
 To run a subset of tests, use the `--tests` flag. `--tests` supports Python regex format for matching the test names.
 ```bash
-vpython3 run.py --platform adb --device <DEVICE ID> --tests speedometer.*
+vpython3 run.py <DEVICE ID> --tests speedometer.*
 ```
 
 To specify only certain variants of a test, you can use the `--variants` flag. `--variants` also supports Python regex format for matching variants.
 ```bash
-vpython3 run.py --platform adb --device <DEVICE ID> --tests local-conference --variants 16p
+vpython3 run.py <DEVICE ID> --tests local-conference --variants 16p
 ```
 
 ### Specifying Browsers
@@ -122,16 +122,18 @@ By default the runner will use 'Chrome' if the `--browser` flag is not specified
 To see what the runner passes to Crossbench, or to run a test with `cb.py`
 directly, print the configs instead of running the selected test variants:
 ```bash
-vpython3 run.py --platform adb --tests open --variants new-tab-page-tab --print-config
+vpython3 run.py --tests open --variants new-tab-page-tab --print-config
 ```
-For each variant, the runner writes the browser and probe configs to the results
-directory and prints them with the page config and the Crossbench command line.
+Pass a connected device (e.g. `adb` or `cros:<DEVICE>`) to print configs for
+that target instead of the local browser. For each variant, the runner writes
+the browser and probe configs to the results directory and prints them with the
+page config and the Crossbench command line.
 
 ### Secrets
 Authenticated CUJs configure their default secrets URI directly in their `web-tests-config.hjson`, so no `--secrets` flag is required for standard runs. To override with a local `secrets.hjson` file or alternate URI, pass `--secrets`:
 
 ```bash
-vpython3 run.py --platform adb --device <DEVICE ID> --secrets /home/me/secrets.hjson --tests docs
+vpython3 run.py <DEVICE ID> --secrets /home/me/secrets.hjson --tests docs
 ```
 
 ### Field Trials (Finch)
@@ -141,7 +143,7 @@ Set `"checkout_variations_seed": True` in your `.gclient` `custom_vars` and run 
 
 Then pass `--variations-seed` to the runner:
 ```bash
-vpython3 run.py --platform adb --device <DEVICE ID> --tests meet --variants 4p --variations-seed new
+vpython3 run.py <DEVICE ID> --tests meet --variants 4p --variations-seed new
 ```
 See `vpython3 run.py --help` for details. For unbranded builds, also add `--fake-variations-channel` to the browser flags so that channel-filtered studies apply.
 

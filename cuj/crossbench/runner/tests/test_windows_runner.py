@@ -13,8 +13,10 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
+from crossbench.cli.config.driver import DriverConfig
+from crossbench.cli.config.driver_type import BrowserDriverType
 from runner import runner as runner_module
-from runner.config import Cuj, RunConfig, TargetPlatform
+from runner.config import Cuj, RunConfig
 from runner.config import TestInvocationConfig as InvocationConfig
 from runner.logging import LogCapture
 
@@ -22,7 +24,7 @@ SYMLINK_WARNING = "Symlinks are not supported on Windows"
 
 
 def _crossbench_args(
-  platform: TargetPlatform,
+  driver_type: BrowserDriverType,
   results_path: Path,
   log_buffer: LogCapture,
   crossbench_args: str = "",
@@ -38,9 +40,10 @@ def _crossbench_args(
       crossbench_args=crossbench_args,
     )
   )
+  with mock.patch.object(DriverConfig, "validate"):
+    driver = DriverConfig(driver_type)
   run_config = RunConfig(
-    platform=platform,
-    device=None,
+    driver=driver,
     browser=None,
     secrets=None,
     upload=False,
@@ -92,7 +95,7 @@ class ExecuteCrossbenchSymlinksTestCase(unittest.TestCase):
       ),
     ):
       crossbench_args = _crossbench_args(
-        TargetPlatform.LOCAL,
+        BrowserDriverType.WEB_DRIVER,
         self.results_path,
         self.log_buffer,
         no_symlinks=no_symlinks,

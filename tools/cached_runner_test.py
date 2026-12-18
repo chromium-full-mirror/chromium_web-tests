@@ -227,6 +227,9 @@ class ArchiveAndMainTests(unittest.TestCase):
 
       self.assertEqual(rc, 1)
       self.assertEqual(len(seen_cmds), 1)
+      self.assertEqual(
+        seen_cmds[0][:3], ["vpython3", "run.py", "adb:127.0.0.1:5555"]
+      )
       self.assertIn("--secrets", seen_cmds[0])
       self.assertIn("--variations-seed=new", seen_cmds[0])
       self.assertTrue((results_dir / "metrics.json").is_file())

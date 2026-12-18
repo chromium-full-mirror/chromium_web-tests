@@ -11,6 +11,8 @@ from datetime import datetime as dt
 from typing import TYPE_CHECKING
 from unittest import mock
 
+from crossbench.cli.config.driver import DriverConfig
+from crossbench.cli.config.driver_type import BrowserDriverType
 from runner import config as runner_config
 from runner.cli import run_tests
 
@@ -42,8 +44,10 @@ def _make_run_config(
   tests: list[runner_config.TestInvocationConfig],
 ) -> runner_config.RunConfig:
   return runner_config.RunConfig(
-    platform=runner_config.TargetPlatform.ANDROID,
-    device="192.168.231.100:5555",
+    driver=DriverConfig(
+      BrowserDriverType.ANDROID,
+      device_id="192.168.231.100:5555",
+    ),
     browser=None,
     secrets=None,
     upload=False,

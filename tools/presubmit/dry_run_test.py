@@ -27,7 +27,6 @@ class DryRunTest(unittest.TestCase):
       out_dir = Path(cmd[out_idx + 1])
       self.assertTrue(out_dir.is_dir())
       captured_out_dir.append(out_dir)
-      self.assertIn("--platform=local", cmd)
       self.assertIn("--browser=dry-run", cmd)
       self.assertIn("--dry-run", cmd)
       self.assertIn("--no-symlinks", cmd)

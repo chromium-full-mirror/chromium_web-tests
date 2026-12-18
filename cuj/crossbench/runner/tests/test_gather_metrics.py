@@ -10,20 +10,23 @@ import subprocess
 from pathlib import Path
 from unittest import mock
 
+from crossbench.cli.config.driver import DriverConfig
+from crossbench.cli.config.driver_type import BrowserDriverType
 from protos.perfetto.trace_summary import file_pb2, v2_metric_pb2
-from runner.config import Benchmark, RunConfig, TargetPlatform
+from runner.config import Benchmark, RunConfig
 from runner.gather_metrics import generate_metrics_json
 
 
 def _make_run_config(
   results_root: Path,
-  platform: TargetPlatform = TargetPlatform.ANDROID,
+  driver_type: BrowserDriverType = BrowserDriverType.ANDROID,
   browser: str | None = None,
   tag: str | None = None,
 ) -> RunConfig:
+  with mock.patch.object(DriverConfig, "validate"):
+    driver = DriverConfig(driver_type, device_id="localhost:5555")
   return RunConfig(
-    platform=platform,
-    device="localhost:5555",
+    driver=driver,
     browser=browser,
     secrets=None,
     upload=False,
@@ -138,7 +141,7 @@ def test_generate_metrics_json_press_benchmark_without_perfetto(
 
   run_cfg = _make_run_config(
     results_dir,
-    platform=TargetPlatform.ANDROID,
+    driver_type=BrowserDriverType.ANDROID,
     browser="chrome-latest-beta",
     tag="press-repro",
   )
@@ -248,7 +251,10 @@ def test_generate_metrics_json_chromeos_press_benchmark(tmp_path: Path) -> None:
   )
 
   run_cfg = _make_run_config(
-    results_dir, platform=TargetPlatform.CHROME_OS, browser=None, tag=None
+    results_dir,
+    driver_type=BrowserDriverType.CHROMEOS_SSH,
+    browser=None,
+    tag=None,
   )
 
   with (

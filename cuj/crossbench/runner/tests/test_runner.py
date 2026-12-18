@@ -18,16 +18,18 @@ from crossbench.action_runner.config import (
   VirtualDeviceConfig,
 )
 from crossbench.benchmarks.loading.input_source import InputSource
+from crossbench.cli.config.driver import DriverConfig
+from crossbench.cli.config.driver_type import BrowserDriverType
 from crossbench.runner.cooldown import CooldownConfig
 from runner import runner as runner_module
-from runner.config import CliConfig, Cuj, RunConfig, TargetPlatform
+from runner.config import CliConfig, Cuj, RunConfig
 from runner.config import TestInvocationConfig as InvocationConfig
 from runner.cooldown_config import CooldownPreset
 from runner.logging import LogCapture
 
 
 def _crossbench_args(
-  platform: TargetPlatform,
+  driver_type: BrowserDriverType,
   results_path: Path,
   log_buffer: LogCapture,
   crossbench_args: str = "",
@@ -51,9 +53,10 @@ def _crossbench_args(
       cooldown=cooldown,
     )
   )
+  with mock.patch.object(DriverConfig, "validate"):
+    driver = DriverConfig(driver_type)
   run_config = RunConfig(
-    platform=platform,
-    device=None,
+    driver=driver,
     browser=None,
     secrets=cli_secrets,
     upload=False,
@@ -94,13 +97,13 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
 
   def _execute(
     self,
-    platform: TargetPlatform,
+    driver_type: BrowserDriverType,
     virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
     cooldown: CooldownConfig | None = None,
     dry_run: bool = True,
   ) -> None:
     self.cmd = _crossbench_args(
-      platform,
+      driver_type,
       self.results_path,
       self.log_buffer,
       virtual_devices=virtual_devices,
@@ -109,17 +112,17 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     )
 
   def test_android_enables_audio_muted(self) -> None:
-    self._execute(platform=TargetPlatform.ANDROID)
+    self._execute(driver_type=BrowserDriverType.ANDROID)
     idx = self.cmd.index("--env")
     self.assertEqual(self.cmd[idx + 1], "{audio_muted:true}")
 
   def test_non_android_does_not_enable_audio_muted(self) -> None:
-    for platform in (
-      TargetPlatform.CHROME_OS,
-      TargetPlatform.LOCAL,
+    for driver_type in (
+      BrowserDriverType.CHROMEOS_SSH,
+      BrowserDriverType.WEB_DRIVER,
     ):
-      with self.subTest(platform=platform):
-        self._execute(platform=platform)
+      with self.subTest(driver_type=driver_type):
+        self._execute(driver_type=driver_type)
         self.assertNotIn("--env", self.cmd)
 
   def test_virtual_devices_passed_via_action_runner_config(self) -> None:
@@ -128,7 +131,9 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       DEFAULT_VIRTUAL_DEVICES[InputSource.TOUCH],
       DEFAULT_VIRTUAL_DEVICES[InputSource.MOUSE],
     )
-    self._execute(platform=TargetPlatform.ANDROID, virtual_devices=devices)
+    self._execute(
+      driver_type=BrowserDriverType.ANDROID, virtual_devices=devices
+    )
     idx = self.cmd.index("--action-runner-config")
     raw_config = self.cmd[idx + 1]
     self.assertEqual(
@@ -147,35 +152,38 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     )
 
   def test_empty_virtual_devices_omits_action_runner_config(self) -> None:
-    self._execute(platform=TargetPlatform.ANDROID, virtual_devices=())
+    self._execute(driver_type=BrowserDriverType.ANDROID, virtual_devices=())
     self.assertNotIn("--action-runner-config", self.cmd)
 
   def test_cooldown_passed_via_cooldown_config(self) -> None:
     steady = CooldownPreset.STEADY_STATE.to_cooldown_config()
-    for platform in (TargetPlatform.ANDROID, TargetPlatform.CHROME_OS):
-      with self.subTest(platform=platform):
-        self._execute(platform=platform, cooldown=steady, dry_run=False)
+    for driver_type in (
+      BrowserDriverType.ANDROID,
+      BrowserDriverType.CHROMEOS_SSH,
+    ):
+      with self.subTest(driver_type=driver_type):
+        self._execute(driver_type=driver_type, cooldown=steady, dry_run=False)
         idx = self.cmd.index("--cooldown-config")
         self.assertEqual(CooldownConfig.parse(self.cmd[idx + 1]), steady)
 
   def test_cooldown_passed_on_local_linux(self) -> None:
     steady = CooldownPreset.STEADY_STATE.to_cooldown_config()
     with mock.patch("sys.platform", "linux"):
-      self._execute(platform=TargetPlatform.LOCAL, cooldown=steady)
+      self._execute(driver_type=BrowserDriverType.WEB_DRIVER, cooldown=steady)
     idx = self.cmd.index("--cooldown-config")
     self.assertEqual(CooldownConfig.parse(self.cmd[idx + 1]), steady)
 
   def test_none_cooldown_omits_cooldown_config(self) -> None:
-    self._execute(platform=TargetPlatform.ANDROID, cooldown=None)
+    self._execute(driver_type=BrowserDriverType.ANDROID, cooldown=None)
     self.assertNotIn("--cooldown-config", self.cmd)
 
   def test_env_validation_defaults_to_warn(self) -> None:
-    self._execute(platform=TargetPlatform.ANDROID, dry_run=False)
+    self._execute(driver_type=BrowserDriverType.ANDROID, dry_run=False)
     idx = self.cmd.index("--env-validation")
     self.assertEqual(self.cmd[idx + 1], "warn")
 
   def test_dry_run_sets_env_validation_skip(self) -> None:
-    self._execute(platform=TargetPlatform.ANDROID, dry_run=True)
+    self._execute(driver_type=BrowserDriverType.ANDROID, dry_run=True)
     idx = self.cmd.index("--env-validation")
     self.assertEqual(self.cmd[idx + 1], "skip")
 
@@ -184,8 +192,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
   ) -> None:
     flags = self.results_path.parent / "browser-flags.hjson"
     dry_run_cfg = RunConfig(
-      platform=TargetPlatform.LOCAL,
-      device=None,
+      driver=DriverConfig.default(),
       browser="dry-run",
       secrets=None,
       upload=False,
@@ -197,12 +204,13 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       list_tests=False,
       tests=[],
     )
-    config = runner_module.get_local_browser_config(dry_run_cfg, flags, None)
+    config = json.loads(
+      runner_module.get_browser_config(dry_run_cfg, flags, None)
+    )
     self.assertEqual(config["browsers"]["dry-run"]["network"], "live")
 
     chrome_cfg = RunConfig(
-      platform=TargetPlatform.LOCAL,
-      device=None,
+      driver=DriverConfig.default(),
       browser="chrome",
       secrets=None,
       upload=False,
@@ -214,14 +222,71 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       list_tests=False,
       tests=[],
     )
-    chrome_config = runner_module.get_local_browser_config(
-      chrome_cfg, flags, None
+    chrome_config = json.loads(
+      runner_module.get_browser_config(chrome_cfg, flags, None)
     )
     self.assertNotIn("network", chrome_config["browsers"]["chrome"])
 
+  def test_remote_browser_config_serializes_driver_config(self) -> None:
+    flags = self.results_path.parent / "browser-flags.hjson"
+    adb_cfg = RunConfig(
+      driver=DriverConfig.parse_str("adb:192.168.0.5:5555"),
+      browser=None,
+      secrets=None,
+      upload=False,
+      results_root=self.results_path.parent,
+      tag=None,
+      debug=False,
+      dry_run=False,
+      no_symlinks=True,
+      list_tests=False,
+      tests=[],
+    )
+    adb_json = json.loads(
+      runner_module.get_browser_config(adb_cfg, flags, None, bypass_oobe=False)
+    )
+    self.assertEqual(
+      adb_json["browsers"]["chrome"]["driver"],
+      {
+        "type": "adb",
+        "device_id": "192.168.0.5:5555",
+        "settings": {"bypass_oobe": False},
+      },
+    )
+
+    with mock.patch.object(DriverConfig, "validate"):
+      cros_driver = DriverConfig.parse_str("cros:my-dut:2222")
+    cros_cfg = RunConfig(
+      driver=cros_driver,
+      browser=None,
+      secrets=None,
+      upload=False,
+      results_root=self.results_path.parent,
+      tag=None,
+      debug=False,
+      dry_run=False,
+      no_symlinks=True,
+      list_tests=False,
+      tests=[],
+    )
+    cros_json = json.loads(
+      runner_module.get_browser_config(cros_cfg, flags, None)
+    )
+    self.assertEqual(
+      cros_json["browsers"]["/opt/google/chrome/chrome"]["driver"],
+      {
+        "type": "chromeos-ssh",
+        "settings": {
+          "host": "my-dut",
+          "ssh_port": 2222,
+          "ssh_user": "root",
+        },
+      },
+    )
+
   def test_secrets_uses_test_config_when_cli_omitted(self) -> None:
     cmd = _crossbench_args(
-      TargetPlatform.ANDROID,
+      BrowserDriverType.ANDROID,
       self.results_path,
       self.log_buffer,
       test_secrets="gcp-secret://my-project/my-secret",
@@ -232,7 +297,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
 
   def test_secrets_cli_overrides_test_config(self) -> None:
     cmd = _crossbench_args(
-      TargetPlatform.ANDROID,
+      BrowserDriverType.ANDROID,
       self.results_path,
       self.log_buffer,
       test_secrets="gcp-secret://my-project/default-secret",
@@ -244,7 +309,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
 
   def test_secrets_omitted_when_neither_set(self) -> None:
     cmd = _crossbench_args(
-      TargetPlatform.ANDROID,
+      BrowserDriverType.ANDROID,
       self.results_path,
       self.log_buffer,
       dry_run=False,
@@ -253,7 +318,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
 
   def test_secrets_skipped_on_dry_run_unless_cli_provided(self) -> None:
     cmd_no_cli = _crossbench_args(
-      TargetPlatform.LOCAL,
+      BrowserDriverType.WEB_DRIVER,
       self.results_path,
       self.log_buffer,
       test_secrets="gcp-secret://my-project/my-secret",
@@ -262,7 +327,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     self.assertNotIn("--secrets", cmd_no_cli)
 
     cmd_with_cli = _crossbench_args(
-      TargetPlatform.LOCAL,
+      BrowserDriverType.WEB_DRIVER,
       self.results_path,
       self.log_buffer,
       test_secrets="gcp-secret://my-project/my-secret",

@@ -10,8 +10,10 @@ import enum
 import logging
 from concurrent.futures import Future
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Self, override
+from typing import TYPE_CHECKING, Any, Final, Self, override
 
+from crossbench.cli.config.driver import DriverConfig
+from crossbench.cli.config.driver_type import BrowserDriverType
 from crossbench.config import ConfigEnum, ConfigObject, ConfigParser
 from crossbench.parse import NumberParser, ObjectParser
 from rich.spinner import Spinner
@@ -23,6 +25,20 @@ if TYPE_CHECKING:
   from crossbench.cli.config.probe import ProbeConfig
   from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
   from crossbench.runner.cooldown import CooldownConfig
+
+SUPPORTED_DRIVER_TYPES: Final[frozenset[BrowserDriverType]] = frozenset(
+  (
+    BrowserDriverType.WEB_DRIVER,
+    BrowserDriverType.ANDROID,
+    BrowserDriverType.CHROMEOS_SSH,
+  )
+)
+
+_DEVICE_USAGE_HINT: Final[str] = (
+  "Accepted targets: omit for local, 'adb', an ADB serial or host:port, "
+  "'adb:<serial>', or 'cros:[user@]<host>[:port]' "
+  "(prefix ChromeOS SSH hosts with 'cros:')."
+)
 
 
 def parse_inline_page_config(value: object) -> dict[str, Any]:
@@ -43,14 +59,6 @@ class TestVariantAction(argparse.Action):
     if "ordered_tests_variants" not in vars(namespace):
       namespace.ordered_tests_variants = []
     namespace.ordered_tests_variants.append((option_string, values))
-
-
-@enum.unique
-class TargetPlatform(ConfigEnum):
-  ANDROID = ("adb", "Android via adb")
-  CHROME_OS = ("cros", "ChromeOS via ssh")
-  # A browser on this machine: Linux, macOS or Windows.
-  LOCAL = ("local", "local browser")
 
 
 @enum.unique
@@ -280,8 +288,7 @@ VARIATIONS_SEEDS: dict[str, str] = {
 
 @dataclasses.dataclass(frozen=True)
 class CliConfig:
-  platform: TargetPlatform
-  device: str | None
+  driver: DriverConfig
   browser: str | None
   tests: list[tuple[str, str]]
   secrets: str | None
@@ -299,10 +306,15 @@ class CliConfig:
   def from_cmdline(cls, argv: list[str]) -> CliConfig:  # noqa: C901
     parser = argparse.ArgumentParser()
     parser.add_argument(
-      "--platform", type=TargetPlatform.parse, default=TargetPlatform.LOCAL
-    )
-    parser.add_argument(
-      "--device", type=ObjectParser.non_empty_str, required=False
+      "device",
+      nargs="?",
+      default=None,
+      help=(
+        "Target device: omit to run locally, 'adb' (single attached Android "
+        "device), an ADB serial or host:port (e.g. '0a388e93', "
+        "'192.168.0.5:5555', 'adb:<serial>'), or a ChromeOS SSH host "
+        "('cros:[user@]<host>[:port]')."
+      ),
     )
     parser.add_argument(
       "--browser", type=ObjectParser.non_empty_str, required=False
@@ -335,7 +347,7 @@ class CliConfig:
       default=False,
       help=(
         "Instead of running the selected test variants, write the "
-        "browser and probe configs Crossbench would get for --platform "
+        "browser and probe configs Crossbench would get for the target device "
         "to a cb-config_<time> results directory, and print them with "
         "the browser flags, the page config and the Crossbench command "
         "line, e.g. to run a test with cb.py directly. Config files are "
@@ -356,11 +368,24 @@ class CliConfig:
 
     parsed = parser.parse_args(argv)
 
-    if parsed.platform == TargetPlatform.LOCAL:
+    if parsed.device is None or parsed.list:
+      driver = DriverConfig.default()
+    else:
+      try:
+        driver = DriverConfig.parse_str(parsed.device)
+      except (argparse.ArgumentTypeError, ValueError) as e:
+        parser.error(f"{e}. {_DEVICE_USAGE_HINT}")
+      if driver.driver_type not in SUPPORTED_DRIVER_TYPES:
+        parser.error(
+          f"Unsupported driver type '{driver.driver_type}'. "
+          f"{_DEVICE_USAGE_HINT}"
+        )
+
+    if driver.driver_type.is_local_browser and not parsed.list:
       logging.warning(
-        "The 'local' platform is not officially supported by this script. "
-        "You may need to tweak the probe config manually for some tests "
-        "to pass."
+        "Running against a local browser is not officially supported by this "
+        "script. You may need to tweak the probe config manually for some "
+        "tests to pass."
       )
 
     ordered = vars(parsed).get("ordered_tests_variants", [])
@@ -425,8 +450,7 @@ class CliConfig:
           parser.error(f"--variations-seed file not found: {variations_seed}")
 
     return CliConfig(
-      platform=parsed.platform,
-      device=parsed.device,
+      driver=driver,
       browser=parsed.browser,
       tests=tests_variants,
       secrets=secrets,
@@ -444,8 +468,7 @@ class CliConfig:
 
 @dataclasses.dataclass(frozen=True)
 class RunConfig:
-  platform: TargetPlatform
-  device: str | None
+  driver: DriverConfig
   browser: str | None
   secrets: str | None
   upload: bool
@@ -458,3 +481,7 @@ class RunConfig:
   tests: list[TestInvocationConfig]
   variations_seed: Path | None = None
   print_config: bool = False
+
+  @property
+  def driver_type(self) -> BrowserDriverType:
+    return self.driver.driver_type

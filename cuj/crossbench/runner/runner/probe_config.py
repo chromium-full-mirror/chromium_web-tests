@@ -29,12 +29,13 @@ import json
 import os
 from typing import TYPE_CHECKING, Any, Final
 
+from crossbench.cli.config.driver_type import BrowserDriverType
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.probes import all as cb_probes
 from google.protobuf import json_format, text_format
 from third_party.protoc import trace_config_pb2
 
-from runner.config import TargetPlatform, Test, TracingPreset
+from runner.config import Test, TracingPreset
 from runner.paths import (
   COMMON_METRICS_DIR,
   INTERNAL_SQL_PACKAGES,
@@ -81,8 +82,6 @@ NO_TRACING_PROBES: Final[tuple[ProbeConfig, ...]] = (
 DOWNLOADS_PROBE: Final[ProbeConfig] = ProbeConfig(cb_probes.DownloadsProbe)
 MEMINFO_PROBE: Final[ProbeConfig] = ProbeConfig(cb_probes.MeminfoProbe)
 
-DESKTOP_PLATFORMS = frozenset((TargetPlatform.LOCAL,))
-
 # Chrome only streams startup traces into a file on POSIX
 # (crbug.com/40736989), and Crossbench rejects these fields on Windows.
 WINDOWS_UNSUPPORTED_TRACE_CONFIG_FIELDS = (
@@ -92,13 +91,14 @@ WINDOWS_UNSUPPORTED_TRACE_CONFIG_FIELDS = (
 )
 
 
-def is_windows_target(platform: TargetPlatform) -> bool:
-  # Desktop runs use --platform local on every OS, so Windows is detected from
-  # the host OS.
-  return platform == TargetPlatform.LOCAL and os.name == "nt"
+def is_windows_target(driver_type: BrowserDriverType) -> bool:
+  # Local desktop runs use the host OS, so Windows is detected from os.name.
+  return driver_type.is_local_browser and os.name == "nt"
 
 
-def build_probe_config(test: Test, platform: TargetPlatform) -> dict[str, Any]:
+def build_probe_config(
+  test: Test, driver_type: BrowserDriverType
+) -> dict[str, Any]:
   """Returns the probe config of a test with a tracing preset."""
   assert test.tracing_preset, test.full_name
   if test.tracing_preset == TracingPreset.NO_TRACING:
@@ -120,7 +120,7 @@ def build_probe_config(test: Test, platform: TargetPlatform) -> dict[str, Any]:
     ProbeConfig(
       cb_probes.PerfettoProbe,
       config_dict={
-        "textproto": _trace_config(test.tracing_preset, platform),
+        "textproto": _trace_config(test.tracing_preset, driver_type),
         "start_tracing_sequence": "story_setup",
         "chrome_triggers": [
           _trigger_to_json(trigger) for trigger in test.chrome_triggers
@@ -129,7 +129,7 @@ def build_probe_config(test: Test, platform: TargetPlatform) -> dict[str, Any]:
     ),
   ]
   # The downloads probe only works on Android and ChromeOS.
-  if platform not in DESKTOP_PLATFORMS:
+  if driver_type.is_android or driver_type == BrowserDriverType.CHROMEOS_SSH:
     probes.append(DOWNLOADS_PROBE)
   probes.append(MEMINFO_PROBE)
   return {
@@ -157,10 +157,10 @@ def _trigger_to_json(trigger: ChromeTriggerConfig) -> dict[str, Any]:
 
 
 def _trace_config(
-  preset: TracingPreset, platform: TargetPlatform
+  preset: TracingPreset, driver_type: BrowserDriverType
 ) -> str | dict[str, Any]:
   path = preset.trace_config
-  if not is_windows_target(platform):
+  if not is_windows_target(driver_type):
     return str(path)
   # The checked-in file stays as is: only the config used for this run drops
   # the fields Chrome can't use on Windows.
@@ -173,7 +173,7 @@ def _trace_config(
 
 
 def write_probe_config(
-  test: Test, platform: TargetPlatform, path: Path
+  test: Test, driver_type: BrowserDriverType, path: Path
 ) -> Path | None:
   """Writes the probe config of test to path. Without a tracing preset there
   is none: Crossbench uses the benchmark's own default probes."""
@@ -181,7 +181,7 @@ def write_probe_config(
     return None
   path.parent.mkdir(parents=True, exist_ok=True)
   path.write_text(
-    json.dumps(build_probe_config(test, platform), indent=2) + "\n",
+    json.dumps(build_probe_config(test, driver_type), indent=2) + "\n",
     encoding="utf-8",
   )
   return path

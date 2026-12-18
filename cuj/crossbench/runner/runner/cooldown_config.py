@@ -26,6 +26,7 @@ import enum
 import json
 import sys
 
+from crossbench.cli.config.driver_type import BrowserDriverType
 from crossbench.config import ConfigEnum
 from crossbench.plt.thermal import ThermalStatus
 from crossbench.runner.cooldown import (
@@ -40,8 +41,6 @@ from crossbench.runner.cooldown import (
   ThermalStatusGate,
   ThermalSteadyGate,
 )
-
-from runner.config import TargetPlatform
 
 STEADY_STATE_GATES: tuple[CooldownGate, ...] = (
   ThermalSteadyGate(),
@@ -118,12 +117,15 @@ def _is_linux_host() -> bool:
 
 
 def _gate_supported_on_platform(
-  gate: CooldownGate, platform: TargetPlatform | None
+  gate: CooldownGate, driver_type: BrowserDriverType
 ) -> bool:
   if isinstance(gate, (ThermalStatusGate, HalTemperatureGate)):
-    return platform == TargetPlatform.ANDROID
+    return driver_type == BrowserDriverType.ANDROID
   if isinstance(gate, PosixCooldownGate):
-    if platform in (TargetPlatform.ANDROID, TargetPlatform.CHROME_OS):
+    if driver_type in (
+      BrowserDriverType.ANDROID,
+      BrowserDriverType.CHROMEOS_SSH,
+    ):
       return True
     return _is_linux_host()
   return True
@@ -131,7 +133,7 @@ def _gate_supported_on_platform(
 
 def resolve_cooldown_for_platform(
   cooldown: CooldownConfig,
-  platform: TargetPlatform | None,
+  driver_type: BrowserDriverType,
 ) -> CooldownConfig | None:
   """Adapts a CooldownConfig to what the target platform supports.
 
@@ -147,7 +149,7 @@ def resolve_cooldown_for_platform(
   supported_gates = tuple(
     gate
     for gate in cooldown.gates
-    if _gate_supported_on_platform(gate, platform)
+    if _gate_supported_on_platform(gate, driver_type)
   )
   if not supported_gates:
     if not cooldown.min_delay:
@@ -160,12 +162,12 @@ def resolve_cooldown_for_platform(
 
 def build_cooldown_args(
   cooldown: CooldownConfig | None,
-  platform: TargetPlatform | None,
+  driver_type: BrowserDriverType,
 ) -> list[str]:
   """Returns Crossbench CLI args for cooldown adapted to platform."""
   if cooldown is None:
     return []
-  resolved = resolve_cooldown_for_platform(cooldown, platform)
+  resolved = resolve_cooldown_for_platform(cooldown, driver_type)
   if resolved is None:
     return []
   return [

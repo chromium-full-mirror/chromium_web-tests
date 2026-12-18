@@ -68,6 +68,7 @@ import math
 import subprocess
 from typing import TYPE_CHECKING, Any
 
+from crossbench.cli.config.driver_type import BrowserDriverType
 from protos.perfetto.trace_summary import file_pb2, v2_metric_pb2
 
 from runner.paths import THIRD_PARTY_CROSSBENCH, WEB_TESTS_ROOT
@@ -357,6 +358,16 @@ def _parse_benchmark_score_csv(  # noqa: C901
   return metrics
 
 
+def _platform_metadata_name(driver_type: BrowserDriverType) -> str:
+  if driver_type == BrowserDriverType.ANDROID:
+    return "adb"
+  if driver_type == BrowserDriverType.CHROMEOS_SSH:
+    return "cros"
+  if driver_type == BrowserDriverType.WEB_DRIVER:
+    return "local"
+  return driver_type.to_json()
+
+
 def generate_metrics_json(
   results_dir: Path, run_config: RunConfig | None = None
 ) -> None:
@@ -440,7 +451,7 @@ def generate_metrics_json(
           )
 
   if run_config is not None:
-    metadata["platform"] = str(run_config.platform)
+    metadata["platform"] = _platform_metadata_name(run_config.driver_type)
     metadata["requested_browser"] = run_config.browser or ""
     metadata["tag"] = run_config.tag or ""
 

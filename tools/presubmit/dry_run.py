@@ -51,7 +51,6 @@ def run_dry_run(
     cmd = [
       python_executable,
       str(RUNNER_SCRIPT),
-      "--platform=local",
       "--browser=dry-run",
       "--dry-run",
       "--no-symlinks",
