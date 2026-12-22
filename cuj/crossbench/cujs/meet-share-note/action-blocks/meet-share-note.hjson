@@ -4,76 +4,41 @@
 {
   template: ../../../common-action-blocks/meet/meet-note-template.hjson
   args: {
-    MEETING_SETUP_ACTIONS: [
-      // Switch to the Meet window to start presenting
-      {
-        action: switch_tab
-        url: https://meet.google.com
-        timeout: 15s
-      }
-      {
-        action: wait
-        duration: 2s
-      }
-      // Click the screen share / present button in Google Meet controls bar
-      {
-        action: click
-        position: {
-          selector: "[aria-label='Present now'], [aria-label='Share screen'], [aria-label='Share your screen'], button[aria-label*='Present'], button[aria-label*='Share screen']"
-          required: true
-          scroll_into_view: true
-          wait: true
+    MEETING_SETUP_ACTIONS: {
+      template: [
+        $[...OPEN_PICKER]
+        $[...SHARE_DIALOG_ACTIONS]
+        $[...CONFIRM_PICKER]
+        // Switch back to the Docs window to take notes
+        {
+          action: switch_tab
+          url: https://docs.google.com/document
+          timeout: 15s
         }
-        source: touch
-        timeout: 10s
-      }
-      // Wait for SystemUI screen share picker dialog to appear
-      {
-        action: wait
-        duration: 3s
-      }
-      $[...SHARE_DIALOG_ACTIONS]
-      {
-        action: wait
-        duration: 1s
-      }
-      // Click the Share confirmation button in the picker
-      {
-        action: click
-        position: {
-          pkg: com.android.systemui
-          res: ShareButton
-          required: true
+        {
+          action: wait
+          duration: 2s
         }
-        source: touch
-        timeout: 10s
-      }
-      {
-        action: wait
-        duration: 3s
-      }
-      // Switch back to the Docs window to take notes
-      {
-        action: switch_tab
-        url: https://docs.google.com/document
-        timeout: 15s
-      }
-      {
-        action: wait
-        duration: 2s
-      }
-      // Ensure the canvas editor is focused
-      {
-        action: click
-        position: {
-          selector: div.kix-page-paginated.canvas-first-page
-          required: true
-          wait: true
+        // Ensure the canvas editor is focused
+        {
+          action: click
+          position: {
+            selector: div.kix-page-paginated.canvas-first-page
+            required: true
+            wait: true
+          }
+          source: touch
+          timeout: 10s
         }
-        source: touch
-        timeout: 10s
+      ]
+      args: {
+        OPEN_PICKER: ../../../common-action-blocks/meet/in-call/start-presenting-android-open-picker.hjson
+        CONFIRM_PICKER: ../../../common-action-blocks/meet/in-call/start-presenting-android-confirm.hjson
       }
-    ]
+      unbound_args: [
+        SHARE_DIALOG_ACTIONS
+      ]
+    }
   }
   unbound_args: [
     SHARE_DIALOG_ACTIONS

@@ -1,0 +1,29 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Starts presenting from the Meet tab on Android (desktop) Chrome, which uses
+// the SystemUI MediaProjection picker. Part 1/2: switches to the Meet tab and
+// opens the picker. Follow up with actions that select the capture source in
+// the picker (tab / app window / entire screen) and then
+// start-presenting-android-confirm.hjson.
+[
+  // Switch to the Meet window to start presenting.
+  {
+    action: switch_tab
+    url: https://meet.google.com
+    timeout: 15s
+  }
+  // Click the screen share / present button in the Google Meet control bar.
+  {
+    action: click
+    position: {
+      selector: "[aria-label='Present now'], [aria-label='Share screen'], [aria-label='Share your screen'], button[aria-label*='Present'], button[aria-label*='Share screen']"
+      required: true
+      scroll_into_view: true
+      wait: true
+    }
+    source: touch
+    timeout: 10s
+  }
+]

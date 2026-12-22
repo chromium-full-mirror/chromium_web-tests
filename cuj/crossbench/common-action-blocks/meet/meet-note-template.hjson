@@ -28,7 +28,7 @@
               {
                 action: click
                 position: {
-                  selector: "xpath///button[.//span[text()='Allow microphone and camera']]"
+                  selector: xpath///button[.//span[text()='Allow microphone and camera']]
                   required: false
                   wait: true
                 }
@@ -86,7 +86,9 @@
           ]
         }
         share-notes: {
-          actions: $[MEETING_SETUP_ACTIONS]
+          actions: [
+            $[...MEETING_SETUP_ACTIONS]
+          ]
         }
         take-notes: {
           args: {

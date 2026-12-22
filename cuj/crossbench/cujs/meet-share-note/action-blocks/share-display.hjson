@@ -4,34 +4,7 @@
 {
   template: ./meet-share-note.hjson
   args: {
-    SHARE_DIALOG_ACTIONS: [
-      // Switch to "Share entire screen" mode in the SystemUI share picker
-      {
-        action: click
-        position: {
-          pkg: com.android.systemui
-          res: ShareEntireScreenOption
-          required: true
-        }
-        source: touch
-        timeout: 10s
-      }
-      {
-        action: wait
-        duration: 1s
-      }
-      // Select the internal display in the display list
-      {
-        action: click
-        position: {
-          pkg: com.android.systemui
-          text: Internal Display
-          required: true
-        }
-        source: touch
-        timeout: 10s
-      }
-    ]
+    SHARE_DIALOG_ACTIONS: ../../../common-action-blocks/meet/in-call/picker-screen-android.hjson
   }
   unbound_args: [
     NUM_BOTS

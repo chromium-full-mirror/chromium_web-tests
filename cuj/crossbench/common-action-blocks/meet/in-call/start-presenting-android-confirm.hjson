@@ -1,0 +1,26 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Part 2/2 of starting a presentation on Android: confirms the SystemUI
+// picker and waits until the "Stop presenting" control appears. See
+// start-presenting-android-open-picker.hjson.
+[
+  // Click the Share confirmation button in the picker.
+  {
+    action: click
+    position: {
+      pkg: com.android.systemui
+      res: ShareButton
+      required: true
+    }
+    source: touch
+    timeout: 10s
+  }
+  {
+    action: wait_for_element
+    selector: xpath///button[contains(., 'Stop presenting') or contains(., 'Stop sharing') or @aria-label='Stop presenting' or @aria-label='Stop sharing']
+    or_more: true
+    timeout: 20s
+  }
+]
