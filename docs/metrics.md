@@ -183,6 +183,16 @@ metric_spec: {
 
 Place your new metric definition files in `cuj/crossbench/common-metrics/`.
 
+#### Metrics with Several Samples per Trace
+
+If a trace yields several samples of a metric (e.g. latencies), do not aggregate
+them in SQL: averaging per-trace percentiles across iterations is biased. Output
+one row per sample and set `dimension_uniqueness: NOT_UNIQUE` in the
+`metric_spec` or `metric_template_spec` instead. `gather_metrics.py` then marks
+the metric with `is_sample_series` in `metrics.json`, and the analysis tools
+derive the average, percentiles, and maximum from the samples of all iterations.
+See `cuj/crossbench/common-metrics/meet_jank.textproto` for an example.
+
 ### Step 3: Enable the Metric in `web-tests-config.hjson`
 
 Finally, enable your new metric for a test by adding the path to your

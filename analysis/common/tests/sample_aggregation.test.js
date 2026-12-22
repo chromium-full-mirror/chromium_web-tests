@@ -211,4 +211,42 @@ describe('raw sample-series pooled aggregation', () => {
     assert.strictEqual(filtered[1].missingData, false);
     assert.strictEqual(filtered[1].units, 'TIME_MILLIS');
   });
+
+  it('pools metrics flagged with is_sample_series, whatever their name', () => {
+    const metric = (values, isSampleSeries) => ({
+      test_name: 'meet',
+      metric: 'cuj.meet_latency-leave',
+      values,
+      units: 'TIME_MILLIS',
+      improvement_direction: 'down',
+      ...(isSampleSeries && {is_sample_series: true}),
+    });
+    const analyze = (isSampleSeries) => {
+      const dataset = (value) => makeDataset([
+        metric(Array(20).fill(value), isSampleSeries),
+      ]);
+      return analyzeTestMetrics(
+          'meet', buildDataModel({
+            groups: [
+              {name: 'baseline', _rawStrings: [dataset(100)]},
+              {name: 'exp', _rawStrings: [dataset(200)]},
+            ],
+          }));
+    };
+
+    const flagged = analyze(true);
+    assert.deepStrictEqual(
+        flagged.map((r) => r.aggMode),
+        ['avg', 'p50', 'p75', 'p90', 'p95', 'p99', 'max'],
+    );
+    for (const r of flagged) {
+      assert.strictEqual(r.metricName, 'cuj.meet_latency-leave');
+      assert.deepStrictEqual(r.groupCounts, [1, 1]);
+      assert.strictEqual(r.comparisons[0].insufficientData, true);
+    }
+
+    const unflagged = analyze(false);
+    assert.deepStrictEqual(unflagged.map((r) => r.aggMode), ['raw']);
+    assert.deepStrictEqual(unflagged[0].groupCounts, [20, 20]);
+  });
 });

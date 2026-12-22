@@ -27,6 +27,7 @@ Each entry in `metrics.json` has the form:
 ```
 - When `variant` is non-empty and not `"default"`, `parseDataset()` formats the test name as `"<test_name> (<variant>)"` (e.g., `"tab-stress (heavy)"`, `"meet-note (4p)"`).
 - Multiple runs/iterations in the same `metrics.json` (or across multiple `metrics.json` paths in the same `datasetGroup`) have their `values` arrays concatenated into a single sample distribution per `(testName, metricName)`.
+- Entries with `"is_sample_series": true` come from metrics that declare `dimension_uniqueness: NOT_UNIQUE`; their `values` are the raw samples of one iteration. The analyzer pools them into `avg`, `p50`-`p99`, and `max` rows and tests significance per iteration, not per sample.
 
 ---
 

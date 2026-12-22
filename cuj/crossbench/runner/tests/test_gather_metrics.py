@@ -589,6 +589,7 @@ def test_generate_metrics_json_deduplicates_symlinked_v2_metrics_pb(
       "values": [10000.0],
       "units": "TIME_MICROS",
       "improvement_direction": "down",
+      "is_sample_series": True,
     }
   ]
 
@@ -655,6 +656,7 @@ def test_generate_metrics_json_groups_not_unique_v2_samples_per_iteration(
       "values": [10000.0, 20000.0, 50000.0],
       "units": "TIME_MICROS",
       "improvement_direction": "down",
+      "is_sample_series": True,
     },
     {
       "test_name": "docs",
@@ -664,6 +666,7 @@ def test_generate_metrics_json_groups_not_unique_v2_samples_per_iteration(
       "values": [15000.0],
       "units": "TIME_MICROS",
       "improvement_direction": "down",
+      "is_sample_series": True,
     },
     {
       "test_name": "docs",
@@ -673,5 +676,6 @@ def test_generate_metrics_json_groups_not_unique_v2_samples_per_iteration(
       "values": [12000.0, 18000.0],
       "units": "TIME_MICROS",
       "improvement_direction": "down",
+      "is_sample_series": True,
     },
   ]

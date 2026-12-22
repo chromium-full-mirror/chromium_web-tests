@@ -147,10 +147,16 @@ export function analyzeTestMetrics(testName, dataModel) {
   // so legacy pre-aggregated summary rows are not duplicated alongside them.
   const supersededAggKeys = new Set();
 
+  // Datasets gathered before `is_sample_series` was recorded are recognized by
+  // metric name.
+  const isSampleSeries = (metricName) => isSampleSeriesMetric(metricName) ||
+      groupMetrics.some((metrics) => metrics.get(metricName)?.isSampleSeries);
+
   // First pass: process raw sample-series metrics using pooled quantiles and
   // iteration-level (cluster) permutation tests.
   for (const metricName of allMetricNames) {
-    if (!isSampleSeriesMetric(metricName)) continue;
+    if (!isSampleSeries(metricName))
+      continue;
 
     const groupDataList = groupMetrics.map((metrics) =>
       metrics.get(metricName),
@@ -275,7 +281,8 @@ export function analyzeTestMetrics(testName, dataModel) {
 
   // Second pass: standard scalar/summary metrics.
   for (const metricName of allMetricNames) {
-    if (isSampleSeriesMetric(metricName)) continue;
+    if (isSampleSeries(metricName))
+      continue;
 
     const displayName = getDisplayName(metricName);
     const aggMode = getAggregationMode(metricName);

@@ -51,7 +51,11 @@ to `[]` and `system_ram_bytes` defaults to `null`).
       "metric": "Score",             # The specific metric name
       "values": [36.7, 37.1],        # Array of float values
       "units": "score",
-      "improvement_direction": "up"  # 'up', 'down', or ''
+      "improvement_direction": "up",  # 'up', 'down', or ''
+      # Only present (and true) for Perfetto v2 metrics that declare
+      # `dimension_uniqueness: NOT_UNIQUE`: "values" holds the raw samples of a
+      # single iteration rather than one value per iteration.
+      "is_sample_series": true
     },
     ...
   ]
@@ -199,6 +203,7 @@ def _parse_v2_metrics(
 ) -> list[dict[str, Any]]:
 
   metric_polarity = v2_metric_pb2.TraceMetricV2Spec.MetricPolarity
+  uniqueness = v2_metric_pb2.TraceMetricV2Spec.DimensionUniqueness
   grouped: dict[str, dict[str, Any]] = {}
   summary = file_pb2.TraceSummary()
   summary.ParseFromString(pb_file.read_bytes())
@@ -247,6 +252,8 @@ def _parse_v2_metrics(
             "units": unit,
             "improvement_direction": imp_dir,
           }
+          if spec.dimension_uniqueness == uniqueness.NOT_UNIQUE:
+            grouped[metric_name]["is_sample_series"] = True
         else:
           entry["values"].append(val)
   return list(grouped.values())

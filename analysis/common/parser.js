@@ -201,6 +201,7 @@ export function parseDataset(jsonInput) {
             iterations: [],
             units: metric.units || '',
             improvement_direction: metric.improvement_direction || '',
+            isSampleSeries: false,
           });
         }
 
@@ -209,6 +210,7 @@ export function parseDataset(jsonInput) {
           [metric.values];
         const numericVals = vals.map(Number).filter((v) => !isNaN(v));
         const entry = testMap.get(metricName);
+        entry.isSampleSeries ||= metric.is_sample_series === true;
         entry.values.push(...numericVals);
         if (numericVals.length > 0) {
           entry.iterations.push(numericVals);
