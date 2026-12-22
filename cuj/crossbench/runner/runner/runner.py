@@ -141,8 +141,6 @@ def _platform_probe_args(
       "generate_timestrip:false,merge_runs:false,"
       "max_height:480,bit_rate:1000000,time_limit:0"
     )
-    if driver_type.is_android:
-      video_opts += ",codec_name:'c2.android.avc.encoder'"
     args += ["--probe", f"video:{{{video_opts}}}"]
   return args
 

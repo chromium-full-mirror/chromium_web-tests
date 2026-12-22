@@ -38,6 +38,7 @@ def _crossbench_args(
   test_secrets: str | None = None,
   cli_secrets: str | None = None,
   cooldown: CooldownConfig | None = None,
+  record_video: bool = False,
   dry_run: bool = True,
 ) -> list[str]:
   config = InvocationConfig(
@@ -51,7 +52,8 @@ def _crossbench_args(
       virtual_devices=virtual_devices,
       secrets=test_secrets,
       cooldown=cooldown,
-    )
+    ),
+    record_video=record_video,
   )
   with mock.patch.object(DriverConfig, "validate"):
     driver = DriverConfig(driver_type)
@@ -100,6 +102,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
     driver_type: BrowserDriverType,
     virtual_devices: tuple[VirtualDeviceConfig, ...] = (),
     cooldown: CooldownConfig | None = None,
+    record_video: bool = False,
     dry_run: bool = True,
   ) -> None:
     self.cmd = _crossbench_args(
@@ -108,6 +111,7 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       self.log_buffer,
       virtual_devices=virtual_devices,
       cooldown=cooldown,
+      record_video=record_video,
       dry_run=dry_run,
     )
 
@@ -124,6 +128,25 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       with self.subTest(driver_type=driver_type):
         self._execute(driver_type=driver_type)
         self.assertNotIn("--env", self.cmd)
+
+  def test_record_video_omits_codec_override_on_android(self) -> None:
+    expected_video_probe = (
+      "video:{generate_timestrip:false,merge_runs:false,"
+      "max_height:480,bit_rate:1000000,time_limit:0}"
+    )
+    for driver_type in (
+      BrowserDriverType.ANDROID,
+      BrowserDriverType.CHROMEOS_SSH,
+    ):
+      with self.subTest(driver_type=driver_type):
+        self._execute(driver_type=driver_type, record_video=True)
+        video_probes = [
+          self.cmd[i + 1]
+          for i, arg in enumerate(self.cmd)
+          if arg == "--probe" and self.cmd[i + 1].startswith("video:")
+        ]
+        self.assertEqual(video_probes, [expected_video_probe])
+        self.assertNotIn("codec_name", expected_video_probe)
 
   def test_virtual_devices_passed_via_action_runner_config(self) -> None:
     devices = (
