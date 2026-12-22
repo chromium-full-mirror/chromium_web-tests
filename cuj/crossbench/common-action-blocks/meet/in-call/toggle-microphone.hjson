@@ -1,0 +1,48 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Mutes and unmutes the microphone once through the in-call control bar and
+// verifies the control state after each click.
+[
+  {
+    action: click
+    position: {
+      selector: button[aria-label^='Turn off microphone']
+      required: true
+      wait: true
+    }
+    source: touch
+    timeout: 5s
+  }
+  {
+    action: wait_for_element
+    selector: button[aria-label^='Turn on microphone']
+    timeout: 5s
+  }
+  // Brief pause between mute and unmute so the audio state settles.
+  {
+    action: wait
+    duration: 1s
+  }
+  {
+    action: click
+    position: {
+      selector: button[aria-label^='Turn on microphone']
+      required: true
+      wait: true
+    }
+    source: touch
+    timeout: 5s
+  }
+  {
+    action: wait_for_element
+    selector: button[aria-label^='Turn off microphone']
+    timeout: 5s
+  }
+  // Brief pause after unmute before the next action or toggle iteration.
+  {
+    action: wait
+    duration: 1s
+  }
+]

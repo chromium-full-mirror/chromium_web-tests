@@ -1,0 +1,88 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Turns background blur on while in a call, through More options >
+// Backgrounds and effects. Records `meet-latency.blur_ui` (click until the
+// toggle reports the pressed state; UI only, not effects pipeline startup).
+[
+  {
+    action: click
+    position: {
+      selector: button[aria-label='More options']
+      required: true
+      wait: true
+    }
+    source: touch
+    verify: xpath///*[@role='menuitem' and contains(., 'Backgrounds and effects')]
+    attempts: 3
+    timeout: 5s
+  }
+  // Wait for the menu animation to finish.
+  {
+    action: wait
+    duration: 1s
+  }
+  {
+    action: click
+    position: {
+      selector: xpath///*[@role='menuitem' and contains(., 'Backgrounds and effects')]
+      required: true
+      wait: true
+    }
+    source: touch
+    verify: xpath///*[@aria-label='Blur your background']
+    attempts: 3
+    timeout: 5s
+  }
+  // Wait for the side panel animation to finish.
+  {
+    action: wait
+    duration: 1s
+  }
+  {
+    action: js
+    script: performance.mark("meet-click.blur-true")
+  }
+  // Assumes background blur starts off (callers should join with
+  // `BACKGROUND_BLUR: "false"`). Crossbench forbids `attempts > 1` on
+  // `required: false` clicks, and silently skipping would skew
+  // `meet-latency.blur_ui`.
+  {
+    action: click
+    position: {
+      selector: xpath///*[@aria-label='Blur your background' and @aria-pressed!='true']
+      required: true
+      scroll_into_view: true
+      wait: true
+    }
+    source: touch
+    verify: xpath///*[@aria-label='Blur your background' and @aria-pressed='true']
+    attempts: 3
+    timeout: 10s
+  }
+  {
+    action: js
+    script: performance.measure("meet-latency.blur_ui", "meet-click.blur-true")
+  }
+  // Close the effects side panel (scoped to avoid matching unrelated dialogs
+  // such as "Camera might be blocked").
+  {
+    action: click
+    position: {
+      selector: aside[aria-label='Side panel'] button[aria-label='Close']
+      required: true
+      wait: true
+    }
+    source: touch
+  }
+  {
+    action: wait_for_condition
+    condition:
+      '''
+      const btn = document.querySelector("aside[aria-label='Side panel'] button[aria-label='Close']");
+      return !btn || btn.offsetParent === null;
+      '''
+    timeout: 5s
+  }
+]

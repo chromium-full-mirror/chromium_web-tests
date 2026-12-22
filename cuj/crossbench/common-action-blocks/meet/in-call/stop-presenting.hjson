@@ -1,0 +1,43 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Stops presenting from the Meet tab and waits until the stop control
+// disappears.
+//
+// NOTE: Whether the OS capture indicator turns off cannot be observed by the
+// automation.
+[
+  {
+    action: switch_tab
+    url: https://meet.google.com
+    timeout: 15s
+  }
+  // Dismiss in-call tips (e.g. "Others may see your video differently")
+  // that would otherwise cover the controls.
+  {
+    action: click
+    position: {
+      selector: xpath///button[contains(., 'Got it')]
+      required: false
+      wait: true
+    }
+    source: touch
+    timeout: 2s
+  }
+  {
+    action: click
+    position: {
+      selector: xpath///button[contains(., 'Stop presenting') or contains(., 'Stop sharing') or @aria-label='Stop presenting' or @aria-label='Stop sharing']
+      required: true
+      wait: true
+    }
+    source: touch
+    timeout: 10s
+  }
+  {
+    action: wait_for_element
+    selector: xpath///body[not(//button[contains(., 'Stop presenting') or contains(., 'Stop sharing') or @aria-label='Stop presenting' or @aria-label='Stop sharing'])]
+    timeout: 10s
+  }
+]

@@ -1,0 +1,52 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Leaves the current call through the "Leave call" button and verifies that
+// the call was left cleanly. Leaving (rather than closing the tab) also
+// flushes the end-of-call WebRTC UMA histograms.
+{
+  actions: [
+    // Dismiss in-call tips (e.g. "Others may see your video differently")
+    // that would otherwise swallow the click on the leave button. They can
+    // pop up with a delay (e.g. after presenting stops), so wait briefly.
+    {
+      action: click
+      position: {
+        selector: xpath///button[@data-mdc-dialog-action='ok' and contains(., 'Got it')]
+        required: false
+        wait: true
+      }
+      source: touch
+      timeout: 3s
+    }
+    {
+      action: js
+      script: performance.mark("meet-click.leave")
+    }
+    {
+      action: click
+      position: {
+        selector: "[aria-label='Leave call']"
+        required: true
+        wait: true
+      }
+      source: touch
+      timeout: 10s
+    }
+    {
+      action: wait_for_element
+      selector: xpath///*[contains(text(), 'You left the meeting') or contains(text(), 'Rejoin')]
+      or_more: true
+      timeout: 15s
+    }
+    {
+      action: js
+      script:
+        '''
+        performance.measure("meet-latency.leave", "meet-click.leave");
+        performance.mark("meet-left");
+        '''
+    }
+  ]
+}

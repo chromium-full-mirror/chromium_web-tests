@@ -1,0 +1,51 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+// Turns the camera off and on once through the in-call control bar and
+// verifies the control state after each click.
+//
+// NOTE: Camera frame flow and the camera privacy LED state cannot be observed
+// by the automation.
+[
+  {
+    action: click
+    position: {
+      selector: button[aria-label^='Turn off camera']
+      required: true
+      wait: true
+    }
+    source: touch
+    timeout: 5s
+  }
+  {
+    action: wait_for_element
+    selector: button[aria-label^='Turn on camera']
+    timeout: 5s
+  }
+  // Give the platform time to fully release the camera.
+  {
+    action: wait
+    duration: 3s
+  }
+  {
+    action: click
+    position: {
+      selector: button[aria-label^='Turn on camera']
+      required: true
+      wait: true
+    }
+    source: touch
+    timeout: 5s
+  }
+  {
+    action: wait_for_element
+    selector: button[aria-label^='Turn off camera']
+    timeout: 5s
+  }
+  // Give the camera stream time to stabilize before the next action.
+  {
+    action: wait
+    duration: 2s
+  }
+]
