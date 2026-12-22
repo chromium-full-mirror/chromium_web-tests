@@ -9,7 +9,13 @@
         meet-setup: {
           args: {
             CLICK_INPUT_SOURCE: touch
-            TTL_SECS: 240
+            BOTS: {
+              num_of_bots: $[NUM_BOTS]
+              ttl_secs: 240
+            }
+            SEND_RESOLUTION: High definition (720p)
+            RECEIVE_RESOLUTION: Full high definition (1080p)
+            JOIN_LABEL: ""
             MEET_TARGET: _self
             POST_CREATION_ACTIONS: []
             PERMISSION_ACTIONS: []

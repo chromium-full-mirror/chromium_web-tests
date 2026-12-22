@@ -50,7 +50,13 @@
         setup: {
           template: ../../../common-action-blocks/meet/create-and-join-meeting.hjson
           args: {
-            TTL_SECS: 300
+            BOTS: {
+              num_of_bots: $[NUM_BOTS]
+              ttl_secs: 300
+            }
+            SEND_RESOLUTION: High definition (720p)
+            RECEIVE_RESOLUTION: Full high definition (1080p)
+            JOIN_LABEL: ""
             POST_CREATION_ACTIONS: [
               {
                 action: meet_script

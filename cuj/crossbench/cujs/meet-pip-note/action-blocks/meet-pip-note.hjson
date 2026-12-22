@@ -14,7 +14,13 @@
         start-new-meeting: {
           template: ../../../common-action-blocks/meet/create-and-join-meeting.hjson
           args: {
-            TTL_SECS: 360
+            BOTS: {
+              num_of_bots: $[NUM_BOTS]
+              ttl_secs: 360
+            }
+            SEND_RESOLUTION: High definition (720p)
+            RECEIVE_RESOLUTION: Full high definition (1080p)
+            JOIN_LABEL: ""
             CLICK_INPUT_SOURCE: touch
             POST_CREATION_ACTIONS: []
             PERMISSION_ACTIONS: []

@@ -9,7 +9,13 @@
         start-new-meeting: {
           template: ./create-and-join-meeting.hjson
           args: {
-            TTL_SECS: 240
+            BOTS: {
+              num_of_bots: $[NUM_BOTS]
+              ttl_secs: 240
+            }
+            SEND_RESOLUTION: High definition (720p)
+            RECEIVE_RESOLUTION: Full high definition (1080p)
+            JOIN_LABEL: ""
             MEET_TARGET: _self
             CLICK_INPUT_SOURCE: touch
             POST_CREATION_ACTIONS: []

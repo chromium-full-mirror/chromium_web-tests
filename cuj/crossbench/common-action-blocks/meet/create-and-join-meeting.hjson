@@ -1,14 +1,30 @@
 // Copyright 2025 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+
+// Parameterized "create a Meet with bot participants and join it" block.
+//
+// Args:
+//   BOTS: AddBotsConfig dict passed to the `meet_create` action
+//     (num_of_bots, ttl_secs, requested_layout, video_fps, mute_audio, ...).
+//   SEND_RESOLUTION / RECEIVE_RESOLUTION: aria-label of the option in Meet's
+//     Settings > Video dropdowns, e.g. "High definition (720p)" or
+//     "Full high definition (1080p)".
+//   BACKGROUND_BLUR: "true" / "false".
+//   JOIN_LABEL: suffix for the join latency names, e.g. ".cold" (or "").
+//   MEET_TARGET, CLICK_INPUT_SOURCE, PERMISSION_ACTIONS, POST_CREATION_ACTIONS.
+//
+// Records the greenroom-ready and join latencies via `performance.measure`
+// (`meet-latency.greenroom_ready<JOIN_LABEL>`,
+// `meet-latency.join_to_video<JOIN_LABEL>`). Callers that use phase-based
+// metrics should emit `performance.mark('meet-phase', {detail: 'setup'})`
+// inside PERMISSION_ACTIONS so legacy callers without phase marks stay in the
+// default phase.
 {
   actions: [
     {
       action: meet_create
-      bots: {
-        num_of_bots: $[NUM_BOTS]
-        ttl_secs: $[TTL_SECS]
-      }
+      bots: $[BOTS]
       target: $[MEET_TARGET]
       timeout: 90s
     }
@@ -32,6 +48,32 @@
       source: $[CLICK_INPUT_SOURCE]
     }
     $[...PERMISSION_ACTIONS]
+    // Greenroom is ready once the join button is shown and Meet is done
+    // "Getting ready..." (the settings menu is only available afterwards).
+    {
+      action: wait_for_element
+      selector: xpath///span[contains(text(), 'Ask to join') or contains(text(), 'Join now')]
+      timeout: 60s
+    }
+    {
+      action: wait_for_element
+      selector: "[aria-label='More options']"
+      timeout: 60s
+    }
+    // Measure from navigation start. If Meet reused the document
+    // (same-document navigation, e.g. a warm join from the "You left"
+    // page), timeOrigin is minutes old: start at the "meet-created"
+    // mark instead (a slice starting that far back is also dropped
+    // from the trace as out-of-order).
+    {
+      action: js
+      script:
+        '''
+        const created = performance.getEntriesByName("meet-created").at(-1);
+        const start = created && created.startTime > 60000 ? created.startTime : 0;
+        performance.measure("meet-latency.greenroom_ready$[JOIN_LABEL]", {start, end: performance.now()});
+        '''
+    }
     {
       action: click
       position: {
@@ -98,15 +140,32 @@
       action: wait
       duration: 1s
     }
+    // Meet only offers 1080p send to entitled (Workspace / Google One)
+    // accounts. Fail with a clear message instead of a selector timeout.
+    {
+      action: js
+      script:
+        '''
+        const want = "$[SEND_RESOLUTION]";
+        const opts = [...document.querySelectorAll(
+            "[aria-label='Send resolution (maximum)'] [role='option']")]
+            .map((e) => e.getAttribute("aria-label"));
+        if (!opts.includes(want)) {
+          throw new Error(`Send resolution "${want}" is not offered by Meet ` +
+              `(available: ${opts.join(", ")}). The test account likely ` +
+              `lacks the entitlement for this resolution.`);
+        }
+        '''
+    }
     {
       action: click
       position: {
-        selector: "[aria-label='Send resolution (maximum)'] [role='option'][aria-label='High definition (720p)']"
+        selector: "[aria-label='Send resolution (maximum)'] [role='option'][aria-label='$[SEND_RESOLUTION]']"
         required: true
         wait: true
       }
       source: $[CLICK_INPUT_SOURCE]
-      verify: "[aria-label='Send resolution (maximum)'] span[aria-label='High definition (720p)']"
+      verify: "[aria-label='Send resolution (maximum)'] span[aria-label='$[SEND_RESOLUTION]']"
     }
     // Wait for the dropdown combobox to finish the animation.
     // TODO: Remove after click action supports waiting for stable position.
@@ -134,12 +193,12 @@
     {
       action: click
       position: {
-        selector: "[aria-label='Receive resolution (maximum)'] [role='option'][aria-label='Full high definition (1080p)']"
+        selector: "[aria-label='Receive resolution (maximum)'] [role='option'][aria-label='$[RECEIVE_RESOLUTION]']"
         required: true
         wait: true
       }
       source: $[CLICK_INPUT_SOURCE]
-      verify: "[aria-label='Receive resolution (maximum)'] span[aria-label='Full high definition (1080p)']"
+      verify: "[aria-label='Receive resolution (maximum)'] span[aria-label='$[RECEIVE_RESOLUTION]']"
     }
     {
       action: click
@@ -214,14 +273,18 @@
       }
     }
     {
+      action: js
+      script: performance.mark("meet-click.join")
+    }
+    {
       action: click
       position: {
-        selector: xpath///span[contains(text(), 'Ask to join')]
+        selector: xpath///span[contains(text(), 'Ask to join') or contains(text(), 'Join now')]
         required: true
         wait: true
       }
       source: $[CLICK_INPUT_SOURCE]
-      verify: xpath///body[not(//span[contains(text(), 'Ask to join')])]
+      verify: xpath///body[not(//span[contains(text(), 'Ask to join') or contains(text(), 'Join now')])]
       attempts: 3
       timeout: 10s
     }
@@ -254,6 +317,7 @@
         performance.mark("camera-start");
         performance.measure("camera-ready", "meet-created", "camera-start");
         performance.mark("meet-joined");
+        performance.measure("meet-latency.join_to_video$[JOIN_LABEL]", "meet-click.join");
         '''
     }
   ]
