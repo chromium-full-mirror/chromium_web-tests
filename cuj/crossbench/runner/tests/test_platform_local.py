@@ -32,7 +32,6 @@ def _crossbench_args(
       variant="",
       path=results_path.parent,
       browser_flags=results_path.parent / "browser-flags.hjson",
-      extensions=None,
       crossbench_args=crossbench_args,
     )
   )

@@ -23,7 +23,6 @@ if TYPE_CHECKING:
   from collections.abc import Iterator, Mapping
   from concurrent.futures import ProcessPoolExecutor
 
-from crossbench import hjson as cb_hjson
 from crossbench.action_runner.config import (
   ActionRunnerConfig,
   VirtualDeviceConfig,
@@ -310,7 +309,7 @@ def execute_crossbench_in_pool(
 def get_browser_config(
   run_config: RunConfig,
   browser_flags_file: Path,
-  extensions: object,
+  extensions: list[str] | None,
   bypass_oobe: bool = True,
   clear_browser_cache: bool = True,
 ) -> str:
@@ -359,18 +358,6 @@ def get_browser_config(
   return json.dumps(config_dict)
 
 
-def load_extensions(extension_config_file: Path | None) -> object:
-  if not extension_config_file:
-    return None
-
-  with extension_config_file.open(encoding="utf-8") as f:
-    extensions = cb_hjson.load_unique_keys(f)
-  # Allow extensions config files to be a reference to another file.
-  if isinstance(extensions, str):
-    extensions = load_extensions(extension_config_file.parent / extensions)
-  return extensions
-
-
 def _read_failure_log_tail(fail_dir: Path | None) -> str | None:
   if fail_dir is None:
     return None
@@ -389,7 +376,7 @@ def build_browser_config(
   return get_browser_config(
     run_config,
     test.browser_flags,
-    load_extensions(test.extensions),
+    [extension.to_json() for extension in test.extensions] or None,
     bypass_oobe=config.bypass_oobe,
     clear_browser_cache=config.clear_browser_cache,
   )

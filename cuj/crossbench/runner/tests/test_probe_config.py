@@ -38,7 +38,6 @@ def _cuj(**probe_fields: Any) -> Cuj:
     variant="",
     path=Path("."),
     browser_flags=Path("browser-flags.hjson"),
-    extensions=None,
     crossbench_args="",
     **probe_fields,
   )

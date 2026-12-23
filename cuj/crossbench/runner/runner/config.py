@@ -22,6 +22,7 @@ from runner.paths import TRACE_CONFIG_DIR, VARIATIONS_SEED
 
 if TYPE_CHECKING:
   from crossbench.action_runner.config import VirtualDeviceConfig
+  from crossbench.cli.config.extension import ExtensionConfig
   from crossbench.cli.config.probe import ProbeConfig
   from crossbench.probes.cb_perfetto.chrome_triggers import ChromeTriggerConfig
   from crossbench.runner.cooldown import CooldownConfig
@@ -98,7 +99,6 @@ class Test:
   variant: str
   path: Path
   browser_flags: Path
-  extensions: Path | None
   crossbench_args: str
   page_config: Path | None = None
   # With a tracing preset, the runner builds the probe config from these
@@ -109,6 +109,7 @@ class Test:
   extra_probes: tuple[ProbeConfig, ...] = ()
   chrome_triggers: tuple[ChromeTriggerConfig, ...] = ()
   virtual_devices: tuple[VirtualDeviceConfig, ...] = ()
+  extensions: tuple[ExtensionConfig, ...] = ()
   secrets: str | None = None
   cooldown: CooldownConfig | None = None
 

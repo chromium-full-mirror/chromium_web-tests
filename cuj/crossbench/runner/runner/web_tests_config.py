@@ -88,6 +88,10 @@ benchmark's own default probes.
 - chrome_triggers: Perfetto Chrome triggers (Crossbench ChromeTriggerConfig),
   e.g. { name: "laggy_key_press", histogram_name: "...", min_value: 300000 }.
 
+A variant can also set extensions (Crossbench ExtensionListConfig): an unpacked
+extension directory, a .crx file, a Chrome Web Store ID, a .hjson/.json file
+listing them, or a list of any of these.
+
 A variant can also set virtual_devices (Crossbench VirtualDeviceConfig entries,
 either shorthand strings such as "keyboard", "touchscreen", "mouse" or full
 dicts) to pre-initialize virtual input devices via --action-runner-config, and
@@ -114,6 +118,10 @@ from crossbench import exception
 from crossbench.action_runner.config import (
   ActionRunnerConfig,
   VirtualDeviceConfig,
+)
+from crossbench.cli.config.extension import (
+  ExtensionConfig,
+  ExtensionListConfig,
 )
 from crossbench.cli.config.probe import ProbeConfig
 from crossbench.config import ConfigObject, ConfigParser, UnusedPropertiesMode
@@ -191,7 +199,7 @@ class TestSettings(ConfigObject):
   description: str | None = None
   page_config: Path | None = None
   browser_flags: Path | None = None
-  extensions: Path | None = None
+  extensions: tuple[ExtensionConfig, ...] | None = None
   cb_args: tuple[str, ...] | None = None
   tracing_preset: TracingPreset | None = None
   metrics: tuple[Path, ...] | None = None
@@ -211,10 +219,11 @@ class TestSettings(ConfigObject):
     parser.add_argument(
       "description", type=ObjectParser.non_empty_str, required=False
     )
-    for key in ("page_config", "browser_flags", "extensions"):
+    for key in ("page_config", "browser_flags"):
       parser.add_argument(
         key, type=PathParser.existing_file_path, required=False
       )
+    parser.add_argument("extensions", type=ExtensionListConfig, required=False)
     parser.add_argument("cb_args", type=_parse_cb_args, required=False)
     parser.add_argument("tracing_preset", type=TracingPreset, required=False)
     parser.add_argument(
@@ -377,7 +386,7 @@ class WebTestsConfig(ConfigObject):
           variant="" if variant == DEFAULT_VARIANT else variant,
           path=test_path,
           browser_flags=settings.browser_flags,
-          extensions=settings.extensions,
+          extensions=settings.extensions or (),
           crossbench_args=shlex.join(settings.cb_args or ()),
           page_config=settings.page_config,
         )

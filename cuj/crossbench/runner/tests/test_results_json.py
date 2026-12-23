@@ -34,7 +34,6 @@ def _make_benchmark(
     variant=variant,
     path=bench_dir,
     browser_flags=flags_file,
-    extensions=None,
     crossbench_args="",
   )
 

@@ -20,6 +20,7 @@ from crossbench.action_runner.config import (
 from crossbench.benchmarks.loading.input_source import InputSource
 from crossbench.cli.config.driver import DriverConfig
 from crossbench.cli.config.driver_type import BrowserDriverType
+from crossbench.cli.config.extension import ExtensionConfig
 from crossbench.runner.cooldown import CooldownConfig
 from runner import runner as runner_module
 from runner.config import CliConfig, Cuj, RunConfig
@@ -47,7 +48,6 @@ def _crossbench_args(
       variant="",
       path=results_path.parent,
       browser_flags=results_path.parent / "browser-flags.hjson",
-      extensions=None,
       crossbench_args=crossbench_args,
       virtual_devices=virtual_devices,
       secrets=test_secrets,
@@ -249,6 +249,47 @@ class ExecuteCrossbenchAudioMuteTestCase(unittest.TestCase):
       runner_module.get_browser_config(chrome_cfg, flags, None)
     )
     self.assertNotIn("network", chrome_config["browsers"]["chrome"])
+
+  def test_browser_config_serializes_extensions(self) -> None:
+    unpacked = self.results_path.parent / "ext"
+    cws_id = "a" * 32
+    for extensions, expected in (
+      ((), None),
+      (
+        (ExtensionConfig(unpacked=unpacked), ExtensionConfig(id=cws_id)),
+        [str(unpacked), cws_id],
+      ),
+    ):
+      with self.subTest(extensions=extensions):
+        config = InvocationConfig(
+          Cuj(
+            name="sample",
+            variant="",
+            path=self.results_path.parent,
+            browser_flags=self.results_path.parent / "browser-flags.hjson",
+            crossbench_args="",
+            extensions=extensions,
+          )
+        )
+        run_config = RunConfig(
+          driver=DriverConfig.default(),
+          browser="chrome",
+          secrets=None,
+          upload=False,
+          results_root=self.results_path.parent,
+          tag=None,
+          debug=False,
+          dry_run=True,
+          no_symlinks=True,
+          list_tests=False,
+          tests=[config],
+        )
+        browser_config = json.loads(
+          runner_module.build_browser_config(config, run_config)
+        )
+        self.assertEqual(
+          browser_config["browsers"]["chrome"]["extensions"], expected
+        )
 
   def test_remote_browser_config_serializes_driver_config(self) -> None:
     flags = self.results_path.parent / "browser-flags.hjson"

@@ -53,7 +53,6 @@ class PrintConfigTestCase(unittest.TestCase):
         variant=variant,
         path=self.test_path,
         browser_flags=self.test_path / "browser-flags.hjson",
-        extensions=None,
         crossbench_args="--fast",
         page_config=self.test_path / "page-config.hjson",
         tracing_preset=tracing_preset,

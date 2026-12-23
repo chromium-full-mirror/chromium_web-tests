@@ -46,7 +46,6 @@ def _fake_benchmark(name: str = "speedometer_3.1") -> Benchmark:
     variant="",
     path=Path(f"/fake/benchmarks/{name}"),
     browser_flags=Path("/fake/flags.hjson"),
-    extensions=None,
     crossbench_args="",
   )
 

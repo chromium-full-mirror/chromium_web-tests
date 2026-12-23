@@ -19,6 +19,7 @@ from crossbench.action_runner.virtual_device.mouse import (
 )
 from crossbench.benchmarks.loading.config.pages import PagesConfig
 from crossbench.benchmarks.loading.input_source import InputSource
+from crossbench.cli.config.extension import ExtensionConfig
 from crossbench.runner.cooldown import (
   CooldownConfig,
   CooldownTiming,
@@ -58,7 +59,6 @@ class WebTestsConfigTestCase(unittest.TestCase):
       "mobile.page-config.hjson",
       "mobile.browser-flags.hjson",
       "probe-config.hjson",
-      "extensions.hjson",
     ):
       (self.test_path / name).write_text("{}", encoding="utf-8")
 
@@ -90,7 +90,6 @@ class WebTestsConfigTestCase(unittest.TestCase):
               description: "Mobile run."
               page_config: "./mobile.page-config.hjson"
               browser_flags: "./mobile.browser-flags.hjson"
-              extensions: "./extensions.hjson"
             }}
           }}
         }}
@@ -105,15 +104,86 @@ class WebTestsConfigTestCase(unittest.TestCase):
     self.assertEqual(
       default.browser_flags, (self.test_path / "browser-flags.hjson").resolve()
     )
-    self.assertIsNone(default.extensions)
+    self.assertEqual(default.extensions, ())
     self.assertEqual(
       mobile.browser_flags,
       (self.test_path / "mobile.browser-flags.hjson").resolve(),
     )
     self.assertEqual(mobile.tracing_preset, TracingPreset.DETAILED)
-    self.assertEqual(
-      mobile.extensions, (self.test_path / "extensions.hjson").resolve()
+
+  def _write_extension(self, path: str) -> ExtensionConfig:
+    unpacked = self.base_path.resolve() / path
+    unpacked.mkdir(parents=True)
+    (unpacked / "manifest.json").write_text("{}", encoding="utf-8")
+    return ExtensionConfig(unpacked=unpacked)
+
+  def test_extensions(self) -> None:
+    default_ext = self._write_extension("sample/ext")
+    nested_ext = self._write_extension("nested/unpacked")
+    cws_id, nested_cws_id = "a" * 32, "b" * 32
+    (self.base_path / "nested" / "extensions.hjson").write_text(
+      f'["./unpacked", "{nested_cws_id}"]', encoding="utf-8"
     )
+    # Files can also refer to another file, as in the tab-stress CUJ.
+    (self.test_path / "extensions.hjson").write_text(
+      "../nested/extensions.hjson", encoding="utf-8"
+    )
+    tests = self._load(f"""
+        {{
+          {SAMPLE_DOCS}
+          defaults: {{
+            browser_flags: "./browser-flags.hjson"
+            page_config: "./page-config.hjson"
+            extensions: "./ext"
+          }}
+          variants: {{
+            default: {{ description: "Inherits the defaults." }}
+            mixed: {{
+              description: "Directory, Chrome Web Store ID and file."
+              extensions: ["./ext", "{cws_id}", "./extensions.hjson"]
+            }}
+            none: {{
+              description: "Clears the defaults."
+              extensions: []
+            }}
+          }}
+        }}
+        """)
+    self.assertEqual(tests[""].extensions, (default_ext,))
+    self.assertEqual(
+      tests["mixed"].extensions,
+      (
+        default_ext,
+        ExtensionConfig(id=cws_id),
+        nested_ext,
+        ExtensionConfig(id=nested_cws_id),
+      ),
+    )
+    self.assertEqual(tests["none"].extensions, ())
+
+  def test_invalid_extensions(self) -> None:
+    (self.test_path / "no-manifest").mkdir()
+    (self.test_path / "typo.hjson").write_text(
+      '["./missing-extension"]', encoding="utf-8"
+    )
+    for value in ("./missing", "./no-manifest", "./typo.hjson"):
+      with (
+        self.subTest(value=value),
+        self.assertRaises(argparse.ArgumentTypeError),
+      ):
+        self._load(f"""
+            {{
+              {SAMPLE_DOCS}
+              defaults: {{ browser_flags: "./browser-flags.hjson" }}
+              variants: {{
+                default: {{
+                  description: "Default run."
+                  page_config: "./page-config.hjson"
+                  extensions: "{value}"
+                }}
+              }}
+            }}
+            """)
 
   def test_cb_args(self) -> None:
     tests = self._load(f"""
