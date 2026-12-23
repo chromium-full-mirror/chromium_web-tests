@@ -1,0 +1,173 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  actions: [
+    {
+      action: raw_input
+      events: [
+        {
+          type: key
+          key_code: ControlLeft
+          is_down: true
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: KeyT
+          is_down: true
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: KeyT
+          is_down: false
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: ControlLeft
+          is_down: false
+        }
+      ]
+    }
+    {
+      action: wait
+      duration: 1s
+    }
+    {
+      action: raw_input
+      events: [
+        {
+          type: key
+          key_code: ControlLeft
+          is_down: true
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: KeyL
+          is_down: true
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: KeyL
+          is_down: false
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: ControlLeft
+          is_down: false
+        }
+      ]
+    }
+    {
+      action: wait
+      duration: 400ms
+    }
+    {
+      action: text_input
+      source: keyboard
+      text: $[URL]
+      duration: 400ms
+    }
+    {
+      action: raw_input
+      events: [
+        {
+          type: key
+          key_code: Enter
+          is_down: true
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: Enter
+          is_down: false
+        }
+      ]
+    }
+    {
+      action: wait
+      duration: 2s
+    }
+    {
+      action: raw_input
+      events: [
+        {
+          type: key
+          key_code: ControlLeft
+          is_down: true
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: KeyW
+          is_down: true
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: KeyW
+          is_down: false
+        }
+        {
+          type: wait
+          duration: 50ms
+        }
+        {
+          type: key
+          key_code: ControlLeft
+          is_down: false
+        }
+      ]
+    }
+    {
+      action: switch_tab
+      tab_index: 0
+    }
+    {
+      action: meminfo
+      system: true
+      title: closed
+    }
+  ]
+  teardown: [
+    {
+      action: probe
+      probe: dump_heap
+      kwargs: {
+        type: java
+      }
+    }
+  ]
+}
