@@ -1,0 +1,45 @@
+# Copyright 2026 The Chromium Authors
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+query {
+  id: "heap_android_sentinels"
+  table {
+    table_name: "heap_android_sentinels"
+    module_name: "sql_packages.queries.heap_android_sentinels"
+    column_names: "app_start_info_callback_count"
+    column_names: "view_root_binder_count"
+    column_names: "animator_listener_count"
+  }
+}
+
+# Number of reachable ActivityManager.AppStartInfoCallbackWrapper instances,
+# which grow linearly when ChromeActivity start-info listeners are not removed.
+metric_spec: {
+  id: "cuj.common-metrics.heap_app_start_info_callback_count"
+  value: "app_start_info_callback_count"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "heap_android_sentinels"
+  }
+}
+
+# Number of reachable ViewRootImpl$W Binder stubs retained in the Java heap.
+metric_spec: {
+  id: "cuj.common-metrics.heap_view_root_binder_count"
+  value: "view_root_binder_count"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "heap_android_sentinels"
+  }
+}
+
+# Total number of listener references stored in Animator.mListeners lists across
+# reachable Android Animators, detecting unbounded listener accumulation.
+metric_spec: {
+  id: "cuj.common-metrics.heap_animator_listener_count"
+  value: "animator_listener_count"
+  polarity: LOWER_IS_BETTER
+  query: {
+    inner_query_id: "heap_android_sentinels"
+  }
+}
