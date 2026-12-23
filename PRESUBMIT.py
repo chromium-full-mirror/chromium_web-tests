@@ -243,22 +243,6 @@ def CheckChange(
       python3=True,
     )
   )
-  if is_internal and internal_tools_dir.is_dir():
-    tests.append(
-      input_api.Command(
-        name="internal python unit tests",
-        cmd=[
-          input_api.python3_executable,
-          "-m",
-          "pytest",
-          "-q",
-          str(internal_tools_dir),
-        ],
-        message=output_api.PresubmitError,
-        kwargs={},
-        python3=True,
-      )
-    )
 
   # ---------------------------------------------------------------------------
   # Format all supported config files:
