@@ -82,7 +82,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling web-tests-internal
   # and whatever else without interference from each other.
-  'web_tests_internal_revision': 'bfefc5297b05cb8dfbe101c211c76300df854f69',
+  'web_tests_internal_revision': '855df2dc2683a65186c5a32d25da0d51ce31bf42',
 }
 
 # Only these hosts are allowed for dependencies in this DEPS file.
