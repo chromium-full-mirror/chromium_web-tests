@@ -57,7 +57,7 @@ vars = {
   # Three lines of non-changing comments so that
   # the commit queue can handle CLs rolling crossbench
   # and whatever else without interference from each other.
-  'crossbench_revision': '818d49d6b318f7bdbfffb578463e2ca088085fa4',
+  'crossbench_revision': 'e03c66b1a4a66140b0a5a8a9d7b1335eddc5ecf2',
 
   # Set to False to skip development-only dependencies
   'checkout_web_tests_dev': True,
