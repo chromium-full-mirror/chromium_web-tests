@@ -39,6 +39,7 @@
     page-click: ./cujs/page-click/web-tests-config.hjson
     page-scroll: ./cujs/page-scroll/web-tests-config.hjson
     rtc-peer-connection: ./cujs/rtc-peer-connection/web-tests-config.hjson
+    screen-rotation: ./cujs/screen-rotation/web-tests-config.hjson
     sheets: ./cujs/sheets/web-tests-config.hjson
     simultaneous-load: ./cujs/simultaneous-load/web-tests-config.hjson
     slides: ./cujs/slides/web-tests-config.hjson

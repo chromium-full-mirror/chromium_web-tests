@@ -1,0 +1,57 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  pages: {
+    screen-rotation: {
+      setup: [
+        {
+          action: get
+          url: chrome://newtab
+          ready_state: complete
+          timeout: 2m
+        }
+        {
+          action: rotate
+          rotation: 0
+        }
+        {
+          action: wait
+          duration: 1s
+        }
+      ]
+      actions: [
+        {
+          action: rotate
+          rotation: 90
+        }
+        {
+          action: wait
+          duration: 1s
+        }
+        {
+          action: rotate
+          rotation: 0
+        }
+        {
+          action: wait
+          duration: 1s
+        }
+        {
+          action: meminfo
+          system: true
+          title: rotated
+        }
+      ]
+      teardown: [
+        {
+          action: probe
+          probe: dump_heap
+          kwargs: {
+            type: java
+          }
+        }
+      ]
+    }
+  }
+}

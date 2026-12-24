@@ -1,0 +1,50 @@
+// Copyright 2026 The Chromium Authors
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+{
+  description: Benchmarks Android native and Java memory leak behavior across repeated display orientation changes. Each cycle rotates the display from 0 to 90 degrees and back to 0 degrees while displaying `chrome://newtab`, measuring post-cycle memory and teardown Java heap counts to detect configuration-change `Activity`, `View`, `Drawable`, and listener retention leaks.
+  workflow: {
+    prerequisites: Requires an Android target supporting `wm user-rotation` (`RotateAction`). Runs offline on `chrome://newtab` with no login, network access, or WPR archive required.
+    main_actions: Loads `chrome://newtab` and locks the initial display rotation to 0 degrees during setup, then loops 40 times by default. Each cycle rotates the display to 90 degrees, waits 1s, rotates back to 0 degrees, waits 1s, and captures a post-cycle memory snapshot (`rotated`).
+    teardown: Captures an Android Java heap dump after all rotation cycles finish to detect leaked `Activity`, `View`, `Drawable`, `ViewRootImpl$W`, `AppStartInfoCallbackWrapper`, and `Animator.mListeners` instances. Platform teardown restores the device's original display rotation state.
+  }
+  invariants: [
+    Real display rotation actions: Rotate the device display via `RotateAction` (`wm user-rotation`) rather than viewport-emulation commands so Android configuration changes and Activity/View lifecycle callbacks execute on the OS.
+    Post-cycle memory & Java heap checkpoints: Preserve the per-cycle `rotated` memory snapshot (used to compute per-iteration memory leak slopes) and the final teardown Java heap dump.
+  ]
+  defaults: {
+    browser_flags: ./browser-flags.hjson
+    tracing_preset: LONG_RUNNING
+    metrics: [
+      ../../common-metrics/meminfo_total.textproto
+      ../../common-metrics/meminfo_per_iteration.textproto
+      ../../common-metrics/heap_activity.textproto
+      ../../common-metrics/heap_android_sentinels.textproto
+      ../../common-metrics/heap_drawable.textproto
+      ../../common-metrics/heap_total.textproto
+      ../../common-metrics/heap_view.textproto
+    ]
+    extra_probes: [
+      {
+        name: dump_heap
+      }
+    ]
+    cb_args: [
+      --playback
+      40x
+    ]
+    important_metrics: [
+      cuj.common-metrics.meminfo-per-iteration.process_mb-rotated
+      cuj.common-metrics.meminfo-per-iteration.dma_buf_mb-rotated
+      cuj.common-metrics.heap_total_reachable_bytes
+      cuj.common-metrics.heap_activity_count
+      cuj.common-metrics.heap_view_count
+    ]
+  }
+  variants: {
+    default: {
+      description: Rotates the Android display between 0 and 90 degrees 40 times on `chrome://newtab` to detect configuration-change memory leaks.
+      page_config: ./page-config.hjson
+    }
+  }
+}
