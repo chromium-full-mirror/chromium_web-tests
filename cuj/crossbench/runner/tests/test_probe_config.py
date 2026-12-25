@@ -118,6 +118,8 @@ class ProbeConfigTestCase(unittest.TestCase):
         "histogram_name": "A.B",
         "min_value": 5,
         "stop_delay": "1500ms",
+        "debounce": "10s",
+        "activation_delay": "90s",
       }
     )
     test = _cuj(
@@ -135,6 +137,8 @@ class ProbeConfigTestCase(unittest.TestCase):
           "histogram_name": "A.B",
           "min_value": 5,
           "stop_delay": 1.5,
+          "debounce": 10.0,
+          "activation_delay": 90.0,
           "max_triggers": 5,
         }
       ],

@@ -151,6 +151,8 @@ def _trigger_to_json(trigger: ChromeTriggerConfig) -> dict[str, Any]:
     "min_value": trigger.min_value,
     "max_value": trigger.max_value,
     "stop_delay": trigger.stop_delay.total_seconds(),
+    "debounce": trigger.debounce.total_seconds(),
+    "activation_delay": trigger.activation_delay.total_seconds(),
     "max_triggers": trigger.max_triggers,
   }
   return {key: value for key, value in fields.items() if value is not None}
